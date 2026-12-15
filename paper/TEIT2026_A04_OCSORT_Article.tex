@@ -29,9 +29,10 @@ Score and Per-Frame Occlusion Updates for Crowded Pedestrian Tracking}\\[8pt]
 \end{center}
 
 \vspace{2pt}
-\noindent\textbf{Abstract.} After an occlusion, appearance is what usually
-brings the identity back. The weak point is the template update rate, which
-is fixed in most trackers. We tested whether adding current-frame box
+\noindent\textbf{Abstract.} Appearance descriptors can help tell detections
+apart when motion and overlap cues are ambiguous. Their value depends on
+the stored template, and a template updated from a partly covered crop can
+drift. We tested whether adding current-frame box
 occlusion to a score-based update beats a fixed-rate branch, with the
 detector and detections held constant. The base tracker is OC-SORT from the public
 Deep-OC-SORT implementation; the
@@ -111,9 +112,9 @@ nothing consistent. The
 activation audit is what lets us say that plainly, instead of guessing
 whether the condition ever fired.
 
-Our research question is: when the detector and detections are fixed, does
-adding current-frame occlusion to a score-based appearance update improve
-identity preservation over a fixed update rate?
+Our research question is descriptive: how do fixed-rate, score-only and
+score-plus-occlusion template updates compare under the configurations
+tested in this study, with the detector and detections fixed?
 
 Section~II reviews related work. Section~III describes the method. Section~IV
 gives the experimental setup. Section~V reports the results. Section~VI discusses
@@ -301,7 +302,9 @@ so the effective weight varies by pair. The baseline passes
 \texttt{--emb\_off --aw\_off} and disables both. Appearance is used only in
 this first round; the observation-centric recovery round that follows
 matches by IoU alone, without appearance similarity, and all thresholds
-stay fixed. Figure~\ref{fig:pipeline} summarises the pipeline.
+stay fixed. Our experiment therefore evaluates appearance-template updates
+during first-stage association, not recovery after a long occlusion.
+Figure~\ref{fig:pipeline} summarises the pipeline.
 
 \begin{figure*}[t]
 \centering
@@ -697,9 +700,9 @@ easier to defend.
 
 \subsection{What the Results Say About the Research Question}
 
-The research question asked whether a condition-aware update improves identity
-over an unmodified public occlusion-aware tracker when detections are fixed.
-The answer is split for the configurations and the evaluation split tested.
+Our question was comparative: how do the three update rules compare under
+the configurations tested? The answer is split, for those configurations
+and this evaluation split.
 Appearance helps: all three appearance variants improve over OC-SORT. The
 specific score-plus-occlusion condition does not: it does not beat the
 fixed-rate control or the score-only rule. Those are two different claims,
@@ -727,7 +730,9 @@ follows the tracker threshold.
 score-only uses 0.95--1.00, and score+occlusion uses 0.85--0.99. The
 score-plus-occlusion branch therefore has a wider and lower range. A matched-range
 control is needed before a difference can be attributed to occlusion rather than
-to the range itself.
+to the range itself. The baseline also disables adaptive association
+weighting, so comparisons against it bundle association effects with update
+effects.
 
 \textbf{Runtime.} The FPS values are partial timing measurements with a warm
 detector cache and a cold OSNet cache. They are not a full end-to-end deployment

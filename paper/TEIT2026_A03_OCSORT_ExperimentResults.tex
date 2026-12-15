@@ -199,8 +199,9 @@ and one ReID model are used. The FPS numbers are a partial MOT20-01 timing sampl
 with a cold embedding cache; the main appearance runs reuse cached embeddings, so
 these timings are not a full end-to-end
 measurement with OSNet for the whole dataset. Four sequences is a small sample. The
-executed variant omits temporal smoothing and uses no active staleness term, and
-the gain ranges are not matched across variants.
+executed variant omits temporal smoothing and uses no active staleness term,
+the gain ranges are not matched across variants, and the baseline also disables
+adaptive weighting, so baseline comparisons bundle association with update effects.
 
 We tested three appearance-update strategies on OC-SORT from the public
 Deep-OC-SORT implementation, with a fixed detector and shared detections. Appearance helps: all three improve over the

@@ -92,9 +92,9 @@ half-covered crop the same way.
 
 CATrack makes the rate depend on the target condition \cite{catrack}. Deep
 OC-SORT already uses a score-based adaptive rate \cite{deepocsort}. We ask a
-narrow question: on top of OC-SORT, does a score-plus-current-frame-occlusion
-update beat a fixed-rate appearance branch when the detector and detections are
-fixed?
+descriptive question: on top of OC-SORT, how do fixed-rate, score-only and
+score-plus-current-frame-occlusion updates compare under the configurations
+tested, with the detector and detections fixed?
 
 This question comes from a pilot. We first tried a condition-aware branch on
 ByteTrack. The appearance branch helped a little, but the score condition was
@@ -342,7 +342,8 @@ and one ReID model are used. The FPS numbers are a partial MOT20-01 timing
 sample with a cold embedding cache; the main appearance runs reuse cached
 embeddings, but those timings are not reported. The four sequences are few. The
 executed variant omits temporal smoothing and uses no active staleness term;
-the gain ranges are not matched across variants.
+the gain ranges are not matched across variants, and the baseline also disables
+adaptive weighting, so baseline comparisons bundle association with update effects.
 
 \section{Evidence and Reproduction}
 

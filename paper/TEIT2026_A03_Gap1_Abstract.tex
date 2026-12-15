@@ -38,7 +38,7 @@
 \noindent\textbf{Abstract.}
 
 \smallskip
-\noindent\textbf{Problem.} Appearance re-identification is the usual fix for identity switches after occlusion, but the template update rate is usually fixed. A clean crop and a half-covered crop get the same weight. CATrack and Deep OC-SORT suggest adapting the rate to the target condition. It is not clear whether adding current-frame box occlusion to a score-based adaptive update adds anything beyond a fixed-rate appearance branch.
+\noindent\textbf{Problem.} Appearance descriptors help tell people apart when motion cues are ambiguous. But a template updated from a partly covered crop can drift, and a fixed update rate treats clean and covered crops the same. CATrack and Deep OC-SORT suggest adapting the rate to the target condition. It is not clear whether adding current-frame box occlusion to a score-based adaptive update adds anything beyond a fixed-rate appearance branch.
 
 \smallskip
 \noindent\textbf{Approach.} We add an OSNet-x1.0 appearance branch to OC-SORT from the public
