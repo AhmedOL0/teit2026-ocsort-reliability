@@ -12,5 +12,7 @@
 | Timing values | `evidence/timing_summary.csv`, `results/logs/timing_*.log` |
 | Code changes | `patches/ocsort_changes.diff`, `docs/CODE_GUIDE.md` |
 
-Raw tracker output files are not included because they are about 103 MB. They
-were part of the submitted experiment archive.
+Raw tracker output files are not included in the git tree because they are
+about 103 MB. They are attached to release `v1.0.0` as
+`ocsort_raw_outputs.zip`:
+https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.0.0

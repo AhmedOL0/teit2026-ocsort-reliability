@@ -11,24 +11,28 @@ The full diff is in `patches/ocsort_changes.diff`. It touches three files:
 | File | Change |
 |---|---|
 | `src/trackers/integrated_ocsort_embedding/ocsort.py` | Adds the fixed, score-only and reliability update modes, the occlusion ratio, the staleness factor and the activation log |
+| `src/trackers/integrated_ocsort_embedding/reliability.py` | Pure helper functions for the score, occlusion, reliability and staleness math |
 | `src/main.py` | Adds the `--update_mode`, `--alpha_min`, `--alpha_max` and `--log_alpha` flags and flushes logs at sequence boundaries |
 | `src/trackers/integrated_ocsort_embedding/embedding.py` | Loads the OSNet checkpoint and reduces the embedding batch size to fit on the 8 GB GPU |
 
-The other files in `src/` are unchanged copies of the upstream files needed to
-read the patch in context.
+The other files in `src/` are upstream files kept for context. A few unused
+debug imports and commented breakpoints were removed from the snapshot; the
+functional changes are in the patch.
 
 ## Reading `ocsort.py`
 
 Start with these functions and blocks:
 
+- `reliability.py`: the pure math for the score, occlusion, gain and staleness
+  terms. This file has unit tests in `tests/test_reliability.py`.
 - `OCSort.update`: builds detections, drops detections below the tracker
   threshold, extracts embeddings, computes `dets_alpha`, updates tracks and
   calls `_log_alpha`.
-- `_occlusion_ratio`: estimates how much each box is covered by lower, larger
-  or similarly sized boxes.
-- `_alpha_for_match`: applies the score, occlusion and staleness terms to a
-  matched track. The staleness factor is applied here, at match time.
-- `_log_alpha` and `dump_alpha_log`: write the per-frame summary to
+- `OCSort._occlusion_ratio`: thin wrapper around
+  `reliability.occlusion_ratio`.
+- `OCSort._alpha_for_match`: applies the staleness factor when a track is
+  matched again.
+- `OCSort._log_alpha` and `dump_alpha_log`: write the per-frame summary to
   `alpha_log.csv`.
 
 The update modes are selected with `--update_mode`:

@@ -30,8 +30,9 @@ python scripts/run_mot_challenge.py `
   --GT_FOLDER <half-split GT folder>
 ```
 
-Full TrackEval stdout is in the submission archive. The summary values are in
-`docs/RESULTS.md`.
+Full TrackEval stdout is in the submission archive, and the raw tracker outputs
+are attached to release `v1.0.0` as `ocsort_raw_outputs.zip`. The summary values
+are in `docs/RESULTS.md`.
 
 ## Split boundary
 

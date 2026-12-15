@@ -55,7 +55,6 @@ def dti(txt_path, save_path, n_min=30, n_dti=20):
                 f.write(line)
 
     seq_txts = sorted(glob.glob(os.path.join(txt_path, "*.txt")))
-    # breakpoint()
     for seq_txt in seq_txts:
         seq_name = seq_txt.replace("\\", "/").split("/")[-1]  ## To better play along with windows paths
         seq_data = np.loadtxt(seq_txt, dtype=np.float64, delimiter=",")

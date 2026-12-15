@@ -60,7 +60,6 @@ class EmbeddingComputer:
 
         split_boxes = np.array(split_boxes, dtype="int")
         patches = []
-        # breakpoint()
         for ix, patch_coords in enumerate(split_boxes):
             if isinstance(image, np.ndarray):
                 im1 = image[patch_coords[1] : patch_coords[3], patch_coords[0] : patch_coords[2], :]

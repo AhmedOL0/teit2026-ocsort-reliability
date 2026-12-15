@@ -3,7 +3,6 @@
 """
 from __future__ import print_function
 
-import pdb
 import pickle
 import os
 import csv
@@ -13,6 +12,7 @@ import torch
 import torchvision
 
 import numpy as np
+from . import reliability
 from .association import *
 from .embedding import EmbeddingComputer
 from .cmc import CMCComputer
@@ -390,46 +390,41 @@ class OCSort(object):
             os.makedirs(self.log_alpha_dir, exist_ok=True)
 
     def _occlusion_ratio(self, dets):
-        """Fraction of each box covered by a lower, comparable-or-larger box."""
-        n = len(dets)
-        if n == 0:
-            return np.zeros(0, dtype=np.float32)
-        boxes = dets[:, :4]
-        x1, y1, x2, y2 = boxes[:, 0], boxes[:, 1], boxes[:, 2], boxes[:, 3]
-        areas = np.maximum(0.0, x2 - x1) * np.maximum(0.0, y2 - y1)
-        covered = np.zeros(n, dtype=np.float32)
-        for i in range(n):
-            ix1 = np.maximum(x1[i], x1)
-            iy1 = np.maximum(y1[i], y1)
-            ix2 = np.minimum(x2[i], x2)
-            iy2 = np.minimum(y2[i], y2)
-            inter = np.maximum(0.0, ix2 - ix1) * np.maximum(0.0, iy2 - iy1)
-            front = (y2 > y2[i]) & (areas >= 0.5 * areas[i])
-            covered[i] = inter[front].sum()
-        return np.clip(covered / np.maximum(areas, 1e-6), 0.0, 1.0)
+        return reliability.occlusion_ratio(dets)
 
     def _alpha_for_match(self, det_idx, trk, dets, dets_alpha):
         if self.update_mode != "reliability" or self._dets_r is None:
             return dets_alpha[det_idx]
-        # Staleness: a track that has been unmatched for many frames gets a
-        # slower update when it finally reappears.
-        r = float(self._dets_r[det_idx]) * np.exp(-float(trk.time_since_update) / 30.0)
-        alpha = self.alpha_max - (self.alpha_max - self.alpha_min) * r
-        return float(np.clip(alpha, 0.05, 0.99))
+        return reliability.match_alpha(
+            self._dets_r[det_idx],
+            trk.time_since_update,
+            self.alpha_min,
+            self.alpha_max,
+        )
 
     def _log_alpha(self, tag, dets_alpha, matched_count):
+        """Record per-frame gain statistics for the activation audit."""
         if not self.log_alpha_dir:
             return
-        video = tag.split(":")[0]
-        frame = tag.split(":")[1]
+        video, frame = tag.split(":", 1)
         n = len(dets_alpha)
         adaptive = int(np.sum(np.abs(dets_alpha - self.alpha_fixed_emb) > 1e-4)) if n else 0
+        mean_alpha = float(np.mean(dets_alpha)) if n else 0.0
+        std_alpha = float(np.std(dets_alpha)) if n else 0.0
+        min_alpha = float(np.min(dets_alpha)) if n else 0.0
+        max_alpha = float(np.max(dets_alpha)) if n else 0.0
         self.alpha_log.append(
-            (video, frame, n, matched_count, adaptive,
-             float(np.mean(dets_alpha)) if n else 0.0,
-             float(np.std(dets_alpha)) if n else 0.0,
-             float(np.min(dets_alpha)) if n else 0.0,
-             float(np.max(dets_alpha)) if n else 0.0)
+            (
+                video,
+                frame,
+                n,
+                matched_count,
+                adaptive,
+                mean_alpha,
+                std_alpha,
+                min_alpha,
+                max_alpha,
+            )
         )
 
     def update(self, output_results, img_tensor, img_numpy, tag):
@@ -472,23 +467,25 @@ class OCSort(object):
             for trk in self.trackers:
                 trk.apply_affine_correction(transform)
 
-        trust = np.clip((dets[:, 4] - self.det_thresh) / max(1e-6, 1 - self.det_thresh), 0.0, 1.0)
+        trust = reliability.score_trust(dets[:, 4], self.det_thresh)
         af = self.alpha_fixed_emb
         self._dets_r = None
         if self.embedding_off or self.update_mode == "fixed":
             # Fixed-rate control: every matched observation gets the same gain.
-            dets_alpha = np.full(len(dets), af, dtype=np.float32)
+            dets_alpha = reliability.fixed_alpha(len(dets), af)
         elif self.update_mode == "score":
             # Deep OC-SORT: lower confidence -> slower update.
-            dets_alpha = af + (1 - af) * (1 - trust)
+            dets_alpha = reliability.score_only_alpha(trust, af)
         elif self.update_mode == "reliability":
             # Score, geometric occlusion and (at match time) track staleness.
             occ = self._occlusion_ratio(dets)
-            self._dets_r = trust * (1 - occ)
-            dets_alpha = self.alpha_max - (self.alpha_max - self.alpha_min) * self._dets_r
+            self._dets_r = reliability.detection_reliability(trust, occ)
+            dets_alpha = reliability.alpha_from_reliability(
+                self._dets_r, self.alpha_min, self.alpha_max
+            )
         else:
             raise ValueError("unknown update_mode: {}".format(self.update_mode))
-        dets_alpha = np.clip(dets_alpha, 0.05, 0.99)
+        dets_alpha = reliability.clip_alpha(dets_alpha)
 
         # get predicted locations from existing trackers.
         trks = np.zeros((len(self.trackers), 5))

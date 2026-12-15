@@ -47,10 +47,15 @@ is therefore not caused by an inert threshold.
 | `results/figures/` | Results figure used in the paper |
 | `paper/` | Article, 4-page extended abstract, 3-page report and 1-page abstract (PDF + LaTeX) |
 | `docs/` | Experiment notes, protocol, code guide and limitations |
+| `tests/` | Small tests for the reliability math and evidence consistency |
+| `.github/workflows/tests.yml` | Runs the tests on every push |
 
-We did not include the raw tracker output files (about 103 MB). They are kept
-in the submitted experiment archive. The code, protocol, logs and evidence here
-are enough to inspect the method and the main tables.
+We did not include the raw tracker output files (about 103 MB) in the git tree.
+They are available as a release asset:
+https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.0.0
+
+The code, protocol, logs and evidence here are enough to inspect the method and
+the main tables.
 
 ## Reading the code
 
@@ -87,6 +92,21 @@ The fixed control uses `alpha = 0.95`. The score-only control uses
    TrackEval.
 
 The checkpoints, MOT20 images and upstream third-party folders are not included.
+For the full metric check, download `ocsort_raw_outputs.zip` from the release
+page and follow `docs/PROTOCOL.md`.
+
+## Tests
+
+The tests only need NumPy and pytest:
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+They check the reliability math and that the activation and per-sequence
+evidence files match the values in the README. GitHub Actions runs the same
+tests on every push.
 
 ## Honest notes
 
