@@ -105,7 +105,8 @@ continuous normalisation, and used a detector that never saw MOT20.
 
 In short: all three appearance variants improve on the baseline, and no
 single variant wins every metric. Fixed-rate is best on IDF1, score-only on
-HOTA, AssA and IDSW, and the occlusion term adds nothing consistent. The
+HOTA and AssA with the fewest identity switches, and the occlusion term adds
+nothing consistent. The
 activation audit is what lets us say that plainly, instead of guessing
 whether the condition ever fired.
 
@@ -536,7 +537,8 @@ statistically significant.
 \IfFileExists{../results/figures/results_activation.pdf}{\includegraphics[width=0.92\textwidth]{../results/figures/results_activation.pdf}}{\IfFileExists{results/figures/results_activation.pdf}{\includegraphics[width=0.92\textwidth]{results/figures/results_activation.pdf}}{\includegraphics[width=0.92\textwidth]{A03_OCSORT_Experiment/figures/results_activation.pdf}}}
 \caption{Left: HOTA and IDF1 on the MOT20 half split. Right: per-frame mean gain
 for the fixed, score-only and score-plus-occlusion runs. The fixed control is a
-spike at 0.95; score-plus-occlusion is lower and wider.}
+spike at 0.95. Score-plus-occlusion sits lower and wider than score-only (mean
+gain 0.936 vs 0.972, standard deviation 0.033 vs 0.008).}
 \label{fig:results}
 \end{figure*}
 
@@ -619,8 +621,9 @@ dataset. Almost all of that cost is the OSNet forward pass itself.
 \subsection{Why the Score-Plus-Occlusion Condition Did Not Help}
 
 We expected the current-frame occlusion term to help on the crowded sequences.
-It did not. One likely reason is that the score term already carries most of the
-useful score signal. Another is that the detector and tracker thresholds
+It did not. One possible reason is that the detection score already carries
+most of the useful reliability information, leaving less room for the
+occlusion term to improve the update. Another is that the detector and tracker thresholds
 already remove low-confidence observations. This may limit the additional
 benefit of the occlusion term. The term then changes the gain without changing
 enough association decisions to affect identity. Temporal smoothing and track
@@ -712,7 +715,8 @@ significance.
 
 \textbf{Implementation.} Only one detector checkpoint and one ReID model are
 used. The occlusion ratio is 2D and does not use depth, segmentation or camera
-motion. The gain range is hand-set and was not tuned on MOT20; the score range
+motion, any of which could give a cleaner estimate of who is in front. The
+gain range is hand-set and was not tuned on MOT20; the score range
 follows the tracker threshold.
 
 \textbf{EMA ranges.} The gain ranges are not matched. Fixed uses 0.95,
@@ -754,6 +758,10 @@ reproduction also needs the upstream checkout (\path{docs/SOURCE_AND_LICENSE.md}
 the hashed checkpoints and the MOT20 data. The baseline replay is
 byte-identical on all four sequences.
 
+{\footnotesize Repository: \path{github.com/AhmedOL0/teit2026-ocsort-reliability}\\
+Release (raw outputs, tag v1.0.0):
+\path{github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.0.0}\par}
+
 \section{Conclusion}
 
 We compared appearance-update strategies for
@@ -762,7 +770,8 @@ over the no-appearance baseline. Fixed-rate appearance has the best IDF1;
 score-only appearance has the best HOTA and AssA and the fewest identity
 switches. A score-plus-occlusion update that adds a current-frame occlusion term
 to the score signal does not provide a consistent advantage over the simpler
-strategies on this evaluation split, with the gain ranges used here. The
+strategies in the configurations tested here, on this four-sequence half
+split. The
 activation audit shows that the condition was exercised, so the negative result
 is not an inert-threshold artifact. The intended temporal smoothing and staleness
 terms were not active in the executed code. That is a narrow result, and we
@@ -847,7 +856,9 @@ Article source & \texttt{paper/} \\
 \section{Run Configurations}
 
 All runs use \texttt{--dataset mot20}, and the appearance runs also use
-\texttt{--grid\_off}.
+\texttt{--grid\_off}. The flag name \texttt{reliability} in the last row is
+historical; it implements the score and current-frame occlusion rule of
+Section~III.
 
 {\footnotesize\raggedright
 \noindent\textbf{Baseline:} \texttt{--emb\_off --aw\_off}\\
@@ -856,8 +867,7 @@ All runs use \texttt{--dataset mot20}, and the appearance runs also use
 \textbf{Score+occlusion:} \texttt{--update\_mode reliability},\\
 \hspace*{1em}\texttt{--alpha\_min 0.85}, \texttt{--alpha\_max 0.99}\par}
 
-The flag name \texttt{reliability} is historical; it implements the score and
-current-frame occlusion rule described above. The appearance runs keep the
+The appearance runs keep the
 base association weight at 0.75 and leave the adaptive weighting enabled;
 only the baseline passes \texttt{--aw\_off}.
 

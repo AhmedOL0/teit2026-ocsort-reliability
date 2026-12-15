@@ -313,8 +313,8 @@ MOT20-05 & 52.63 & 53.36 & 53.18 & 67.69 & 68.62 & 68.35 \\
 \section{Discussion}
 
 We expected the current-frame occlusion term to help on the crowded sequences.
-It did not. One likely reason is that the score term already carries most of
-the useful signal. Another is that the detector and tracker thresholds already
+It did not. One possible reason is that the detection score already carries
+most of the useful information, leaving little room for the occlusion term. Another is that the detector and tracker thresholds already
 remove low-confidence crops. The occlusion term then changes the gain without
 changing enough association decisions. Temporal smoothing and staleness were not
 tested in this experiment.
@@ -383,7 +383,7 @@ We tested three appearance-update strategies on OC-SORT from the public
 Deep-OC-SORT implementation, with a fixed detector and shared detections. Appearance helps: all three improve over the
 baseline. Fixed-rate has the best IDF1; score-only has the best HOTA and AssA and
 the fewest switches. The score-plus-occlusion update does not provide a consistent advantage over
-those simpler strategies. The condition was exercised, so this is not the
+those simpler strategies in these configurations on this four-sequence split. The condition was exercised, so this is not the
 pilot's inert-threshold failure. The next step we would try is to move the
 condition to track recovery or a longer-term gallery, where occlusion can change
 which identity is restored instead of only how fast the template moves. A

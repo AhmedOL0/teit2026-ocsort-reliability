@@ -172,8 +172,9 @@ occlusion contributions.
 \section{Discussion}
 
 We expected the current-frame occlusion term to help on the crowded sequences.
-It did not. One likely reason is that the score term already carries most of
-the useful signal. Another is that the detector and tracker thresholds already
+It did not. One possible reason is that the detection score already carries
+most of the useful information, leaving less room for the occlusion term to
+improve the update. Another is that the detector and tracker thresholds already
 remove low-confidence crops. The occlusion term then changes the gain without
 changing enough association decisions. Temporal smoothing and staleness were not
 tested in this experiment.
