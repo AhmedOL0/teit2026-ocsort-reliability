@@ -1,0 +1,9 @@
+name,sha256,path
+detector_cache,a7fe24b81dc4ea5a1d727f2456624be549fcbdcda7b01f24d753446095214671,<workspace>\ByteTrack_Project\Deep-OC-SORT\cache\det_bytetrack_ablation.pkl
+detector_mot17,26cb8d2808664e5068a4c812d53becbc948b47fd6eacf2b45db049ab40c48b1a,<workspace>\ByteTrack_Project\Deep-OC-SORT\external\weights\bytetrack_ablation.pth.tar
+reid_osnet_msmt17,48df972f72887b95cf3b43b3a07c3a7d2398381aea0f9cae64a7ef11d512b727,<workspace>\ByteTrack_Project\Deep-OC-SORT\external\weights\osnet_x1_0_msmt17.pth
+seqmap_mot20,ec472dab5f8f97714f9b008a69e29ebb88830c479f6034b1b5c007ebdedfef97,<workspace>\ByteTrack_Project\TrackEval\data\gt\mot_challenge\seqmaps\MOT20-train.txt
+gt_MOT20-01,b027471c65f5fe8f3494395b5f77547d01e4eafdb853d04ca033e837cf314b8a,<workspace>\ByteTrack_Project\TrackEval\data\gt\mot_challenge\MOT20-train\MOT20-01\gt\gt.txt
+gt_MOT20-02,6d2a94f790f130cc425d0cb7a14f272ac1c116e430ffc8e693795985eff35f75,<workspace>\ByteTrack_Project\TrackEval\data\gt\mot_challenge\MOT20-train\MOT20-02\gt\gt.txt
+gt_MOT20-03,97c531f0a4878859e0316873aa4633d1c914c616efd08670fc5bdac9f4d3b736,<workspace>\ByteTrack_Project\TrackEval\data\gt\mot_challenge\MOT20-train\MOT20-03\gt\gt.txt
+gt_MOT20-05,7d29dd739abc3321a99585aca8dbb96bec24bf5b0083fb8c82ed9336880d9915,<workspace>\ByteTrack_Project\TrackEval\data\gt\mot_challenge\MOT20-train\MOT20-05\gt\gt.txt

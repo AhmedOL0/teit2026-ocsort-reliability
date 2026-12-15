@@ -1,0 +1,46 @@
+# Evaluation protocol
+
+We evaluated the second half of the four MOT20 training sequences. The data is
+reindexed to frames `1..N/2` so it can be passed to TrackEval with a matching
+half-length ground truth.
+
+- `protocol/gt/<sequence>/gt.txt`: ground truth for the evaluated frames.
+- `protocol/gt/<sequence>/seqinfo.ini`: sets `seqLength` to 214, 1390, 1202 or
+  1657, not the full sequence length.
+- `protocol/seqmap/MOT20-train.txt`: TrackEval seqmap with the four sequence
+  names.
+
+The tracker writes frame IDs `1..N/2`. For example, MOT20-01 original frame
+000216 becomes frame 1 and original frame 000429 becomes frame 214.
+
+## TrackEval command
+
+The evaluation was run from the TrackEval directory with the half-split GT
+mounted under the MOT20 train benchmark folder:
+
+```powershell
+python scripts/run_mot_challenge.py `
+  --BENCHMARK MOT20 `
+  --SPLIT_TO_EVAL train `
+  --TRACKERS_TO_EVAL OCSORT `
+  --METRICS HOTA CLEAR Identity `
+  --USE_PARALLEL False `
+  --NUM_PARALLEL_CORES 1 `
+  --TRACKERS_FOLDER <tracker outputs folder> `
+  --GT_FOLDER <half-split GT folder>
+```
+
+Full TrackEval stdout is in the submission archive. The summary values are in
+`docs/RESULTS.md`.
+
+## Split boundary
+
+The upstream `val_half` split puts the midpoint frame in the first half:
+215, 1392, 1203 and 1658 for the four sequences. The evaluation half starts on
+the next frame. No frame is missing; the two halves cover the full sequence.
+
+## What is not claimed
+
+These numbers are not comparable to the official MOT20 test leaderboard. The
+detector was trained on MOT17, and the evaluation is a half split of the
+training sequences, not the hidden test set.

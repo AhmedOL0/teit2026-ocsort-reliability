@@ -1,0 +1,5 @@
+dataset,label,result_folder,command_flags,notes
+MOT20,OC-SORT baseline,ocsort_base,--emb_off --aw_off,no appearance
+MOT20,fixed-rate appearance,ocsort_fixed,--update_mode fixed --alpha_fixed_emb 0.95 --grid_off,control
+MOT20,score-only Deep OC-SORT,ocsort_score,--update_mode score --alpha_fixed_emb 0.95 --grid_off,secondary
+MOT20,reliability-based appearance,ocsort_reliability,--update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --grid_off,main method

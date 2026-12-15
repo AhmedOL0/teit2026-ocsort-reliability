@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the repository."
+title: "OC-SORT appearance update experiment"
+authors:
+  - family-names: Ouarrali
+    given-names: Ahmed
+  - family-names: Kadiri
+    given-names: Mehdi
+  - family-names: Achraf
+    given-names: Harib
+version: "1.0.0"
+date-released: 2026-12-15
+repository-code: "https://github.com/AhmedOL0/teit2026-ocsort-reliability"
+license: MIT

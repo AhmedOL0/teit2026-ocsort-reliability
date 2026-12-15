@@ -1,0 +1,274 @@
+..\.venv\Scripts\python.exe : <workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:9: FutureWarning: In the future `np.object` will be 
+defined as the corresponding NumPy scalar.
+Au caractère Ligne:1 : 199
++ ... " -Force }; ..\.venv\Scripts\python.exe -u main.py --dataset mot20 -- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (<user>\...g NumPy scalar.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  if not hasattr(np, "object"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:11: FutureWarning: In 
+the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(np, "str"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\torchreid\reid\metrics\rank.py:11: 
+UserWarning: Cython evaluation (very fast so highly recommended) is unavailable, now use python evaluation.
+  warnings.warn(
+loading annotations into memory...
+Done (t=5.90s)
+creating index...
+index created!
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:9: FutureWarning: In 
+the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(np, "object"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:11: FutureWarning: In 
+the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(np, "str"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\torchreid\reid\metrics\rank.py:11: 
+UserWarning: Cython evaluation (very fast so highly recommended) is unavailable, now use python evaluation.
+  warnings.warn(
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:9: FutureWarning: In 
+the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(np, "object"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:11: FutureWarning: In 
+the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(np, "str"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\torchreid\reid\metrics\rank.py:11: 
+UserWarning: Cython evaluation (very fast so highly recommended) is unavailable, now use python evaluation.
+  warnings.warn(
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:9: FutureWarning: In 
+the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(np, "object"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:11: FutureWarning: In 
+the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(np, "str"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\torchreid\reid\metrics\rank.py:11: 
+UserWarning: Cython evaluation (very fast so highly recommended) is unavailable, now use python evaluation.
+  warnings.warn(
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:9: FutureWarning: In 
+the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(np, "object"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\sitecustomize.py:11: FutureWarning: In 
+the future `np.str` will be defined as the corresponding NumPy scalar.
+  if not hasattr(np, "str"):
+<workspace>\ByteTrack_Project\.venv\Lib\site-packages\torchreid\reid\metrics\rank.py:11: 
+UserWarning: Cython evaluation (very fast so highly recommended) is unavailable, now use python evaluation.
+  warnings.warn(
+Processing MOT20-01:1
+Initializing tracker for MOT20-01
+Time spent: 0.000, FPS 0.00
+loaded OSNet-x1.0 MSMT17 weights: missing=2, unexpected=0
+Processing MOT20-01:2
+Processing MOT20-01:3
+Processing MOT20-01:4
+Processing MOT20-01:5
+Processing MOT20-01:6
+Processing MOT20-01:7
+Processing MOT20-01:8
+Processing MOT20-01:9
+Processing MOT20-01:10
+Processing MOT20-01:11
+Processing MOT20-01:12
+Processing MOT20-01:13
+Processing MOT20-01:14
+Processing MOT20-01:15
+Processing MOT20-01:16
+Processing MOT20-01:17
+Processing MOT20-01:18
+Processing MOT20-01:19
+Processing MOT20-01:20
+Processing MOT20-01:21
+Processing MOT20-01:22
+Processing MOT20-01:23
+Processing MOT20-01:24
+Processing MOT20-01:25
+Processing MOT20-01:26
+Processing MOT20-01:27
+Processing MOT20-01:28
+Processing MOT20-01:29
+Processing MOT20-01:30
+Processing MOT20-01:31
+Processing MOT20-01:32
+Processing MOT20-01:33
+Processing MOT20-01:34
+Processing MOT20-01:35
+Processing MOT20-01:36
+Processing MOT20-01:37
+Processing MOT20-01:38
+Processing MOT20-01:39
+Processing MOT20-01:40
+Processing MOT20-01:41
+Processing MOT20-01:42
+Processing MOT20-01:43
+Processing MOT20-01:44
+Processing MOT20-01:45
+Processing MOT20-01:46
+Processing MOT20-01:47
+Processing MOT20-01:48
+Processing MOT20-01:49
+Processing MOT20-01:50
+Processing MOT20-01:51
+Processing MOT20-01:52
+Processing MOT20-01:53
+Processing MOT20-01:54
+Processing MOT20-01:55
+Processing MOT20-01:56
+Processing MOT20-01:57
+Processing MOT20-01:58
+Processing MOT20-01:59
+Processing MOT20-01:60
+Processing MOT20-01:61
+Processing MOT20-01:62
+Processing MOT20-01:63
+Processing MOT20-01:64
+Processing MOT20-01:65
+Processing MOT20-01:66
+Processing MOT20-01:67
+Processing MOT20-01:68
+Processing MOT20-01:69
+Processing MOT20-01:70
+Processing MOT20-01:71
+Processing MOT20-01:72
+Processing MOT20-01:73
+Processing MOT20-01:74
+Processing MOT20-01:75
+Processing MOT20-01:76
+Processing MOT20-01:77
+Processing MOT20-01:78
+Processing MOT20-01:79
+Processing MOT20-01:80
+Processing MOT20-01:81
+Processing MOT20-01:82
+Processing MOT20-01:83
+Processing MOT20-01:84
+Processing MOT20-01:85
+Processing MOT20-01:86
+Processing MOT20-01:87
+Processing MOT20-01:88
+Processing MOT20-01:89
+Processing MOT20-01:90
+Processing MOT20-01:91
+Processing MOT20-01:92
+Processing MOT20-01:93
+Processing MOT20-01:94
+Processing MOT20-01:95
+Processing MOT20-01:96
+Processing MOT20-01:97
+Processing MOT20-01:98
+Processing MOT20-01:99
+Processing MOT20-01:100
+Processing MOT20-01:101
+Processing MOT20-01:102
+Processing MOT20-01:103
+Processing MOT20-01:104
+Processing MOT20-01:105
+Processing MOT20-01:106
+Processing MOT20-01:107
+Processing MOT20-01:108
+Processing MOT20-01:109
+Processing MOT20-01:110
+Processing MOT20-01:111
+Processing MOT20-01:112
+Processing MOT20-01:113
+Processing MOT20-01:114
+Processing MOT20-01:115
+Processing MOT20-01:116
+Processing MOT20-01:117
+Processing MOT20-01:118
+Processing MOT20-01:119
+Processing MOT20-01:120
+Processing MOT20-01:121
+Processing MOT20-01:122
+Processing MOT20-01:123
+Processing MOT20-01:124
+Processing MOT20-01:125
+Processing MOT20-01:126
+Processing MOT20-01:127
+Processing MOT20-01:128
+Processing MOT20-01:129
+Processing MOT20-01:130
+Processing MOT20-01:131
+Processing MOT20-01:132
+Processing MOT20-01:133
+Processing MOT20-01:134
+Processing MOT20-01:135
+Processing MOT20-01:136
+Processing MOT20-01:137
+Processing MOT20-01:138
+Processing MOT20-01:139
+Processing MOT20-01:140
+Processing MOT20-01:141
+Processing MOT20-01:142
+Processing MOT20-01:143
+Processing MOT20-01:144
+Processing MOT20-01:145
+Processing MOT20-01:146
+Processing MOT20-01:147
+Processing MOT20-01:148
+Processing MOT20-01:149
+Processing MOT20-01:150
+Processing MOT20-01:151
+Processing MOT20-01:152
+Processing MOT20-01:153
+Processing MOT20-01:154
+Processing MOT20-01:155
+Processing MOT20-01:156
+Processing MOT20-01:157
+Processing MOT20-01:158
+Processing MOT20-01:159
+Processing MOT20-01:160
+Processing MOT20-01:161
+Processing MOT20-01:162
+Processing MOT20-01:163
+Processing MOT20-01:164
+Processing MOT20-01:165
+Processing MOT20-01:166
+Processing MOT20-01:167
+Processing MOT20-01:168
+Processing MOT20-01:169
+Processing MOT20-01:170
+Processing MOT20-01:171
+Processing MOT20-01:172
+Processing MOT20-01:173
+Processing MOT20-01:174
+Processing MOT20-01:175
+Processing MOT20-01:176
+Processing MOT20-01:177
+Processing MOT20-01:178
+Processing MOT20-01:179
+Processing MOT20-01:180
+Processing MOT20-01:181
+Processing MOT20-01:182
+Processing MOT20-01:183
+Processing MOT20-01:184
+Processing MOT20-01:185
+Processing MOT20-01:186
+Processing MOT20-01:187
+Processing MOT20-01:188
+Processing MOT20-01:189
+Processing MOT20-01:190
+Processing MOT20-01:191
+Processing MOT20-01:192
+Processing MOT20-01:193
+Processing MOT20-01:194
+Processing MOT20-01:195
+Processing MOT20-01:196
+Processing MOT20-01:197
+Processing MOT20-01:198
+Processing MOT20-01:199
+Processing MOT20-01:200
+Processing MOT20-01:201
+Processing MOT20-01:202
+Processing MOT20-01:203
+Processing MOT20-01:204
+Processing MOT20-01:205
+Processing MOT20-01:206
+Processing MOT20-01:207
+Processing MOT20-01:208
+Processing MOT20-01:209
+Processing MOT20-01:210
+Processing MOT20-01:211
+Processing MOT20-01:212
+Processing MOT20-01:213
+Processing MOT20-01:214
+Time spent: 56.443, FPS 3.79
+Finished, results saved to results/trackers/MOT20-val\timing_fixed\data

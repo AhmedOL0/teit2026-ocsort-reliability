@@ -1,0 +1,5 @@
+sequence,val_images,val_frame_id_first,val_frame_id_last,val_original_first,val_original_last,gt_frame_min,gt_frame_max,gt_lines
+MOT20-01,214,1,214,000216,000429,1,214,14147
+MOT20-02,1390,1,1390,001393,002782,1,1390,117708
+MOT20-03,1202,1,1202,001204,002405,1,1202,214281
+MOT20-05,1657,1,1657,001659,003315,1,1657,371241

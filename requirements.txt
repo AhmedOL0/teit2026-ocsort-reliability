@@ -1,0 +1,10 @@
+# Tested with Python 3.11 and PyTorch 2.14.1 + CUDA 12.6.
+# The upstream Deep-OC-SORT repository also includes YOLOX and TrackEval.
+numpy
+opencv-python
+scipy
+filterpy
+pycocotools
+torch==2.14.1
+torchvision
+torchreid
