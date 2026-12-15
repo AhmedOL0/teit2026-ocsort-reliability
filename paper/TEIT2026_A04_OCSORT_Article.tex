@@ -43,9 +43,10 @@ baseline. Fixed-rate appearance reaches 53.52 HOTA and 70.28 IDF1, against
 appearance reaches 53.57 HOTA and 70.22 IDF1 with 1074 switches; it has the best
 HOTA and AssA and the fewest identity switches, while fixed-rate has the best
 IDF1. The score-plus-occlusion update reaches 53.44 HOTA and 70.10 IDF1 and does
-not provide a consistent advantage over the simpler strategies. We logged
-the gain on every detection: it differs from the fixed value on 99.82\% of
-detections. So the negative result is not an inert-threshold artifact. The
+not provide a consistent advantage over the simpler strategies. We logged the gain for every detection. It differs from the fixed
+value on 99.82\% of detections, showing that the combined update rule was
+active. However, this audit does not isolate the contribution of occlusion
+from the detection score. The
 executed implementation uses current-frame occlusion only; temporal smoothing
 and track staleness were not active. The evaluation is a held-out half split of
 the MOT20 training sequences, not the official test server, and the four
@@ -141,7 +142,8 @@ uncertainty-weighted loss \cite{fairmot}. RelationTrack decouples the detection
 and re-identification representations and adds a global relational embedding
 \cite{relationtrack}. Useful work, but neither tells us whether the update
 rule itself helps, because the detector changes too. We kept the detector
-fixed and changed only the update rule and the association configuration.
+and detections fixed. Among the appearance variants, the association
+configuration remains the same, and only the template update rule changes.
 
 \subsection{Appearance and Template Updates}
 
@@ -209,6 +211,8 @@ m_t = \frac{\alpha_t m_{t-1} + (1-\alpha_t) f_t}
 {\lVert \alpha_t m_{t-1} + (1-\alpha_t) f_t \rVert_2}.
 \label{eq:ema}
 \end{equation}
+When a new track is created in an appearance variant, its first descriptor
+becomes the template. Later matches update it with the rule above.
 
 Features are computed only for detections that pass the tracker threshold of
 0.6. The score term is normalised over the surviving range $[0.6,1]$, so it can
@@ -756,7 +760,9 @@ repository. The checkpoints, MOT20 images and upstream third-party folders
 are not included, so the repository is not a standalone rerun package: full
 reproduction also needs the upstream checkout (\path{docs/SOURCE_AND_LICENSE.md}),
 the hashed checkpoints and the MOT20 data. The baseline replay is
-byte-identical on all four sequences.
+byte-identical on all four sequences. The reported results were generated
+with the experiment preserved at tag \texttt{v1.0.0} (commit
+\texttt{3231fed}).
 
 {\footnotesize Repository: \path{github.com/AhmedOL0/teit2026-ocsort-reliability}\\
 Release (raw outputs, tag v1.0.0):
