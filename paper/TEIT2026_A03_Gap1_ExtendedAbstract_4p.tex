@@ -130,7 +130,7 @@ signal for the template update.
 \subsection{Base and appearance branch}
 
 The base is OC-SORT \cite{ocsort} from the public Deep-OC-SORT implementation
-at commit \texttt{6bb51d0}. The baseline
+\cite{deepocsort} at commit \texttt{6bb51d0}. The baseline
 turns appearance off. For each detection above the tracker threshold of 0.6, we crop the box, resize
 it to $128 \times 256$, and take a 512-dimensional OSNet-x1.0 descriptor
 \cite{osnet}. Each track keeps an L2-normalised EMA template:
@@ -144,8 +144,9 @@ m_t = \frac{\alpha_t m_{t-1} + (1-\alpha_t) f_t}
 The occlusion ratio $a_t$ is computed in the current frame only. A box is
 treated as potentially in front when its bottom edge lies lower in the image
 and its area is at least half as large; their intersection areas are summed
-and divided by the box area, clipped to $[0,1]$. No IoU is computed for this
-estimate, and it is not smoothed over time. The score term is $\sigma_t=\mathrm{clamp}((s_t-0.6)/0.4,0,1)$. The
+and divided by the box area, clipped to $[0,1]$. The areas are summed, not
+unioned, so overlapping front boxes may double-count shared pixels. No IoU
+is computed for this estimate, and it is not smoothed over time. The score term is $\sigma_t=\mathrm{clamp}((s_t-0.6)/0.4,0,1)$. The
 combined weight and gain are
 \begin{equation}
 r_t = \sigma_t(1-a_t),
@@ -162,8 +163,8 @@ Association uses the cosine similarity $m_{t-1}^{\top}f_t$ together with IoU
 and the velocity-direction affinity. The base appearance weight is $0.75$ in
 all appearance variants, and the inherited adaptive weighting stays enabled,
 so the effective weight varies by pair; the baseline disables appearance and
-adaptive weighting. The motion model, recovery round and thresholds stay
-fixed.
+adaptive weighting. The recovery round then matches by IoU without
+appearance; the motion model and thresholds stay fixed.
 
 The 0.85--0.99 gain range is hand-set; the score range follows the tracker
 threshold of 0.6. We did not tune the gain range on MOT20. That is deliberate,
@@ -177,8 +178,9 @@ occlusion rule that actually ran.
 
 The evaluation is the second half of the four MOT20 training sequences,
 reindexed to frames $1\ldots N/2$: 214, 1390, 1202 and 1657 frames, 4463 in
-total. The GT and \texttt{seqinfo.ini} in the TrackEval folder are the same half
-split. The detector is YOLOX-X \cite{yolox} with the MOT17 ablation checkpoint
+total. The ground truth and \texttt{seqinfo.ini} are preserved under
+\texttt{protocol/gt/} with the same half split. The detector is YOLOX-X
+\cite{yolox} with the MOT17 ablation checkpoint
 (trained on CrowdHuman and MOT17 half-train, never saw MOT20). The MOT20
 checkpoint is reserved for an in-sample row and is not used here.
 

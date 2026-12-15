@@ -191,7 +191,7 @@ identity and runtime \cite{motreview}.
 \subsection{Base Tracker}
 
 The tracking method is OC-SORT \cite{ocsort}. The code base is the public
-Deep-OC-SORT implementation at commit
+Deep-OC-SORT implementation \cite{deepocsort} at commit
 \texttt{6bb51d027b137233f5c520b6fcc4f2ae387a6ba9}, and our work is a patch
 on that code base. The tracker keeps a Kalman filter per track, uses
 observation-centric updates, adds a velocity-direction consistency term to the
@@ -232,8 +232,10 @@ computed for this estimate. Another box $j$ is treated as potentially in
 front of $i$ when its bottom edge lies lower in the image
 ($y_{2j} > y_{2i}$) and its area is at least half the area of $i$. The
 occlusion ratio $a_t$ is the sum of the intersection areas with such front
-boxes, divided by the area of $i$ and clipped to $[0,1]$. The estimate is 2D
-only and is computed independently for each frame.
+boxes, divided by the area of $i$ and clipped to $[0,1]$. Because the
+pairwise intersection areas are summed rather than unioned, overlapping
+front boxes can count the same pixels more than once before clipping. The
+estimate is 2D only and is computed independently for each frame.
 
 \textbf{Score term.} The detection score is normalised between the extraction
 floor and a high-confidence level:
@@ -296,8 +298,10 @@ already-unique IoU matches are accepted without using appearance. The base
 weight is $0.75$ in every appearance variant, and the adaptive weighting
 inherited from Deep-OC-SORT stays enabled (no \texttt{--aw\_off} is passed),
 so the effective weight varies by pair. The baseline passes
-\texttt{--emb\_off --aw\_off} and disables both. The recovery round and all
-thresholds stay fixed. Figure~\ref{fig:pipeline} summarises the pipeline.
+\texttt{--emb\_off --aw\_off} and disables both. Appearance is used only in
+this first round; the observation-centric recovery round that follows
+matches by IoU alone, without appearance similarity, and all thresholds
+stay fixed. Figure~\ref{fig:pipeline} summarises the pipeline.
 
 \begin{figure*}[t]
 \centering
@@ -378,7 +382,9 @@ ran and treat smoothing and staleness as untested.
 
 The evaluation uses the second half of the four MOT20 training sequences,
 reindexed to frames $1\ldots N/2$. Table~\ref{tab:split} lists the frame counts.
-The GT and \texttt{seqinfo.ini} in the TrackEval folder are the same half split.
+The ground-truth files and sequence metadata are preserved under
+\texttt{protocol/gt/} and correspond to the same held-out half split used by
+TrackEval.
 The tracker outputs use the same $1\ldots N/2$ frame IDs. The evaluation is not
 the official MOT20 test server. The first half of the upstream \texttt{val\_half}
 split contains the midpoint frame (215, 1392, 1203 and 1658 for MOT20-01, -02,
