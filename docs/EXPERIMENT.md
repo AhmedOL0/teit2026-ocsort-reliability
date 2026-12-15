@@ -98,3 +98,28 @@ terms. It shows whether the condition changes the gain. It does not separate
 the score and occlusion contributions. The staleness helper is present in
 `reliability.py`, but it is called after the track update resets
 `time_since_update`, so it evaluates to 1 and does not affect the executed gain.
+
+## Matched-range experiment (branch `matched-range-experiment`)
+
+This branch reruns the comparison with the confound removed: score-only and
+score-plus-occlusion share the same gain limits (0.85-0.99), occlusion uses
+the union of front-box intersections, and every matched detection logs its
+score components so the occlusion contribution can be measured directly
+(`delta_alpha = 0.14 * sigma * a`). The `main` branch and tag `v1.0.0` keep
+the original experiment unchanged.
+
+| Run | Flags | Role |
+|---|---|---|
+| E1 baseline | `--emb_off --aw_off` | motion-only reference |
+| E2 fixed | `--update_mode fixed --alpha_fixed_emb 0.95 --grid_off --log_alpha logs2/ocsort_fixed_m` | fixed-rate control |
+| E3 score matched | `--update_mode score --alpha_min 0.85 --alpha_max 0.99 --grid_off --log_alpha logs2/ocsort_score_m` | score-only, matched range |
+| E4 score+occ union | `--update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --occ_mode union --grid_off --log_alpha logs2/ocsort_reliability_m` | score + occlusion (union) |
+| E5 score+occ sum | same as E4 with `--occ_mode sum` | ablation: original summed estimate |
+| Control A | E2 plus `--aw_off` | appearance on, adaptive weighting off |
+
+Score-only matched formula: `alpha = 0.99 - 0.14 * sigma`.
+Score+occlusion: `alpha = 0.99 - 0.14 * sigma * (1 - a)`.
+Component logs (`component_log.csv`) record per matched detection: score,
+sigma, occlusion (union and sum), both hypothetical alphas, the applied
+alpha and `delta_alpha`. Summarize with `scripts/coefficient_audit.py`.
+Evaluate with `scripts/eval_matched.py`.
