@@ -51,8 +51,9 @@ def test_alpha_modes_and_clipping():
     np.testing.assert_allclose(
         reliability.fixed_alpha(3, 0.95), [0.95, 0.95, 0.95], atol=1e-6
     )
+    # Matched-range score-only rule: same limits (0.85, 0.99) as score+occlusion.
     np.testing.assert_allclose(
-        reliability.score_only_alpha(trust, 0.95), [0.99, 0.975, 0.95]
+        reliability.score_only_alpha(trust, 0.85, 0.99), [0.99, 0.92, 0.85]
     )
     assert reliability.clip_alpha(np.array([0.0, 0.5, 1.2])).tolist() == [0.05, 0.5, 0.99]
 
@@ -60,3 +61,32 @@ def test_alpha_modes_and_clipping():
 def test_empty_occlusion():
     ratio = reliability.occlusion_ratio(np.empty((0, 5)))
     assert ratio.shape == (0,)
+
+
+def test_matched_pair_delta_is_occlusion_effect():
+    trust = np.array([1.0, 0.5, 0.0])
+    occ = np.array([0.5, 0.5, 0.5])
+    a_score, a_occ, delta = reliability.matched_alpha_pair(trust, occ, 0.85, 0.99)
+    np.testing.assert_allclose(a_score, [0.85, 0.92, 0.99])
+    np.testing.assert_allclose(a_occ, [0.92, 0.955, 0.99])
+    # Delta equals (alpha_max - alpha_min) * sigma * a before clipping.
+    np.testing.assert_allclose(delta, 0.14 * trust * occ, atol=1e-6)
+    # No occlusion -> no difference between the two adaptive variants.
+    _, _, delta0 = reliability.matched_alpha_pair(trust, np.zeros(3), 0.85, 0.99)
+    np.testing.assert_allclose(delta0, [0.0, 0.0, 0.0], atol=1e-6)
+
+
+def test_occlusion_union_no_double_counting():
+    dets = np.array(
+        [
+            [0.0, 0.0, 10.0, 10.0, 0.9],   # target
+            [0.0, 5.0, 10.0, 15.0, 0.9],   # front, covers lower half of target
+            [5.0, 5.0, 15.0, 15.0, 0.9],   # front, overlap subset of the first
+        ]
+    )
+    union_ratio = reliability.occlusion_ratio(dets)
+    sum_ratio = reliability.occlusion_ratio_sum(dets)
+    # Union covers 50 of 100 px; the summed estimate double-counts 25 px.
+    np.testing.assert_allclose(union_ratio[0], 0.5, atol=1e-6)
+    np.testing.assert_allclose(sum_ratio[0], 0.75, atol=1e-6)
+    assert union_ratio[0] < sum_ratio[0]

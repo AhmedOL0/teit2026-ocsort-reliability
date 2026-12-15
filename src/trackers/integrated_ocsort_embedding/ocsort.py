@@ -352,6 +352,7 @@ class OCSort(object):
         new_kf_off=False,
         grid_off=False,
         update_mode="score",
+        occ_mode="union",
         log_alpha=None,
         **kwargs,
     ):
@@ -384,12 +385,18 @@ class OCSort(object):
         self.grid_off = grid_off
 
         self.update_mode = update_mode
+        self.occ_mode = occ_mode
         self.log_alpha_dir = log_alpha
         self.alpha_log = []
+        self.comp_log = []
+        self._comp = None
         if self.log_alpha_dir:
             os.makedirs(self.log_alpha_dir, exist_ok=True)
 
-    def _occlusion_ratio(self, dets):
+    def _occlusion_ratio(self, dets, occ_mode=None):
+        mode = occ_mode or self.occ_mode
+        if mode == "sum":
+            return reliability.occlusion_ratio_sum(dets)
         return reliability.occlusion_ratio(dets)
 
     def _alpha_for_match(self, det_idx, trk, dets, dets_alpha):
@@ -428,6 +435,35 @@ class OCSort(object):
                 max_alpha,
             )
         )
+
+    def _log_components(self, tag, applied_alpha):
+        """Record per-matched-detection audit rows (score, occlusion, alphas)."""
+        if not self.log_alpha_dir or self._comp is None:
+            return
+        video, frame = tag.split(":", 1)
+        comp = self._comp
+        for det_idx in sorted(applied_alpha):
+            a_score, a_occ, delta = reliability.matched_alpha_pair(
+                comp["sigma"][det_idx],
+                comp["occ_applied"][det_idx],
+                self.alpha_min,
+                self.alpha_max,
+            )
+            self.comp_log.append(
+                (
+                    video,
+                    frame,
+                    int(det_idx),
+                    float(comp["scores"][det_idx]),
+                    float(comp["sigma"][det_idx]),
+                    float(comp["occ_union"][det_idx]),
+                    float(comp["occ_sum"][det_idx]),
+                    float(a_score),
+                    float(a_occ),
+                    float(applied_alpha[det_idx]),
+                    float(delta),
+                )
+            )
 
     def update(self, output_results, img_tensor, img_numpy, tag):
         """
@@ -472,15 +508,30 @@ class OCSort(object):
         trust = reliability.score_trust(dets[:, 4], self.det_thresh)
         af = self.alpha_fixed_emb
         self._dets_r = None
+        self._comp = None
+        if self.update_mode == "reliability" or self.log_alpha_dir:
+            # Components needed by the adaptive rule and/or the audit log.
+            occ_union = reliability.occlusion_ratio(dets)
+            occ_sum = reliability.occlusion_ratio_sum(dets)
+            occ_applied = occ_sum if self.occ_mode == "sum" else occ_union
+            self._comp = {
+                "scores": dets[:, 4].copy(),
+                "sigma": trust.copy(),
+                "occ_union": occ_union,
+                "occ_sum": occ_sum,
+                "occ_applied": occ_applied,
+            }
         if self.embedding_off or self.update_mode == "fixed":
             # Fixed-rate control: every matched observation gets the same gain.
             dets_alpha = reliability.fixed_alpha(len(dets), af)
         elif self.update_mode == "score":
-            # Deep OC-SORT: lower confidence -> slower update.
-            dets_alpha = reliability.score_only_alpha(trust, af)
+            # Matched-range score-only rule: same limits as score+occlusion.
+            dets_alpha = reliability.score_only_alpha(
+                trust, self.alpha_min, self.alpha_max
+            )
         elif self.update_mode == "reliability":
             # Historical flag name. Executed rule: score + current-frame occlusion.
-            occ = self._occlusion_ratio(dets)
+            occ = self._comp["occ_applied"]
             self._dets_r = reliability.detection_reliability(trust, occ)
             dets_alpha = reliability.alpha_from_reliability(
                 self._dets_r, self.alpha_min, self.alpha_max
@@ -529,10 +580,12 @@ class OCSort(object):
             self.embedding_off,
             self.grid_off,
         )
+        applied_alpha = {}
         for m in matched:
             self.trackers[m[1]].update(dets[m[0], :])
             alpha = self._alpha_for_match(m[0], self.trackers[m[1]], dets, dets_alpha)
             self.trackers[m[1]].update_emb(dets_embs[m[0]], alpha=alpha)
+            applied_alpha[int(m[0])] = float(alpha)
         """
             Second round of associaton by OCR
         """
@@ -562,6 +615,7 @@ class OCSort(object):
                     self.trackers[trk_ind].update(dets[det_ind, :])
                     alpha = self._alpha_for_match(det_ind, self.trackers[trk_ind], dets, dets_alpha)
                     self.trackers[trk_ind].update_emb(dets_embs[det_ind], alpha=alpha)
+                    applied_alpha[int(det_ind)] = float(alpha)
                     to_remove_det_indices.append(det_ind)
                     to_remove_trk_indices.append(trk_ind)
                 unmatched_dets = np.setdiff1d(unmatched_dets, np.array(to_remove_det_indices))
@@ -571,6 +625,7 @@ class OCSort(object):
             self.trackers[m].update(None)
 
         self._log_alpha(tag, dets_alpha, len(matched))
+        self._log_components(tag, applied_alpha)
 
         # create and initialise new trackers for unmatched detections
         for i in unmatched_dets:
@@ -604,15 +659,29 @@ class OCSort(object):
         self.embedder.dump_cache()
 
     def dump_alpha_log(self):
-        if not self.log_alpha_dir or not self.alpha_log:
+        if not self.log_alpha_dir:
             return
-        path = os.path.join(self.log_alpha_dir, "alpha_log.csv")
-        write_header = not os.path.exists(path)
-        with open(path, "a", newline="") as f:
-            writer = csv.writer(f)
-            if write_header:
-                writer.writerow(
-                    ["video", "frame", "num_dets", "matched", "adaptive", "mean_alpha", "std_alpha", "min_alpha", "max_alpha"]
-                )
-            writer.writerows(self.alpha_log)
-        self.alpha_log = []
+        if self.alpha_log:
+            path = os.path.join(self.log_alpha_dir, "alpha_log.csv")
+            write_header = not os.path.exists(path)
+            with open(path, "a", newline="") as f:
+                writer = csv.writer(f)
+                if write_header:
+                    writer.writerow(
+                        ["video", "frame", "num_dets", "matched", "adaptive", "mean_alpha", "std_alpha", "min_alpha", "max_alpha"]
+                    )
+                writer.writerows(self.alpha_log)
+            self.alpha_log = []
+        if self.comp_log:
+            path = os.path.join(self.log_alpha_dir, "component_log.csv")
+            write_header = not os.path.exists(path)
+            with open(path, "a", newline="") as f:
+                writer = csv.writer(f)
+                if write_header:
+                    writer.writerow(
+                        ["video", "frame", "det_index", "score", "sigma",
+                         "occ_union", "occ_sum", "alpha_score", "alpha_scoreocc",
+                         "alpha_applied", "delta_alpha"]
+                    )
+                writer.writerows(self.comp_log)
+            self.comp_log = []

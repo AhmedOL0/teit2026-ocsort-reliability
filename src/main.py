@@ -53,6 +53,13 @@ def get_main_args():
         help="appearance update rule: constant alpha, score-only (Deep OC-SORT), or score + current-frame occlusion (flag name is historical)",
     )
     parser.add_argument(
+        "--occ_mode",
+        type=str,
+        default="union",
+        choices=["union", "sum"],
+        help="occlusion estimate for reliability mode and audit logs: union of front-box intersections (default) or original summed areas",
+    )
+    parser.add_argument(
         "--log_alpha",
         type=str,
         default=None,
@@ -126,6 +133,7 @@ def main():
         new_kf_off=args.new_kf_off,
         grid_off=args.grid_off,
         update_mode=args.update_mode,
+        occ_mode=args.occ_mode,
         log_alpha=args.log_alpha,
     )
     tracker = tracker_module.ocsort.OCSort(**oc_sort_args)
