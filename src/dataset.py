@@ -7,7 +7,7 @@ from pycocotools.coco import COCO
 from torchvision import transforms
 
 
-def get_mot_loader(dataset, test, data_dir="data", workers=4, size=(800, 1440)):
+def get_mot_loader(dataset, test, data_dir="data", workers=4, size=(800, 1440), split="val_half"):
     # Different dataset paths
     if dataset == "mot17":
         direc = "mot"
@@ -24,7 +24,13 @@ def get_mot_loader(dataset, test, data_dir="data", workers=4, size=(800, 1440)):
             annotation = "test.json"
         else:
             name = "train"
-            annotation = "val_half.json"
+            # val_half: second half (original experiment). first_half: first
+            # half (validation/tuning). full: all train frames.
+            annotation = {
+                "val_half": "val_half.json",
+                "first_half": "train_half.json",
+                "full": "train.json",
+            }[split]
     elif dataset == "dance":
         direc = "dancetrack"
         if test:

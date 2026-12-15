@@ -77,6 +77,18 @@ def get_main_args():
         help="directory for per-frame appearance-update logs; enables the activation audit",
     )
     parser.add_argument(
+        "--split",
+        type=str,
+        default="val_half",
+        choices=["val_half", "first_half", "full"],
+        help="MOT20 split: second half (default, original experiment), first half (validation), or full train sequences",
+    )
+    parser.add_argument(
+        "--recovery_emb",
+        action="store_true",
+        help="use appearance similarity in the observation-centric recovery round",
+    )
+    parser.add_argument(
         "--max_frames",
         type=int,
         default=0,
@@ -123,7 +135,7 @@ def main():
     else:
         raise RuntimeError("Need to update paths for detector for extra datasets.")
     det = detector.Detector("yolox", detector_path, args.dataset)
-    loader = dataset.get_mot_loader(args.dataset, args.test_dataset, size=size)
+    loader = dataset.get_mot_loader(args.dataset, args.test_dataset, size=size, split=args.split)
 
     # Set up tracker
     oc_sort_args = dict(
@@ -147,6 +159,7 @@ def main():
         occ_mode=args.occ_mode,
         occ_smooth_beta=args.occ_smooth_beta,
         use_staleness=not args.staleness_off,
+        recovery_emb=args.recovery_emb,
         log_alpha=args.log_alpha,
     )
     tracker = tracker_module.ocsort.OCSort(**oc_sort_args)

@@ -200,3 +200,18 @@ def test_staleness_captured_pre_update_with_smoothing(monkeypatch, tmp_path):
     expected = applied_on * emb_before_on + (1 - applied_on) * _emb_for_box(det6)
     expected = expected / np.linalg.norm(expected)
     np.testing.assert_allclose(track_on.emb, expected, atol=1e-5)
+
+
+def test_recovery_combined_cost():
+    iou = np.array([[0.1, 0.4]])
+    det_embs = np.array([[1.0, 0.0]])
+    trk_embs = np.array([[1.0, 0.0], [0.0, 1.0]])
+    fixed = occ_module.recovery_combined_cost(iou, det_embs, trk_embs, 0.75, True, 0.5, True)
+    np.testing.assert_allclose(fixed, [[0.85, 0.4]])
+    adaptive = occ_module.recovery_combined_cost(iou, det_embs, trk_embs, 0.75, False, 0.5, True)
+    # Row margin bonus (capped at aw_param=0.5, halved) lifts the weight to 1.0.
+    np.testing.assert_allclose(adaptive, [[1.1, 0.4]])
+    empty = occ_module.recovery_combined_cost(
+        iou, np.ones((0, 4)), trk_embs, 0.75, True, 0.5, True
+    )
+    np.testing.assert_allclose(empty, iou)

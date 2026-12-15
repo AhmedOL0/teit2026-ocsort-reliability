@@ -332,6 +332,40 @@ ASSO_FUNCS = {
 }
 
 
+def recovery_combined_cost(iou_left, det_embs_left, trk_embs_left,
+                           w_association_emb, aw_off, aw_param, grid_off):
+    """Combined IoU + appearance cost for the recovery (OCR) round.
+
+    Mirrors the first-round combination: cosine similarity (single
+    descriptor under ``grid_off``, split-patch cosine otherwise) times the
+    effective appearance weight (adaptive when ``aw_off`` is false).
+    Falls back to the plain IoU matrix when embeddings are unavailable.
+    """
+    iou_left = np.asarray(iou_left)
+    try:
+        det_embs_left = np.asarray(det_embs_left)
+        trk_embs_left = np.asarray(trk_embs_left)
+        if det_embs_left.ndim != 2 or trk_embs_left.ndim != 2:
+            return iou_left
+        if det_embs_left.size == 0 or trk_embs_left.size == 0:
+            return iou_left
+        if grid_off:
+            emb_sim = det_embs_left @ trk_embs_left.T
+        else:
+            emb_sim = split_cosine_dist(det_embs_left, trk_embs_left)
+        if emb_sim.shape != iou_left.shape:
+            return iou_left
+        if aw_off:
+            weighted = emb_sim * w_association_emb
+        else:
+            weighted = emb_sim * compute_aw_new_metric(
+                emb_sim, w_association_emb, aw_param
+            )
+        return iou_left + weighted
+    except Exception:
+        return iou_left
+
+
 class OCSort(object):
     def __init__(
         self,
@@ -356,6 +390,7 @@ class OCSort(object):
         occ_mode="union",
         occ_smooth_beta=0.0,
         use_staleness=True,
+        recovery_emb=False,
         log_alpha=None,
         **kwargs,
     ):
@@ -391,6 +426,7 @@ class OCSort(object):
         self.occ_mode = occ_mode
         self.occ_smooth_beta = occ_smooth_beta
         self.use_staleness = use_staleness
+        self.recovery_emb = recovery_emb
         self.log_alpha_dir = log_alpha
         self.alpha_log = []
         self.comp_log = []
@@ -640,16 +676,26 @@ class OCSort(object):
             left_trks = last_boxes[unmatched_trks]
             left_trks_embs = trk_embs[unmatched_trks]
 
-            # TODO: maybe use embeddings here
             iou_left = self.asso_func(left_dets, left_trks)
             iou_left = np.array(iou_left)
-            if iou_left.max() > self.iou_threshold:
+            cost_left = iou_left
+            if self.recovery_emb and not self.embedding_off:
+                cost_left = recovery_combined_cost(
+                    iou_left,
+                    left_dets_embs,
+                    left_trks_embs,
+                    self.w_association_emb,
+                    self.aw_off,
+                    self.aw_param,
+                    self.grid_off,
+                )
+            if cost_left.max() > self.iou_threshold:
                 """
                 NOTE: by using a lower threshold, e.g., self.iou_threshold - 0.1, you may
                 get a higher performance especially on MOT17/MOT20 datasets. But we keep it
                 uniform here for simplicity
                 """
-                rematched_indices = linear_assignment(-iou_left)
+                rematched_indices = linear_assignment(-cost_left)
 
                 to_remove_det_indices = []
                 to_remove_trk_indices = []
