@@ -1,0 +1,76 @@
+"""Evaluate DanceTrack val outputs with TrackEval (official folder layout).
+
+Follows the DanceTrack evaluation invocation: custom GT folder and seqmap,
+split folder skipped. Tracker output txt files are staged per variant.
+
+Usage (from the patched Deep-OC-SORT checkout, experiment venv):
+    python scripts/eval_dance.py \
+        --trackeval ../TrackEval \
+        --results-root results/trackers/DANCE-val \
+        --gt-val ../datasets/DanceTrack/.../val \
+        --seqmap ../datasets/DanceTrack/.../val_seqmap.txt \
+        --out evidence/dance_eval \
+        --variant base=ocsort_base_d ...
+"""
+
+import argparse
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--trackeval", type=Path, required=True)
+    ap.add_argument("--results-root", type=Path, required=True)
+    ap.add_argument("--gt-val", type=Path, required=True)
+    ap.add_argument("--seqmap", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--variant", action="append", required=True,
+                    help="label=experiment-folder (repeatable)")
+    args = ap.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    for spec in args.variant:
+        label, exp = spec.split("=", 1)
+        folder = args.results_root / exp / "data"
+        if not folder.is_dir():
+            print(label, "MISSING", folder)
+            continue
+        staging = args.out / f"staging_{label}"
+        if staging.exists():
+            shutil.rmtree(staging)
+        staging.mkdir(parents=True)
+        for path in folder.glob("*.txt"):
+            shutil.copy2(path, staging / path.name)
+        command = [
+            sys.executable,
+            str(args.trackeval / "scripts" / "run_mot_challenge.py"),
+            "--SPLIT_TO_EVAL", "val",
+            "--METRICS", "HOTA", "CLEAR", "Identity",
+            "--GT_FOLDER", str(args.gt_val.resolve()),
+            "--SEQMAP_FILE", str(args.seqmap.resolve()),
+            "--SKIP_SPLIT_FOL", "True",
+            "--TRACKERS_TO_EVAL", "",
+            "--TRACKER_SUB_FOLDER", "",
+            "--USE_PARALLEL", "False",
+            "--NUM_PARALLEL_CORES", "1",
+            "--PLOT_CURVES", "False",
+            "--TRACKERS_FOLDER", str(staging.resolve()),
+        ]
+        result = subprocess.run(
+            command, cwd=args.trackeval, capture_output=True, text=True, check=False
+        )
+        output = result.stdout + result.stderr
+        (args.out / f"DANCE_{label}.txt").write_text(output, encoding="utf-8")
+        for csv_path in staging.glob("*.csv"):
+            shutil.copy2(csv_path, args.out / f"{label}_{csv_path.name}")
+        print("=====", label, "exit", result.returncode)
+        for line in output.splitlines():
+            if line.startswith(("HOTA:", "CLEAR:", "Identity:", "COMBINED")):
+                print(line)
+
+
+if __name__ == "__main__":
+    main()
