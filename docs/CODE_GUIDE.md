@@ -40,7 +40,17 @@ Start with these functions and blocks:
   threshold, extracts embeddings, computes `dets_alpha`, updates tracks and
   calls `_log_alpha`.
 - `OCSort._occlusion_ratio`: thin wrapper around
-  `reliability.occlusion_ratio`. The ratio uses the current frame only.
+  `reliability.occlusion_ratio`. The ratio uses the current frame only. A box
+  counts as potentially in front when its bottom edge lies lower in the image
+  and its area is at least half as large; the summed intersection areas over
+  that box's area give the ratio, clipped to `[0, 1]`. No IoU is computed.
+- `association.py` `associate`: with `--grid_off`, the appearance term is the
+  cosine similarity `det_embs @ trk_embs.T`. The Hungarian assignment
+  maximises IoU plus velocity-direction affinity plus the similarity times
+  its effective weight. Already-unique IoU matches skip appearance. The
+  appearance runs keep the base weight 0.75 and leave the adaptive weighting
+  (`compute_aw_new_metric`, `--aw_param` 0.5) enabled; the baseline disables
+  both with `--emb_off --aw_off`.
 - `OCSort._log_alpha` and `dump_alpha_log`: write the per-frame summary to
   `alpha_log.csv`.
 

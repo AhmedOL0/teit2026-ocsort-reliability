@@ -4,4 +4,4 @@
 - `logs/`: run logs, activation logs and timing logs.
 
 The raw tracker output files are not included here. They are about 103 MB and
-are kept in the submitted experiment archive.
+are attached to the `v1.0.0` release as `ocsort_raw_outputs.zip`.

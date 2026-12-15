@@ -47,6 +47,16 @@ were not active. See `IMPLEMENTATION_AUDIT.md`.
 The fixed-rate control is the key comparison. If the score-plus-occlusion update
 does not beat it, the extra occlusion term is not adding value.
 
+## Association setting
+
+All three appearance variants share the same association configuration: the
+base appearance weight is 0.75 (`--w_assoc_emb`, the default) and the adaptive
+weighting inherited from Deep-OC-SORT stays enabled, because the appearance
+runs do not pass `--aw_off` (`--aw_param` defaults to 0.5). The effective
+weight therefore varies by detection-track pair. The baseline passes
+`--emb_off --aw_off` and disables appearance and adaptive weighting. Among
+the appearance variants, only the template update rule differs.
+
 ## Commands
 
 Run from the root of the patched Deep-OC-SORT checkout:

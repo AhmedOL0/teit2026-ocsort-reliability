@@ -33,7 +33,8 @@ Score and Per-Frame Occlusion Updates for Crowded Pedestrian Tracking}\\[8pt]
 for identity switches after occlusion, but the template update rate is usually
 fixed. We study whether adding current-frame box occlusion to a score-based
 adaptive update improves on a fixed-rate appearance branch when the detector
-and detections are held constant. The base tracker is public OC-SORT; the
+and detections are held constant. The base tracker is OC-SORT from the public
+Deep-OC-SORT implementation; the
 detector is a YOLOX-X checkpoint trained on CrowdHuman and the MOT17
 half-training split, without MOT20 data, applied to the second half of the MOT20
 training sequences. All three appearance variants improve over the OC-SORT
@@ -85,9 +86,11 @@ added to the detection score, improves beyond the score-only rule.
 
 Consider two people who cross behind a pillar. The detector loses one for 40 frames. When the person reappears, the motion prior has drifted and the IoU with the old track is low. If the tracker has an appearance template, it can recover the identity. If the template was updated from a bad crop before the occlusion, the wrong appearance may dominate. The update rule therefore matters as much as the appearance model itself.
 
-We report a controlled comparison on public OC-SORT. We keep the
-detector, the detections, the split and the evaluation fixed. The only changes
-are the appearance term in the association cost and the template update rule.
+We report a controlled comparison on OC-SORT from the public Deep-OC-SORT
+implementation. We keep the
+detector, the detections, the split and the evaluation fixed. The three
+appearance variants share the same association configuration and differ only
+in the template update rule; the baseline disables appearance entirely.
 We compare four variants: no appearance, fixed-rate appearance, score-only
 appearance inspired by Deep OC-SORT, and a score-plus-occlusion update that adds
 a current-frame geometric occlusion ratio to the score. We also log the gain on every
@@ -187,8 +190,10 @@ identity and runtime \cite{motreview}.
 
 \subsection{Base Tracker}
 
-The base is the public OC-SORT implementation at commit \texttt{6bb51d0}
-\cite{ocsort}. The tracker keeps a Kalman filter per track, uses
+The tracking method is OC-SORT \cite{ocsort}. The code base is the public
+Deep-OC-SORT implementation at commit
+\texttt{6bb51d027b137233f5c520b6fcc4f2ae387a6ba9}, and our work is a patch
+on that code base. The tracker keeps a Kalman filter per track, uses
 observation-centric updates, adds a velocity-direction consistency term to the
 association cost, and performs an observation-centric recovery round for lost
 tracks. We do not change the detector, the Kalman filter, the track buffer or
@@ -221,11 +226,14 @@ discount them.
 
 For each matched detection, the method computes two signals.
 
-\textbf{Occlusion ratio.} For every pair of boxes, we compute IoU and
-containment. A box with a lower bottom edge and a comparable or larger area is
-treated as the front box, and the other receives coverage. The occlusion ratio
-$a_t$ is the fraction of the box area covered by such front boxes, capped at
-one. The estimate is 2D only and is computed independently for each frame.
+\textbf{Occlusion ratio.} For each box $i$ in the current frame, the code
+computes the pairwise intersection areas with all other boxes. No IoU is
+computed for this estimate. Another box $j$ is treated as potentially in
+front of $i$ when its bottom edge lies lower in the image
+($y_{2j} > y_{2i}$) and its area is at least half the area of $i$. The
+occlusion ratio $a_t$ is the sum of the intersection areas with such front
+boxes, divided by the area of $i$ and clipped to $[0,1]$. The estimate is 2D
+only and is computed independently for each frame.
 
 \textbf{Score term.} The detection score is normalised between the extraction
 floor and a high-confidence level:
@@ -251,9 +259,10 @@ higher gain means more memory and a slower update. A detection with a high score
 and low occlusion gets a gain near 0.85 and updates quickly; a low-score or
 occluded detection gets a gain near 0.99 and barely moves the template. The fixed control uses
 $\alpha_t=0.95$. The score-only rule uses
-$\alpha_t=0.95+0.05(1-\sigma_t)$ \cite{deepocsort}. This variant is inspired by
-Deep OC-SORT, but it is not a full reproduction: the appearance association
-weight is fixed across our variants.
+$\alpha_t=0.95+0.05(1-\sigma_t)$ \cite{deepocsort}. This variant follows the
+Deep OC-SORT score rule, but it is not a full reproduction of that system.
+All appearance variants share the same association configuration, described
+below; only the template gain differs.
 
 The 0.85--0.99 gain range is hand-set. We did not tune it on MOT20. The score
 term uses the tracker threshold of 0.6, so it is not separately tuned. This keeps the evaluation honest, but it also means the
@@ -278,11 +287,17 @@ signal with the range, and we return to it in the limitations.
 
 \subsection{Association}
 
-The appearance distance $1-m_{t-1}^{\top} f_t$ is added to the OC-SORT
-association cost. The weight is the same for every appearance variant. The term
-is added only when both a template and a descriptor exist. The observation-
-centric recovery round, the Hungarian algorithm and all OC-SORT thresholds stay
-fixed. Figure~\ref{fig:pipeline} summarises the pipeline.
+The appearance signal is the cosine similarity $m_{t-1}^{\top} f_t$
+(both vectors are L2-normalised; with \texttt{--grid\_off} each detection
+has one descriptor). The first-round Hungarian assignment maximises IoU
+plus the velocity-direction affinity plus the appearance similarity times
+an effective weight; matches below the IoU threshold are rejected, and
+already-unique IoU matches are accepted without using appearance. The base
+weight is $0.75$ in every appearance variant, and the adaptive weighting
+inherited from Deep-OC-SORT stays enabled (no \texttt{--aw\_off} is passed),
+so the effective weight varies by pair. The baseline passes
+\texttt{--emb\_off --aw\_off} and disables both. The recovery round and all
+thresholds stay fixed. Figure~\ref{fig:pipeline} summarises the pipeline.
 
 \begin{figure*}[t]
 \centering
@@ -302,11 +317,11 @@ fixed. Figure~\ref{fig:pipeline} summarises the pipeline.
 \draw[arrow] (assoc) -- (app);
 \draw[arrow] (app) -- (rel);
 \draw[arrow, bend left=35] (rel) to node[midway, below, font=\scriptsize] {template update} (app);
-\draw[arrow, dashed, bend right=35] (app) to node[right, font=\scriptsize] {appearance cost} (assoc);
+\draw[arrow, dashed, bend right=35] (app) to node[right, font=\scriptsize] {appearance similarity} (assoc);
 \end{tikzpicture}
-\caption{Controlled pipeline. The detector is fixed. The only differences
-between variants are the appearance term in the association cost and the
-template update rule.}
+\caption{Controlled pipeline. The detector is fixed. The three appearance
+variants share the same association configuration and differ only in the
+template update rule; the baseline disables appearance entirely.}
 \label{fig:pipeline}
 \end{figure*}
 
@@ -336,7 +351,8 @@ the reason the present method uses a soft gain and no gallery.
 The four variants are: OC-SORT without appearance; OC-SORT with fixed-rate
 appearance; OC-SORT with the score-only rule; and OC-SORT with the
 score-plus-occlusion rule. Every appearance variant uses the same OSNet
-checkpoint, detector cache and association weight. The fixed-rate row is the key
+checkpoint, detector cache and association configuration (base weight 0.75
+with adaptive weighting enabled). The fixed-rate row is the key
 control: if the score-plus-occlusion row matches it, the occlusion term adds
 nothing.
 
@@ -419,7 +435,7 @@ ReID model & OSNet-x1.0, MSMT17 \\
 ReID crop & $128\times256$ \\
 Gain bounds & 0.85--0.99 \\
 Fixed gain & 0.95 \\
-Appearance association weight & 0.75 \\
+Base appearance weight & 0.75, adaptive weighting on \\
 \bottomrule
 \end{tabular}
 \par\vspace{10pt}
@@ -463,11 +479,6 @@ it is the closest metric to our research question. IDSW counts switches, but a
 low count can hide long gaps if the tracker simply drops the person. Frag counts
 breaks in the trajectory. We report all of them because no single metric tells
 the whole story.
-
-FPS is the reciprocal of the average forward plus tracking time printed by the
-tracker. Our timing is partial: the baseline includes the detector, while the
-appearance variants use a warm detector cache and a MOT20-01 sample. We report
-it to show the cost of the OSNet branch, not as a deployment claim.
 
 \subsection{Statistical Treatment}
 
@@ -521,7 +532,7 @@ statistically significant.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{A03_OCSORT_Experiment/figures/results_activation.pdf}
+\IfFileExists{../results/figures/results_activation.pdf}{\includegraphics[width=0.92\textwidth]{../results/figures/results_activation.pdf}}{\IfFileExists{results/figures/results_activation.pdf}{\includegraphics[width=0.92\textwidth]{results/figures/results_activation.pdf}}{\includegraphics[width=0.92\textwidth]{A03_OCSORT_Experiment/figures/results_activation.pdf}}}
 \caption{Left: HOTA and IDF1 on the MOT20 half split. Right: per-frame mean gain
 for the fixed, score-only and score-plus-occlusion runs. The fixed control is a
 spike at 0.95; score-plus-occlusion is lower and wider.}
@@ -735,19 +746,22 @@ claim from the present logs.
 
 \section{Reproducibility}
 
-The experiment package contains the source patch, the exact commands, the
-half-split GT and seqmap, raw tracker outputs, full TrackEval stdout, activation
-logs, timing logs and the detector-cache hashes. The baseline replay from the
-shared cache is byte-identical on all four sequences. The canonical cache
-content hash and the checkpoint hashes are recorded in the package. The
-detector is the ablation checkpoint trained on CrowdHuman and MOT17 half-train;
-the ReID model is OSNet-x1.0
-with MSMT17 weights. The source patch applies to the public OC-SORT
-implementation at commit \texttt{6bb51d0}. A reader can recompute the combined
-table from the raw outputs with the evaluation command in the package. The
-complete package is included with the submission as a supplementary archive.
+The public repository contains the source patch
+(\path{patches/ocsort_changes.diff}) against the Deep-OC-SORT implementation
+at commit \texttt{6bb51d027b137233f5c520b6fcc4f2ae387a6ba9}, the exact
+commands, the half-split GT and seqmap (\path{protocol/}), the run,
+activation and timing logs (\path{results/logs/}), the detector-cache and
+checkpoint hashes (\path{evidence/}), the results figure
+(\path{results/figures/}) and the paper source (\path{paper/}). The raw
+tracker outputs are not in the git tree; they are attached to the
+\texttt{v1.0.0} release as \path{ocsort_raw_outputs.zip}, and the combined
+table can be recomputed from them with the evaluation script in the
+repository. The checkpoints, MOT20 images and upstream third-party folders
+are not included, so the repository is not a standalone rerun package: full
+reproduction also needs the upstream checkout (\path{docs/SOURCE_AND_LICENSE.md}),
+the hashed checkpoints and the MOT20 data. The baseline replay is
+byte-identical on all four sequences.
 
-\enlargethispage{2\baselineskip}
 \section{Conclusion}
 
 We compared appearance-update strategies for
@@ -812,9 +826,10 @@ aggregate claim would hide that.
 
 \section{Evidence Map}
 
-Table~\ref{tab:evidence} lists the artifacts in the experiment package. The
-package is self-contained; the detector and ReID checkpoints are the only
-external files.
+Table~\ref{tab:evidence} lists the artifacts and where a reader can find
+them in the public repository. The repository is not a standalone rerun
+package: the detector and ReID checkpoints, the MOT20 images and the
+upstream third-party folders are external files.
 
 \begin{center}
 \centering
@@ -823,13 +838,13 @@ external files.
 \toprule
 Artifact & Location \\
 \midrule
-Source patch & \texttt{code/ocsort\_changes.diff} \\
+Source patch and modified source & \texttt{patches/}, \texttt{src/} \\
 Half-split GT and seqmap & \texttt{protocol/} \\
-Raw tracker outputs & \texttt{raw\_outputs/} \\
-TrackEval stdout & \texttt{trackeval/} \\
-Run and activation logs & \texttt{logs/} \\
-Cache and replay hashes & \texttt{evidence/} \\
-Article source & \texttt{package root} \\
+Raw tracker outputs & \texttt{v1.0.0} release asset \\
+Run, activation and timing logs & \texttt{results/logs/} \\
+Cache, replay and checkpoint hashes & \texttt{evidence/} \\
+Combined metrics table & \texttt{docs/RESULTS.md} \\
+Article source & \texttt{paper/} \\
 \bottomrule
 \end{tabular}
 \par\vspace{10pt}
@@ -850,7 +865,9 @@ All runs use \texttt{--dataset mot20}, and the appearance runs also use
 \hspace*{1em}\texttt{--alpha\_min 0.85}, \texttt{--alpha\_max 0.99}\par}
 
 The flag name \texttt{reliability} is historical; it implements the score and
-current-frame occlusion rule described above.
+current-frame occlusion rule described above. The appearance runs keep the
+base association weight at 0.75 and leave the adaptive weighting enabled;
+only the baseline passes \texttt{--aw\_off}.
 
 \section{Split Construction and Leakage Check}
 

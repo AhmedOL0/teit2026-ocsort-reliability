@@ -129,7 +129,8 @@ signal for the template update.
 
 \subsection{Base and appearance branch}
 
-The base is public OC-SORT at commit \texttt{6bb51d0} \cite{ocsort}. The baseline
+The base is OC-SORT \cite{ocsort} from the public Deep-OC-SORT implementation
+at commit \texttt{6bb51d0}. The baseline
 turns appearance off. For each detection above the tracker threshold of 0.6, we crop the box, resize
 it to $128 \times 256$, and take a 512-dimensional OSNet-x1.0 descriptor
 \cite{osnet}. Each track keeps an L2-normalised EMA template:
@@ -140,9 +141,11 @@ m_t = \frac{\alpha_t m_{t-1} + (1-\alpha_t) f_t}
 
 \subsection{Score and occlusion update}
 
-The occlusion ratio $a_t$ is the fraction of a box covered by a lower, similar
-or larger box in the current frame. It is 2D only and is not smoothed over
-time. The score term is $\sigma_t=\mathrm{clamp}((s_t-0.6)/0.4,0,1)$. The
+The occlusion ratio $a_t$ is computed in the current frame only. A box is
+treated as potentially in front when its bottom edge lies lower in the image
+and its area is at least half as large; their intersection areas are summed
+and divided by the box area, clipped to $[0,1]$. No IoU is computed for this
+estimate, and it is not smoothed over time. The score term is $\sigma_t=\mathrm{clamp}((s_t-0.6)/0.4,0,1)$. The
 combined weight and gain are
 \begin{equation}
 r_t = \sigma_t(1-a_t),
@@ -152,14 +155,15 @@ r_t = \sigma_t(1-a_t),
 with $\alpha_{\min}=0.85$ and $\alpha_{\max}=0.99$. A high-score, unoccluded
 observation updates quickly; an unreliable one barely moves the template. The fixed control
 uses $\alpha_t=0.95$. The score-only secondary uses
-$\alpha_t=0.95+0.05(1-\sigma_t)$ \cite{deepocsort}. It is inspired by Deep
-OC-SORT but is not a full reproduction; the appearance association weight is
-fixed across variants.
+$\alpha_t=0.95+0.05(1-\sigma_t)$ \cite{deepocsort}. It follows the Deep
+OC-SORT score rule but is not a full reproduction of that system.
 \par\needspace{4\baselineskip}
-The appearance distance
-$1-m_{t-1}^{\top}f_t$ is added to the OC-SORT association cost with the same
-weight for all appearance variants; the motion model, recovery round and
-thresholds stay fixed.
+Association uses the cosine similarity $m_{t-1}^{\top}f_t$ together with IoU
+and the velocity-direction affinity. The base appearance weight is $0.75$ in
+all appearance variants, and the inherited adaptive weighting stays enabled,
+so the effective weight varies by pair; the baseline disables appearance and
+adaptive weighting. The motion model, recovery round and thresholds stay
+fixed.
 
 The 0.85--0.99 gain range is hand-set; the score range follows the tracker
 threshold of 0.6. We did not tune the gain range on MOT20. That is deliberate,
@@ -190,11 +194,12 @@ timing sample with the detector cache warm.
 
 \paragraph{Reproducibility.}
 The detector cache is hashed before and after the runs. Its canonical content
-hash is recorded in the package, and the baseline replay is byte-identical on
-all four sequences. The source patch, raw outputs, activation logs and TrackEval
-logs are in the package. The combined table can be recomputed from the raw
-outputs with the evaluation command in the protocol. We did not run the MOT20
-test server.
+hash is recorded in the repository, and the baseline replay is byte-identical
+on all four sequences. The source patch and the activation logs are in the
+repository; the raw tracker outputs are attached to the \texttt{v1.0.0}
+release, from which the combined table can be recomputed. The checkpoints,
+MOT20 images and upstream third-party folders are not included. We did not
+run the MOT20 test server.
 
 \section{Results}
 
@@ -244,7 +249,7 @@ measurement.}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{A03_OCSORT_Experiment/figures/results_activation.pdf}
+\IfFileExists{../results/figures/results_activation.pdf}{\includegraphics[width=\textwidth]{../results/figures/results_activation.pdf}}{\IfFileExists{results/figures/results_activation.pdf}{\includegraphics[width=\textwidth]{results/figures/results_activation.pdf}}{\includegraphics[width=\textwidth]{A03_OCSORT_Experiment/figures/results_activation.pdf}}}
 \caption{Left: HOTA and IDF1 on the held-out MOT20 half split. Right: per-frame
 mean gain for the fixed, score-only and score-plus-occlusion runs. The fixed
 control is a spike at 0.95; score-plus-occlusion is lower and wider.}
@@ -341,12 +346,13 @@ the gain ranges are not matched across variants.
 
 \section{Evidence and Reproduction}
 
-The reported numbers are backed by a local package, not by a remote server. The
-detector cache is built once and shared; the baseline replay is byte-identical
-on all four sequences. The source patch, raw outputs, TrackEval logs and
-activation logs are included. Table~\ref{tab:evidence} lists where each artifact
-lives. A reviewer can recompute the combined table from the raw outputs with the
-evaluation command in the protocol.
+The reported numbers are backed by the public repository and its
+\texttt{v1.0.0} release, not by a remote server. The detector cache is built
+once and shared; the baseline replay is byte-identical on all four sequences.
+The source patch and activation logs are in the repository, and the raw
+tracker outputs are in the release asset. Table~\ref{tab:evidence} lists
+where each artifact lives. A reviewer can recompute the combined table from
+the raw outputs with the evaluation command in the protocol.
 
 \begin{table}[H]
 \centering
@@ -359,14 +365,15 @@ Artifact & Location \\
 Source patch and modified files & \texttt{src/}, \texttt{patches/} \\
 Half-split GT and seqmap & \texttt{protocol/} \\
 Raw tracker outputs & release \texttt{v1.0.0} asset \\
-TrackEval stdout & \texttt{trackeval/} \\
+Combined metrics table & \texttt{docs/RESULTS.md} \\
 Activation logs & \texttt{results/logs/ocsort\_*/alpha\_log.csv} \\
 Cache and replay hashes & \texttt{evidence/} \\
 Results report source & \texttt{TEIT2026\_A03\_OCSORT\_ExperimentResults.tex} \\
 \bottomrule
 \end{tabular}
-\caption{Evidence package map. The package is self-contained; the detector and
-ReID checkpoints are the only external files.}
+\caption{Evidence map. Raw outputs are in the \texttt{v1.0.0} release asset;
+the detector and ReID checkpoints, the MOT20 images and the upstream
+third-party folders are external files.}
 \label{tab:evidence}
 \end{table}
 

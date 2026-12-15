@@ -41,7 +41,9 @@
 \noindent\textbf{Problem.} Appearance re-identification is the usual fix for identity switches after occlusion, but the template update rate is usually fixed. A clean crop and a half-covered crop get the same weight. CATrack and Deep OC-SORT suggest adapting the rate to the target condition. It is not clear whether adding current-frame box occlusion to a score-based adaptive update adds anything beyond a fixed-rate appearance branch.
 
 \smallskip
-\noindent\textbf{Approach.} We add an OSNet-x1.0 appearance branch to public OC-SORT. The template gain uses the detection score and the current-frame box-occlusion ratio. A fixed-gain branch is the control; the published Deep OC-SORT score-only rule is a secondary comparison. The appearance term enters the association cost, and the motion model and thresholds stay fixed. The intended design also included temporal smoothing and track staleness; the executed code did not maintain an occlusion history and evaluated staleness after the track update reset the counter, so those terms were not active.
+\noindent\textbf{Approach.} We add an OSNet-x1.0 appearance branch to OC-SORT from the public
+Deep-OC-SORT implementation. The template gain uses the detection score and the current-frame box-occlusion ratio. A fixed-gain branch is the control; the published Deep OC-SORT score-only rule is a secondary comparison. The appearance similarity enters association alongside IoU, and the motion
+model and thresholds stay fixed. The intended design also included temporal smoothing and track staleness; the executed code did not maintain an occlusion history and evaluated staleness after the track update reset the counter, so those terms were not active.
 
 \smallskip
 \noindent\textbf{Protocol.} Second half of the four MOT20 training sequences, reindexed to frames $1 \ldots N/2$ (4,463 frames). The detector is a YOLOX-X checkpoint trained on CrowdHuman and the MOT17 half-training split, without MOT20 data. The detector runs once and the cache is shared by every variant; the baseline replay is byte-identical. TrackEval reports HOTA, AssA, MOTA, IDF1, IDSW, Frag and FPS.
