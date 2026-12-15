@@ -59,9 +59,9 @@
 \begin{minipage}{0.96\textwidth}
 \small
 \noindent\textbf{Abstract.}
-We test whether adding a current-frame occlusion term to a score-based
-appearance update adds anything to a fixed-rate appearance branch on public
-OC-SORT. The comparison uses the second
+Does occlusion help? We added a current-frame occlusion term to a score-based
+appearance update on OC-SORT from the public Deep-OC-SORT implementation, and
+compared it with a fixed rate. The comparison uses the second
 half of the four MOT20 training sequences, a detector checkpoint trained on
 CrowdHuman and the MOT17 half-training split (without MOT20), a
 shared detector cache and TrackEval. All three appearance variants improve over
@@ -182,13 +182,13 @@ total. The ground truth and \texttt{seqinfo.ini} are preserved under
 \texttt{protocol/gt/} with the same half split. The detector is YOLOX-X
 \cite{yolox} with the MOT17 ablation checkpoint
 (trained on CrowdHuman and MOT17 half-train, never saw MOT20). The MOT20
-checkpoint is reserved for an in-sample row and is not used here.
+checkpoint is kept back for an in-sample row and plays no part here.
 
 The detector runs once and the cache is shared by every variant. We replay the
 baseline from the same cache with the detector disabled; the replay outputs are
 byte-identical to the original baseline on all four sequences. The pickle file
-hash changes when it is rewritten, so we also record a canonical content hash
-over the sorted tags and tensor bytes. It stays the same across runs.
+hash changes whenever the file is rewritten, so we also recorded a content
+hash over the sorted tags and tensor bytes. That one stays put across runs.
 TrackEval gives HOTA, AssA, MOTA, IDF1, IDSW and Frag \cite{trackeval}. FPS is
 the reciprocal of the average forward plus tracking time. The baseline
 end-to-end number includes the detector; the appearance numbers are a MOT20-01
@@ -218,10 +218,9 @@ fixed. Score+occlusion is 0.08 HOTA, 0.19 AssA and 0.18 IDF1 below fixed, with
 \colorbox{boxgray}{%
 \begin{minipage}{0.94\textwidth}
 \small
-\textbf{Key finding.} Appearance helps in all three variants. Fixed-rate has the
-best IDF1; score-only has the best HOTA and AssA and the fewest switches. The
-score-plus-occlusion update
-does not beat the fixed-rate control.
+\textbf{Key finding.} All three appearance variants beat the baseline.
+Fixed-rate wins on IDF1, score-only on HOTA, AssA and switches. Adding
+occlusion did not beat fixed.
 \end{minipage}}
 \end{center}
 
@@ -323,9 +322,8 @@ tested in this experiment.
 This is a negative result for the condition, not for appearance. All three
 appearance variants improved over the baseline. Fixed-rate had the best IDF1;
 score-only had the best HOTA and AssA and the fewest switches; score+occlusion
-did not beat fixed. The result is not "appearance works and everything else
-fails." It is that appearance helps, but the score-plus-occlusion update does not
-provide a consistent advantage over simpler appearance-update strategies. The four sequences are a
+did not beat fixed. Appearance itself is not the problem here. The add-on
+term is. The four sequences are a
 small sample, and the differences between the three appearance variants are
 within what we would expect from run-to-run noise. We did not run multiple seeds,
 so we do not claim significance.
@@ -381,8 +379,8 @@ third-party folders are external files.}
 
 \section{Conclusion}
 
-We tested three appearance-update strategies on public OC-SORT with a fixed
-detector and shared detections. Appearance helps: all three improve over the
+We tested three appearance-update strategies on OC-SORT from the public
+Deep-OC-SORT implementation, with a fixed detector and shared detections. Appearance helps: all three improve over the
 baseline. Fixed-rate has the best IDF1; score-only has the best HOTA and AssA and
 the fewest switches. The score-plus-occlusion update does not provide a consistent advantage over
 those simpler strategies. The condition was exercised, so this is not the

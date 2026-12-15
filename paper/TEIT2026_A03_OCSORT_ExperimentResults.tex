@@ -181,10 +181,9 @@ tested in this experiment.
 This is a negative result for the condition, not for appearance. All three
 appearance variants improved over the baseline. Fixed-rate had the best IDF1;
 score-only had the best HOTA and AssA and the fewest switches; score+occlusion
-did not beat fixed. The result is not "appearance works and everything else
-fails." It is that appearance helps, but the score-plus-occlusion update does not
-provide a consistent advantage over simpler appearance-update strategies. We would rather report that than pick
-the one row that looks best.
+did not beat fixed. That is not a failure of appearance. The extra term
+simply added nothing. We would rather say that than pick the best-looking
+row.
 
 The four sequences are a small sample. The differences between the three
 appearance variants are within what we would expect from run-to-run noise, and we
@@ -198,7 +197,7 @@ is trained on MOT17, so the numbers include a domain shift. Only one checkpoint
 and one ReID model are used. The FPS numbers are a partial MOT20-01 timing sample,
 with a cold embedding cache; the main appearance runs reuse cached embeddings, so
 these timings are not a full end-to-end
-measurement with OSNet for the whole dataset. The four sequences are few. The
+measurement with OSNet for the whole dataset. Four sequences is a small sample. The
 executed variant omits temporal smoothing and uses no active staleness term, and
 the gain ranges are not matched across variants.
 
