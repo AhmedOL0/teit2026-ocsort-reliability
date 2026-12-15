@@ -1,0 +1,62 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{mathptmx}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\usepackage{titlesec}
+
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\titleformat{\section}{\normalfont\bfseries}{\thesection.}{0.5em}{}
+
+\begin{document}
+
+\thispagestyle{empty}
+
+\begin{center}
+{\LARGE\bfseries When to Trust Appearance: Score and Per-Frame Occlusion Updates on a Held-out MOT20 Half Split}\\[10pt]
+{\large Ahmed Ouarrali, Mehdi Kadiri, Harib Achraf}\\[3pt]
+{\small Group G09, TEIT 2026}\\
+{\small Group Assignment 03, December 2026}
+\end{center}
+
+\vspace{4pt}
+\noindent\rule{\textwidth}{0.4pt}
+\vspace{8pt}
+
+\begin{center}
+\begin{minipage}{0.94\textwidth}
+\small
+\noindent\textbf{Abstract.}
+
+\smallskip
+\noindent\textbf{Problem.} Appearance descriptors help tell people apart when motion cues are ambiguous. But a template updated from a partly covered crop can drift, and a fixed update rate treats clean and covered crops the same. CATrack and Deep OC-SORT suggest adapting the rate to the target condition. It is not clear whether adding current-frame box occlusion to a score-based adaptive update adds anything beyond a fixed-rate appearance branch.
+
+\smallskip
+\noindent\textbf{Approach.} We add an OSNet-x1.0 appearance branch to OC-SORT from the public
+Deep-OC-SORT implementation. The template gain uses the detection score and the current-frame box-occlusion ratio. A fixed-gain branch is the control; the published Deep OC-SORT score-only rule is a secondary comparison. The appearance similarity enters association alongside IoU, and the motion
+model and thresholds stay fixed. The intended design also included temporal smoothing and track staleness; the executed code did not maintain an occlusion history and evaluated staleness after the track update reset the counter, so those terms were not active.
+
+\smallskip
+\noindent\textbf{Protocol.} Second half of the four MOT20 training sequences, reindexed to frames $1 \ldots N/2$ (4,463 frames). The detector is a YOLOX-X checkpoint trained on CrowdHuman and the MOT17 half-training split, without MOT20 data. The detector runs once and the cache is shared by every variant; the baseline replay is byte-identical. TrackEval reports HOTA, AssA, MOTA, IDF1, IDSW, Frag and FPS.
+
+\smallskip
+\noindent\textbf{Results.} OC-SORT reaches 53.01 HOTA, 53.12 AssA, 69.58 IDF1 and 1,159 switches. All three appearance variants improve on that baseline. Fixed-rate reaches 53.52 HOTA, 54.05 AssA, 70.28 IDF1 and 1,086 switches: +0.51 HOTA, +0.93 AssA, +0.70 IDF1 and 73 fewer switches. Score-only reaches 53.57/54.15/70.22/1,074; it has the best HOTA and AssA and the fewest switches, but slightly lower IDF1 than fixed. Score+occlusion reaches 53.44/53.86/70.10/1,089; it does not beat fixed on HOTA, AssA or IDF1. The activation log shows the detection-level gain differs from the fixed value on 99.82\% of detections; the fixed control never differs. So the condition was live. The log just cannot tell us how much came from the score and how much from occlusion.
+
+\smallskip
+\noindent\textbf{Conclusion.} Appearance helps. Fixed-rate appearance has the best IDF1; score-only has the best HOTA and AssA and the fewest switches. The score-plus-occlusion update does not provide a consistent advantage over these simpler strategies. Because the logged gain varies from the fixed value, the negative result is not an inert-threshold artifact. The executed variant uses current-frame occlusion only; temporal smoothing and staleness remain future work. The evaluation is a held-out half split of the MOT20 training sequences, not the test server, and the four sequences are a small sample.
+
+\vspace{6pt}
+\noindent\textbf{Index Terms.} Multi-object tracking, occlusion, adaptive appearance, OC-SORT, MOT20, identity switches.
+\end{minipage}
+\end{center}
+
+\end{document}

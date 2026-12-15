@@ -37,7 +37,32 @@ def test_per_sequence_rows():
 def test_readme_main_numbers():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "| OC-SORT baseline | 53.01 | 53.12 | 64.07 | 69.58 | 1159 | 7821 |" in readme
-    assert "| + score + per-frame occlusion | 53.44 | 53.86 | 64.11 | 70.10 | 1089 | 7772 |" in readme
+    assert "| + matched score + occlusion (union) | 53.45 | 53.89 | 64.12 | 70.11 | 1076 | 7761 |" in readme
+    assert "| + full (smoothing + staleness) | 53.46 | 53.90 | 64.12 | 70.13 | 1077 | 7761 |" in readme
+
+
+def test_matched_evidence_files():
+    metrics = {}
+    with (ROOT / "evidence" / "matched_metrics.csv").open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == 50  # 10 combined + 40 per-sequence
+    for row in rows:
+        if row["seq"] == "COMBINED":
+            metrics[row["variant"]] = row
+    assert metrics["scoreocc"]["HOTA"] == "53.45"
+    assert metrics["scoreocc"]["IDF1"] == "70.11"
+    assert metrics["full"]["IDSW"] == "1077"
+
+    with (ROOT / "evidence" / "coefficient_audit.csv").open(newline="", encoding="utf-8") as handle:
+        audit = {r["run"]: r for r in csv.DictReader(handle)}
+    assert abs(float(audit["ocsort_reliability_m"]["mean_alpha_applied"]) - 0.93403) < 1e-4
+    assert abs(float(audit["ocsort_reliability_m"]["pct_abs_delta_gt_0.01"]) - 59.80) < 0.05
+
+    with (ROOT / "evidence" / "recovery_metric.csv").open(newline="", encoding="utf-8") as handle:
+        recovery = [r for r in csv.DictReader(handle) if r["event_length"] == "all"]
+    by_variant = {r["variant"]: r for r in recovery}
+    assert by_variant["scoreocc"]["recovery_rate"] == "0.9322"
+    assert by_variant["base"]["n_events"] == "3334"
 
 
 def test_docs_have_no_em_dash():

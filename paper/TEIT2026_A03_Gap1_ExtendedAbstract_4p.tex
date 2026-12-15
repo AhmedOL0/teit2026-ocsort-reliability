@@ -67,15 +67,14 @@ CrowdHuman and the MOT17 half-training split (without MOT20), a
 shared detector cache and TrackEval. All three appearance variants improve over
 the baseline. Fixed-rate appearance raises HOTA from 53.01 to 53.52, AssA from
 53.12 to 54.05 and IDF1 from 69.58 to 70.28, and removes 73 identity switches.
-Score-only reaches 53.57 HOTA, 54.15 AssA, 70.22 IDF1 and 1074 switches; it has
-the best HOTA and AssA and the fewest switches, but slightly lower IDF1 than
-fixed. Score+occlusion reaches 53.44/53.86/70.10/1089 and does not beat fixed
-on HOTA, AssA or IDF1. The activation log shows the detection-level gain differs
-from the fixed value on 99.82\% of detections; the fixed control never differs.
-That confirms the condition fires, but the log does not separate the score and
-occlusion terms. The executed code used current-frame occlusion only; temporal
-smoothing and staleness were not active. Appearance helps; the score-plus-occlusion
-update does not provide a consistent advantage over the simpler strategies.
+With matched gain ranges, score-only reaches 53.43 HOTA, 53.86 AssA, 70.19
+IDF1 and 1084 switches. Score+occlusion (union estimate) reaches
+53.45/53.89/70.11/1076: +0.02 HOTA and -0.08 IDF1 against score-only. The
+component audit shows occlusion itself changes the coefficient by more than
+0.01 on 59.8\% of matched detections (mean change 0.019). Temporal smoothing
+and pre-update staleness (full variant: 53.46/70.13) are likewise neutral
+here. Appearance helps; the occlusion term does not provide a consistent
+advantage.
 \end{minipage}
 \end{center}
 
@@ -91,10 +90,10 @@ point is the update rate. A fixed rate treats a clean crop and a blurred,
 half-covered crop the same way.
 
 CATrack makes the rate depend on the target condition \cite{catrack}. Deep
-OC-SORT already uses a score-based adaptive rate \cite{deepocsort}. We ask a
-descriptive question: on top of OC-SORT, how do fixed-rate, score-only and
-score-plus-current-frame-occlusion updates compare under the configurations
-tested, with the detector and detections fixed?
+OC-SORT already uses a score-based adaptive rate \cite{deepocsort}. We ask
+whether adding a current-frame occlusion estimate to a score-based update
+improves first-stage association over score alone, with matched gain ranges
+and fixed detections.
 
 This question comes from a pilot. We first tried a condition-aware branch on
 ByteTrack. The appearance branch helped a little, but the score condition was
@@ -143,10 +142,9 @@ m_t = \frac{\alpha_t m_{t-1} + (1-\alpha_t) f_t}
 
 The occlusion ratio $a_t$ is computed in the current frame only. A box is
 treated as potentially in front when its bottom edge lies lower in the image
-and its area is at least half as large; their intersection areas are summed
-and divided by the box area, clipped to $[0,1]$. The areas are summed, not
-unioned, so overlapping front boxes may double-count shared pixels. No IoU
-is computed for this estimate, and it is not smoothed over time. The score term is $\sigma_t=\mathrm{clamp}((s_t-0.6)/0.4,0,1)$. The
+and its area is at least half as large; $a_t$ is the union coverage of such
+front boxes over the box area, clipped to $[0,1]$, so overlaps cannot
+double-count. No IoU is computed for this estimate. The score term is $\sigma_t=\mathrm{clamp}((s_t-0.6)/0.4,0,1)$. The
 combined weight and gain are
 \begin{equation}
 r_t = \sigma_t(1-a_t),
@@ -155,9 +153,9 @@ r_t = \sigma_t(1-a_t),
 \end{equation}
 with $\alpha_{\min}=0.85$ and $\alpha_{\max}=0.99$. A high-score, unoccluded
 observation updates quickly; an unreliable one barely moves the template. The fixed control
-uses $\alpha_t=0.95$. The score-only secondary uses
-$\alpha_t=0.95+0.05(1-\sigma_t)$ \cite{deepocsort}. It follows the Deep
-OC-SORT score rule but is not a full reproduction of that system.
+uses $\alpha_t=0.95$. The matched score-only variant uses the same limits
+with $r_t=\sigma_t$, i.e.\ $\alpha_t=0.99-0.14\sigma_t$, following the Deep
+OC-SORT score idea \cite{deepocsort} with a matched parameterization.
 \par\needspace{4\baselineskip}
 Association uses the cosine similarity $m_{t-1}^{\top}f_t$ together with IoU
 and the velocity-direction affinity. The base appearance weight is $0.75$ in
@@ -166,13 +164,12 @@ so the effective weight varies by pair; the baseline disables appearance and
 adaptive weighting. The recovery round then matches by IoU without
 appearance; the motion model and thresholds stay fixed.
 
-The 0.85--0.99 gain range is hand-set; the score range follows the tracker
-threshold of 0.6. We did not tune the gain range on MOT20. That is deliberate,
-but it means the method may be under-tuned. The intended design also included
-temporal occlusion smoothing and a track-staleness factor, but the executed code
-did not maintain an occlusion history and evaluated staleness after the track
-update reset the counter to zero. This report covers the score-plus-current-frame
-occlusion rule that actually ran.
+The 0.85--0.99 range and smoothing factor ($\beta=0.5$) are hand-set and were
+not tuned on MOT20, so the method may be under-tuned. Each track also stores a
+smoothed occlusion estimate, and the staleness factor uses the time since
+update captured before the track update resets it. An earlier main-branch run
+(tag \texttt{v1.0.0}) had both mechanisms inactive through an update-order bug;
+this branch fixes that and reports the two experiments separately.
 
 \section{Protocol}
 
@@ -198,7 +195,7 @@ timing sample with the detector cache warm.
 The detector cache is hashed before and after the runs. Its canonical content
 hash is recorded in the repository, and the baseline replay is byte-identical
 on all four sequences. The source patch and the activation logs are in the
-repository; the raw tracker outputs are attached to the \texttt{v1.0.0}
+repository; the raw tracker outputs are attached to the \texttt{v1.1.0}
 release, from which the combined table can be recomputed. The checkpoints,
 MOT20 images and upstream third-party folders are not included. We did not
 run the MOT20 test server.
@@ -209,18 +206,18 @@ Table~\ref{tab:main} reports the four variants. All three appearance variants
 improve HOTA, AssA and IDF1 over the OC-SORT baseline, and all three reduce IDSW
 and Frag. Fixed-rate
 appearance adds 0.51 HOTA, 0.93 AssA and 0.70 IDF1, removes 73 identity switches
-and 39 fragmentations, and leaves MOTA almost unchanged. Score-only has the
-highest HOTA and AssA and the fewest switches, but its IDF1 is 0.06 lower than
-fixed. Score+occlusion is 0.08 HOTA, 0.19 AssA and 0.18 IDF1 below fixed, with
-3 more switches and 10 fewer fragmentations. No variant wins every metric.
+and 39 fragmentations, and leaves MOTA almost unchanged. Matched score-only
+reaches 53.43 HOTA and 70.19 IDF1. Score+occlusion (union) is +0.02 HOTA and
++0.03 AssA above it, -0.08 IDF1, with 8 fewer switches. Fixed-rate remains
+ahead on IDF1 (70.28). No variant wins every metric.
 
 \begin{center}
 \colorbox{boxgray}{%
 \begin{minipage}{0.94\textwidth}
 \small
-\textbf{Key finding.} All three appearance variants beat the baseline.
-Fixed-rate wins on IDF1, score-only on HOTA, AssA and switches. Adding
-occlusion did not beat fixed.
+\textbf{Key finding.} All appearance variants beat the baseline. Fixed-rate
+still wins on IDF1. With matched ranges, adding occlusion changes the
+coefficient (mean $|\Delta\alpha|$ 0.019) but not the ranking.
 \end{minipage}}
 \end{center}
 
@@ -232,19 +229,18 @@ occlusion did not beat fixed.
 \toprule
 Variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag & FPS \\
 \midrule
-OC-SORT baseline & 53.01 & 53.12 & 64.07 & 69.58 & 1159 & 7821 & 8.77* \\
-+ fixed-rate appearance & 53.52 & 54.05 & 64.11 & 70.28 & 1086 & 7782 & 3.79** \\
-+ score-only EMA (Deep OC-SORT-inspired) & 53.57 & 54.15 & 64.11 & 70.22 & 1074 & 7764 & 3.84** \\
-+ score + per-frame occlusion & 53.44 & 53.86 & 64.11 & 70.10 & 1089 & 7772 & 3.89** \\
+OC-SORT baseline & 53.01 & 53.12 & 64.07 & 69.58 & 1159 & 7821 & 13.23* \\
++ fixed-rate appearance & 53.52 & 54.05 & 64.11 & 70.28 & 1086 & 7782 & 9.90** \\
++ matched score-only EMA & 53.43 & 53.86 & 64.11 & 70.19 & 1084 & 7771 & 9.75** \\
++ matched score + occlusion (union) & 53.45 & 53.89 & 64.12 & 70.11 & 1076 & 7761 & 9.48** \\
 \bottomrule
 \end{tabular}
 \caption{Held-out MOT20 half split with the detector trained on CrowdHuman and
 the MOT17 half-training split, without MOT20. All
-values are percentages except IDSW, Frag and FPS. *Tracker-only baseline with
-the detector cache warm; end-to-end with the detector it is 5.48 FPS.
-**MOT20-01 timing sample with OSNet, detector cache warm and a cold embedding
-cache. These are partial timing measurements, not a full end-to-end deployment
-measurement.}
+values are percentages except IDSW, Frag and FPS. Both adaptive variants use
+the matched range 0.85--0.99. *Printed tracker FPS with detector cache warm.
+**Printed FPS under identical warm detector and embedding caches (whole
+split); forward passes excluded, so partial timing only.}
 \label{tab:main}
 \end{table}
 
@@ -252,17 +248,17 @@ measurement.}
 \centering
 \IfFileExists{../results/figures/results_activation.pdf}{\includegraphics[width=\textwidth]{../results/figures/results_activation.pdf}}{\IfFileExists{results/figures/results_activation.pdf}{\includegraphics[width=\textwidth]{results/figures/results_activation.pdf}}{\includegraphics[width=\textwidth]{A03_OCSORT_Experiment/figures/results_activation.pdf}}}
 \caption{Left: HOTA and IDF1 on the held-out MOT20 half split. Right: per-frame
-mean gain for the fixed, score-only and score-plus-occlusion runs. The fixed
-control is a spike at 0.95; score-plus-occlusion is lower and wider.}
+mean applied gain for the fixed, matched score-only and matched
+score-plus-occlusion runs. The fixed control is a spike at 0.95;
+score-plus-occlusion sits above matched score-only (0.934 vs 0.915).}
 \label{fig:results}
 \end{figure}
 
-The activation audit in Table~\ref{tab:activation} rules out the pilot failure.
-The fixed control never differs from 0.95. Score-only differs on every detection
-with a small spread. Score+occlusion differs on 99.82\% with about four times
-the spread of score-only. The log stores the score-and-occlusion gain per
-detection. It therefore proves that the condition was exercised; it does not
-separate the score and occlusion contributions.
+The component audit in Table~\ref{tab:activation} isolates the occlusion
+contribution. Occlusion is nonzero on 77.1\% of matched detections; adding it
+changes the coefficient by more than 0.01 on 59.8\% (mean $|\Delta\alpha|$
+0.019, union) against 0.022 for the summed ablation. So the occlusion signal
+itself is active on most matches, even though the tracking metrics barely move.
 
 \begin{table}[H]
 \centering
@@ -273,8 +269,8 @@ separate the score and occlusion contributions.
 Variant & Frames & Detections & Adaptive & Rate & Mean $\alpha$ & Std $\alpha$ \\
 \midrule
 Fixed-rate & 4463 & 501808 & 0 & 0.0000 & 0.95000 & 0.00000 \\
-Score-only & 4463 & 501808 & 501808 & 1.0000 & 0.97219 & 0.00842 \\
-Score+occlusion & 4463 & 501808 & 500895 & 0.9982 & 0.93632 & 0.03323 \\
+Score-only (matched) & 4463 & 501808 & 501372 & 0.9991 & 0.91487 & 0.02597 \\
+Score+occlusion (union) & 4463 & 501808 & 500838 & 0.9981 & 0.93403 & 0.03009 \\
 \bottomrule
 \end{tabular}
 \caption{Activation audit. ``Adaptive'' counts detections whose gain differs
@@ -300,10 +296,10 @@ four sequences, we would not call these differences significant.
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
 Sequence & Base & Fixed & Occ. & Base & Fixed & Occ. \\
 \midrule
-MOT20-01 & 59.64 & 60.86 & 60.10 & 75.57 & 77.63 & 76.90 \\
-MOT20-02 & 52.00 & 52.28 & 52.40 & 64.88 & 65.42 & 65.09 \\
-MOT20-03 & 53.19 & 53.39 & 53.42 & 74.46 & 74.77 & 74.84 \\
-MOT20-05 & 52.63 & 53.36 & 53.18 & 67.69 & 68.62 & 68.35 \\
+MOT20-01 & 59.64 & 60.86 & 60.11 & 75.56 & 77.63 & 76.93 \\
+MOT20-02 & 52.00 & 52.28 & 52.41 & 64.88 & 65.42 & 65.08 \\
+MOT20-03 & 53.19 & 53.39 & 53.44 & 74.46 & 74.77 & 74.87 \\
+MOT20-05 & 52.62 & 53.36 & 53.20 & 67.69 & 68.62 & 68.37 \\
 \bottomrule
 \end{tabular}
 \caption{Per-sequence HOTA and IDF1. ``Occ.'' is the score-plus-occlusion update.}
@@ -316,13 +312,13 @@ We expected the current-frame occlusion term to help on the crowded sequences.
 It did not. One possible reason is that the detection score already carries
 most of the useful information, leaving little room for the occlusion term. Another is that the detector and tracker thresholds already
 remove low-confidence crops. The occlusion term then changes the gain without
-changing enough association decisions. Temporal smoothing and staleness were not
-tested in this experiment.
+changing enough association decisions. Temporal smoothing and staleness
+ablations also land within 0.01 HOTA of the union variant.
 
 This is a negative result for the condition, not for appearance. All three
 appearance variants improved over the baseline. Fixed-rate had the best IDF1;
-score-only had the best HOTA and AssA and the fewest switches; score+occlusion
-did not beat fixed. Appearance itself is not the problem here. The add-on
+matched score+occlusion was +0.02 HOTA and -0.08 IDF1 against matched
+score-only. Appearance itself is not the problem here. The add-on
 term is. The four sequences are a
 small sample, and the differences between the three appearance variants are
 within what we would expect from run-to-run noise. We did not run multiple seeds,
@@ -338,17 +334,17 @@ split; here it was hand-set and never tuned on MOT20.
 
 The evaluation is a held-out half split, not the MOT20 test server. The detector
 is trained on MOT17, so the numbers include a domain shift. Only one checkpoint
-and one ReID model are used. The FPS numbers are a partial MOT20-01 timing
-sample with a cold embedding cache; the main appearance runs reuse cached
-embeddings, but those timings are not reported. The four sequences are few. The
-executed variant omits temporal smoothing and uses no active staleness term;
-the gain ranges are not matched across variants, and the baseline also disables
-adaptive weighting, so baseline comparisons bundle association with update effects.
+and one ReID model are used. The FPS numbers use warm detector and embedding
+caches (identical policy for all runs) and exclude forward passes, so they are
+partial timings. The four sequences are few. The adaptive variants share
+matched gain ranges (hand-set, not tuned), smoothing and staleness are
+implemented and ablated, and the baseline also disables adaptive weighting, so
+baseline comparisons bundle association with update effects.
 
 \section{Evidence and Reproduction}
 
 The reported numbers are backed by the public repository and its
-\texttt{v1.0.0} release, not by a remote server. The detector cache is built
+\texttt{v1.1.0} release, not by a remote server. The detector cache is built
 once and shared; the baseline replay is byte-identical on all four sequences.
 The source patch and activation logs are in the repository, and the raw
 tracker outputs are in the release asset. Table~\ref{tab:evidence} lists
@@ -365,14 +361,14 @@ Artifact & Location \\
 \midrule
 Source patch and modified files & \texttt{src/}, \texttt{patches/} \\
 Half-split GT and seqmap & \texttt{protocol/} \\
-Raw tracker outputs & release \texttt{v1.0.0} asset \\
+Raw tracker outputs & release \texttt{v1.1.0} asset \\
 Combined metrics table & \texttt{docs/RESULTS.md} \\
 Activation logs & \texttt{results/logs/ocsort\_*/alpha\_log.csv} \\
 Cache and replay hashes & \texttt{evidence/} \\
 Results report source & \texttt{TEIT2026\_A03\_OCSORT\_ExperimentResults.tex} \\
 \bottomrule
 \end{tabular}
-\caption{Evidence map. Raw outputs are in the \texttt{v1.0.0} release asset;
+\caption{Evidence map. Raw outputs are in the \texttt{v1.1.0} release asset;
 the detector and ReID checkpoints, the MOT20 images and the upstream
 third-party folders are external files.}
 \label{tab:evidence}

@@ -91,13 +91,13 @@ r_t = \sigma_t\,(1-a_t),
 \end{equation}
 with $\alpha_{\min}=0.85$ and $\alpha_{\max}=0.99$. A high-score, unoccluded
 observation updates quickly; an unreliable one barely moves the template. The fixed-rate
-control uses 0.95. The score-only secondary uses the published Deep OC-SORT rule
-$0.95+0.05(1-\sigma_t)$ \cite{deepocsort}. It follows that score rule but is
-not a full reproduction of Deep OC-SORT. The occlusion ratio sums the
-intersection areas with boxes whose bottom edge lies lower in the image and
+control uses 0.95. The matched score-only variant uses the same limits with
+$r_t=\sigma_t$, i.e.\ $0.99-0.14\sigma_t$, following the Deep OC-SORT score
+idea \cite{deepocsort} with a matched parameterization. The occlusion ratio
+is the union coverage of boxes whose bottom edge lies lower in the image and
 whose area is at least half as large, divided by the box area and clipped to
-$[0,1]$; no IoU is computed for this estimate. The areas are summed, not
-unioned, so overlapping front boxes may double-count shared pixels.
+$[0,1]$; no IoU is computed for this estimate, and overlapping front boxes
+cannot double-count pixels.
 
 Association uses the cosine similarity between template and descriptor
 together with IoU and the velocity-direction affinity. The base appearance
@@ -105,12 +105,13 @@ weight is $0.75$ in all appearance variants, with the adaptive weighting
 inherited from Deep-OC-SORT left enabled, so the effective weight varies by
 pair. The baseline disables appearance and adaptive weighting. The recovery
 round then matches by IoU without appearance; the motion model and
-thresholds stay fixed. The 0.85--0.99 gain range is hand-set; the score range
-follows the tracker threshold of 0.6. We did not tune the gain range on MOT20.
-The intended rule also included temporal occlusion smoothing and a staleness
-factor. The executed code used current-frame occlusion only and evaluated
-staleness after the track update reset the counter to zero, so the staleness
-factor was always one. This report covers the executed score-plus-occlusion rule.
+thresholds stay fixed. The 0.85--0.99 range, smoothing factor ($\beta=0.5$)
+and score normalisation are hand-set and were not tuned on MOT20 or a
+validation split. Each track stores a smoothed occlusion estimate, and the
+staleness factor uses the time since update captured before the track update
+resets it. An earlier main-branch run (tag \texttt{v1.0.0}) had both mechanisms
+inactive and unmatched ranges; this report covers the corrected matched-range
+experiment, reported separately.
 
 \section{Results}
 
@@ -121,29 +122,27 @@ factor was always one. This report covers the executed score-plus-occlusion rule
 \toprule
 Variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag & FPS \\
 \midrule
-OC-SORT baseline & 53.01 & 53.12 & 64.07 & 69.58 & 1159 & 7821 & 8.77* \\
-+ fixed-rate appearance & 53.52 & 54.05 & 64.11 & 70.28 & 1086 & 7782 & 3.79** \\
-+ score-only EMA (Deep OC-SORT-inspired) & 53.57 & 54.15 & 64.11 & 70.22 & 1074 & 7764 & 3.84** \\
-+ score + per-frame occlusion & 53.44 & 53.86 & 64.11 & 70.10 & 1089 & 7772 & 3.89** \\
+OC-SORT baseline & 53.01 & 53.12 & 64.07 & 69.58 & 1159 & 7821 & 13.23* \\
++ fixed-rate appearance & 53.52 & 54.05 & 64.11 & 70.28 & 1086 & 7782 & 9.90** \\
++ matched score-only EMA & 53.43 & 53.86 & 64.11 & 70.19 & 1084 & 7771 & 9.75** \\
++ matched score + occlusion (union) & 53.45 & 53.89 & 64.12 & 70.11 & 1076 & 7761 & 9.48** \\
 \bottomrule
 \end{tabular}
 \caption{Held-out MOT20 half split with the detector trained on CrowdHuman and
 the MOT17 half-training split, without MOT20. All
-values are percentages except IDSW, Frag and FPS. *Tracker-only baseline with
-the detector cache warm; end-to-end with the detector it is 5.48 FPS.
-**MOT20-01 timing sample with OSNet, detector cache warm and a cold embedding
-cache. These are partial timing measurements, not a full end-to-end deployment
-measurement.}
+values are percentages except IDSW, Frag and FPS. Both adaptive variants use
+the matched range 0.85--0.99. *Printed tracker FPS with detector cache warm.
+**Printed FPS under identical warm detector and embedding caches (whole
+split); forward passes excluded, so partial timing only.}
 \label{tab:ocsort}
 \end{table}
 
 All three appearance variants improve over the baseline. Fixed-rate appearance
 adds 0.51 HOTA, 0.93 AssA and 0.70 IDF1 over OC-SORT, removes 73 identity switches
-and 39 fragmentations, and leaves MOTA almost unchanged. Score-only has the
-highest HOTA and AssA and the fewest switches and fragmentations, but its IDF1 is
-0.06 lower than fixed. Score+occlusion is 0.08 HOTA, 0.19 AssA and 0.18 IDF1
-below fixed, with 3 more switches and 10 fewer fragmentations. The differences are
-small. No variant wins every metric.
+and 39 fragmentations, and leaves MOTA almost unchanged. Matched score-only
+reaches 53.43 HOTA and 70.19 IDF1. Matched score+occlusion (union) is +0.02
+HOTA and +0.03 AssA above it, -0.08 IDF1, with 8 fewer switches. Fixed-rate
+remains ahead on IDF1. The differences are small. No variant wins every metric.
 
 \begin{table}[h]
 \centering
@@ -153,8 +152,8 @@ small. No variant wins every metric.
 Variant & Frames & Detections & Adaptive & Rate & Mean $\alpha$ & Std $\alpha$ \\
 \midrule
 Fixed-rate & 4463 & 501808 & 0 & 0.0000 & 0.95000 & 0.00000 \\
-Score-only & 4463 & 501808 & 501808 & 1.0000 & 0.97219 & 0.00842 \\
-Score+occlusion & 4463 & 501808 & 500895 & 0.9982 & 0.93632 & 0.03323 \\
+Score-only (matched) & 4463 & 501808 & 501372 & 0.9991 & 0.91487 & 0.02597 \\
+Score+occlusion (union) & 4463 & 501808 & 500838 & 0.9981 & 0.93403 & 0.03009 \\
 \bottomrule
 \end{tabular}
 \caption{Activation audit. ``Adaptive'' counts detections whose gain differs
@@ -162,12 +161,12 @@ from the fixed 0.95 by more than $10^{-4}$.}
 \label{tab:activation}
 \end{table}
 
-The activation audit matters because the pilot failed exactly here. The fixed
-control never differs from 0.95. Score-only differs on every detection with a
-small spread. Score+occlusion differs on 99.82\% with about four times the
-spread of score-only. The log stores the per-detection score-and-occlusion gain.
-It proves the condition was exercised; it does not separate the score and
-occlusion contributions.
+The component audit matters because the pilot failed exactly here. The log
+now records every matched detection's score, normalised score, occlusion,
+hypothetical and applied alphas. Occlusion is nonzero on 77.1\% of matched
+detections and changes the coefficient by more than 0.01 on 59.8\% (mean
+$|\Delta\alpha|=0.019$ for the union estimate, 0.022 for the summed ablation),
+so the occlusion contribution is isolated directly, not just the combined rule.
 
 \section{Discussion}
 
@@ -176,13 +175,13 @@ It did not. One possible reason is that the detection score already carries
 most of the useful information, leaving less room for the occlusion term to
 improve the update. Another is that the detector and tracker thresholds already
 remove low-confidence crops. The occlusion term then changes the gain without
-changing enough association decisions. Temporal smoothing and staleness were not
-tested in this experiment.
+changing enough association decisions. Temporal smoothing and staleness
+ablations also land within 0.01 HOTA of the union variant.
 
 This is a negative result for the condition, not for appearance. All three
 appearance variants improved over the baseline. Fixed-rate had the best IDF1;
-score-only had the best HOTA and AssA and the fewest switches; score+occlusion
-did not beat fixed. That is not a failure of appearance. The extra term
+matched score+occlusion was +0.02 HOTA and -0.08 IDF1 against matched
+score-only. That is not a failure of appearance. The extra term
 simply added nothing. We would rather say that than pick the best-looking
 row.
 
@@ -195,24 +194,23 @@ differences significant.
 
 The evaluation is a held-out half split, not the MOT20 test server. The detector
 is trained on MOT17, so the numbers include a domain shift. Only one checkpoint
-and one ReID model are used. The FPS numbers are a partial MOT20-01 timing sample,
-with a cold embedding cache; the main appearance runs reuse cached embeddings, so
-these timings are not a full end-to-end
-measurement with OSNet for the whole dataset. Four sequences is a small sample. The
-executed variant omits temporal smoothing and uses no active staleness term,
-the gain ranges are not matched across variants, and the baseline also disables
-adaptive weighting, so baseline comparisons bundle association with update effects.
+and one ReID model are used. The FPS numbers use warm detector and embedding
+caches, identical for every run, and exclude forward passes, so they are
+partial timings. Four sequences is a small sample. The adaptive variants share
+matched gain ranges (hand-set, not tuned), smoothing and staleness are
+implemented and ablated, and the baseline also disables adaptive weighting, so
+baseline comparisons bundle association with update effects.
 
 We tested three appearance-update strategies on OC-SORT from the public
-Deep-OC-SORT implementation, with a fixed detector and shared detections. Appearance helps: all three improve over the
-baseline. Fixed-rate has the best IDF1; score-only has the best HOTA and AssA and
-the fewest switches. The score-plus-occlusion update does not provide a
-consistent advantage over those simpler strategies. The condition was exercised,
-so this is not the pilot's inert-threshold problem. The next step we would try is
-to move the condition to track recovery or a longer-term gallery, where occlusion
-can change which identity is restored instead of only how fast the template
-moves. A follow-up should also implement temporal smoothing and staleness
-correctly and log the final applied coefficient.
+Deep-OC-SORT implementation, with a fixed detector and shared detections. Appearance helps: all appearance variants improve over the
+baseline. Fixed-rate has the best IDF1; matched score+occlusion is within
+0.02 HOTA and 0.08 IDF1 of matched score-only. The occlusion term does not
+provide a consistent advantage over those simpler strategies. The component
+audit shows occlusion itself changes the coefficient (mean $|\Delta\alpha|$
+0.019), so this is not the pilot's inert-threshold problem. The next step we
+would try is to move the condition to track recovery or a longer-term
+gallery, where occlusion can change which identity is restored instead of
+only how fast the template moves, and to tune parameters on a validation split.
 
 \begin{thebibliography}{9}
 \footnotesize

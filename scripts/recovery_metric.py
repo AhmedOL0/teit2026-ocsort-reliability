@@ -9,6 +9,9 @@ the same as before it. Results are reported overall and by event-length
 bucket. This is a custom exploratory measure, not a TrackEval metric; the
 eligibility rules above define it completely.
 
+Matching and overlap flags use NumPy IoU matrices per frame; overlap events
+are computed once and shared across variants.
+
 Usage:
     python scripts/recovery_metric.py --gt-dir protocol/gt \
         --variant fixed=path/to/ocsort_fixed_m/data \
@@ -19,26 +22,34 @@ Usage:
 
 import argparse
 import csv
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 
+import numpy as np
 
-def iou_xywh(a, b):
-    ax1, ay1, aw, ah = a
-    bx1, by1, bw, bh = b
-    ax2, ay2 = ax1 + aw, ay1 + ah
-    bx2, by2 = bx1 + bw, by1 + bh
-    iw = max(0.0, min(ax2, bx2) - max(ax1, bx1))
-    ih = max(0.0, min(ay2, by2) - max(ay1, by1))
+
+def iou_matrix(a_xywh, b_xywh):
+    """Pairwise IoU between two (n,4) xywh arrays -> (n,m) matrix."""
+    if len(a_xywh) == 0 or len(b_xywh) == 0:
+        return np.zeros((len(a_xywh), len(b_xywh)))
+    a = np.asarray(a_xywh, dtype=np.float64)
+    b = np.asarray(b_xywh, dtype=np.float64)
+    ax1, ay1 = a[:, 0:1], a[:, 1:2]
+    ax2, ay2 = ax1 + a[:, 2:3], ay1 + a[:, 3:4]
+    bx1, by1 = b[None, :, 0], b[None, :, 1]
+    bx2, by2 = bx1 + b[None, :, 2], by1 + b[None, :, 3]
+    iw = np.maximum(0.0, np.minimum(ax2, bx2) - np.maximum(ax1, bx1))
+    ih = np.maximum(0.0, np.minimum(ay2, by2) - np.maximum(ay1, by1))
     inter = iw * ih
-    union = aw * ah + bw * bh - inter
-    return inter / union if union > 0 else 0.0
+    area_a = (ax2 - ax1) * (ay2 - ay1)
+    area_b = (bx2 - bx1) * (by2 - by1)
+    union = area_a + area_b - inter
+    return np.where(union > 0, inter / np.maximum(union, 1e-12), 0.0)
 
 
 def parse_gt(gt_dir: Path):
-    """seq -> {gt_id: {frame: box}} and seq -> {frame: {gt_id: box}}"""
-    per_id = {}
-    per_frame = {}
+    """seq -> {gt_id: {frame: box}}, seq -> {frame: [(gt_id, box), ...]}"""
+    per_id, per_frame = {}, {}
     for seq_dir in sorted(gt_dir.iterdir()):
         if not seq_dir.is_dir():
             continue
@@ -57,80 +68,95 @@ def parse_gt(gt_dir: Path):
 
 
 def parse_pred(pred_dir: Path):
-    """seq -> {frame: {pred_id: box}}"""
+    """seq -> {frame: [(pred_id, box), ...]}"""
     out = {}
     for f in sorted(pred_dir.glob("MOT20-*.txt")):
-        seq = f.stem
         frames = defaultdict(dict)
         for line in open(f):
             p = line.strip().split(",")
             if len(p) < 6:
                 continue
-            frame, pid = int(float(p[0])), int(float(p[1]))
-            frames[frame][pid] = tuple(float(x) for x in p[2:6])
-        out[seq] = frames
+            frames[int(float(p[0]))][int(float(p[1]))] = tuple(
+                float(x) for x in p[2:6]
+            )
+        out[f.stem] = {
+            fr: sorted(d.items()) for fr, d in frames.items()
+        }
     return out
 
 
-def match_gt_to_pred(gt_frame, pred_frame, thresh=0.5):
-    pairs = []
-    for gid, gbox in gt_frame.items():
-        for pid, pbox in pred_frame.items():
-            v = iou_xywh(gbox, pbox)
-            if v >= thresh:
-                pairs.append((v, gid, pid))
-    pairs.sort(reverse=True)
-    used_g, used_p, match = set(), set(), {}
-    for _, gid, pid in pairs:
-        if gid not in used_g and pid not in used_p:
-            used_g.add(gid)
-            used_p.add(pid)
-            match[gid] = pid
-    return match
-
-
-def overlap_events(gid, gt_frames_for_id, per_frame_seq, min_len=3, iou_thresh=0.25):
-    frames = sorted(gt_frames_for_id)
-    flags = {}
-    for fr in frames:
-        box = gt_frames_for_id[fr]
-        flags[fr] = any(
-            other != gid and iou_xywh(box, ob) >= iou_thresh
-            for other, ob in per_frame_seq[fr].items()
-        )
-    events = []
-    run = []
-    for fr in frames:
-        if flags[fr] and (not run or fr == run[-1] + 1):
-            run.append(fr)
-        else:
+def compute_events(gt_per_id, gt_per_frame, min_len=3, iou_thresh=0.25):
+    """seq -> gid -> [(start, end)] overlap events (computed once)."""
+    events = {}
+    for seq, ids in gt_per_id.items():
+        events[seq] = {}
+        # per-frame overlap flags via GT-GT IoU matrices
+        flags = {gid: {} for gid in ids}
+        for fr, gframe in gt_per_frame[seq].items():
+            gids = sorted(gframe)
+            if len(gids) < 2:
+                continue
+            boxes = np.array([gframe[g] for g in gids])
+            mat = iou_matrix(boxes, boxes)
+            np.fill_diagonal(mat, 0.0)
+            overlapped = mat.max(axis=1) >= iou_thresh
+            for gi, ov in zip(gids, overlapped):
+                flags[gi][fr] = bool(ov)
+        for gid, frames in ids.items():
+            evs, run = [], []
+            for fr in sorted(frames):
+                if flags[gid].get(fr, False) and (not run or fr == run[-1] + 1):
+                    run.append(fr)
+                else:
+                    if len(run) >= min_len:
+                        evs.append((run[0], run[-1]))
+                    run = [fr] if flags[gid].get(fr, False) else []
             if len(run) >= min_len:
-                events.append((run[0], run[-1]))
-            run = [fr] if flags[fr] else []
-    if len(run) >= min_len:
-        events.append((run[0], run[-1]))
+                evs.append((run[0], run[-1]))
+            events[seq][gid] = evs
     return events
 
 
-def evaluate_variant(label, gt_per_id, gt_per_frame, pred):
-    stats = defaultdict(lambda: [0, 0])  # bucket -> [events, recovered]
+def match_variant(gt_per_frame_seq, pred_seq, thresh=0.5):
+    """seq-specific: gid -> {frame: pred_id} via greedy IoU matching."""
+    matched = defaultdict(dict)
+    for fr, gframe in gt_per_frame_seq.items():
+        plist = pred_seq.get(fr, [])
+        if not plist:
+            continue
+        gids = sorted(gframe)
+        pids = [pid for pid, _ in plist]
+        mat = iou_matrix(
+            np.array([gframe[g] for g in gids]),
+            np.array([b for _, b in plist]),
+        )
+        cand = np.argwhere(mat >= thresh)
+        if len(cand) == 0:
+            continue
+        order = np.argsort(-mat[cand[:, 0], cand[:, 1]])
+        used_g, used_p = set(), set()
+        for idx in order:
+            gi, pi = int(cand[idx][0]), int(cand[idx][1])
+            if gi not in used_g and pi not in used_p:
+                used_g.add(gi)
+                used_p.add(pi)
+                matched[gids[gi]][fr] = pids[pi]
+    return matched
+
+
+def evaluate_variant(label, gt_per_id, events, gt_per_frame, pred):
+    stats = defaultdict(lambda: [0, 0])
     for seq, ids in gt_per_id.items():
         if seq not in pred:
             continue
-        # matched pred id per (gt_id, frame)
-        matched = defaultdict(dict)
-        for fr, gframe in gt_per_frame[seq].items():
-            m = match_gt_to_pred(gframe, pred[seq].get(fr, {}))
-            for gid, pid in m.items():
-                matched[gid][fr] = pid
-        for gid, frames in ids.items():
-            for (start, end) in overlap_events(gid, frames, gt_per_frame[seq]):
-                before = None
+        matched = match_variant(gt_per_frame[seq], pred[seq])
+        for gid, ev_list in events[seq].items():
+            for (start, end) in ev_list:
+                before = after = None
                 for fr in range(start - 1, max(start - 6, -1), -1):
                     if fr in matched[gid]:
                         before = matched[gid][fr]
                         break
-                after = None
                 for fr in range(end + 1, end + 6):
                     if fr in matched[gid]:
                         after = matched[gid][fr]
@@ -166,11 +192,14 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     gt_per_id, gt_per_frame = parse_gt(Path(args.gt_dir))
+    events = compute_events(gt_per_id, gt_per_frame)
+    total_events = sum(len(v) for seq in events.values() for v in seq.values())
+    print(f"overlap events (all GT ids): {total_events}")
     rows = []
     for spec in args.variant:
         label, path = spec.split("=", 1)
         pred = parse_pred(Path(path))
-        rows.extend(evaluate_variant(label, gt_per_id, gt_per_frame, pred))
+        rows.extend(evaluate_variant(label, gt_per_id, events, gt_per_frame, pred))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="") as f:

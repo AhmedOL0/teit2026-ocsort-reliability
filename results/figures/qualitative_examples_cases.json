@@ -1,0 +1,83 @@
+[
+  {
+    "seq": "MOT20-02",
+    "gt_id": 78,
+    "event": [
+      296,
+      801
+    ],
+    "length": 506,
+    "frame": 801,
+    "ids": {
+      "fixed": [
+        109,
+        113
+      ],
+      "score": [
+        109,
+        109
+      ],
+      "scoreocc": [
+        109,
+        109
+      ]
+    },
+    "kind": "scoreocc_wins",
+    "orig_frame": 2193,
+    "occ_gt_union": 0.0
+  },
+  {
+    "seq": "MOT20-05",
+    "gt_id": 918,
+    "event": [
+      867,
+      1546
+    ],
+    "length": 680,
+    "frame": 1546,
+    "ids": {
+      "fixed": [
+        627,
+        627
+      ],
+      "score": [
+        631,
+        783
+      ],
+      "scoreocc": [
+        628,
+        780
+      ]
+    },
+    "kind": "fixed_wins",
+    "orig_frame": 3204,
+    "occ_gt_union": 0.172
+  },
+  {
+    "seq": "MOT20-05",
+    "gt_id": 834,
+    "event": [
+      154,
+      1087
+    ],
+    "length": 934,
+    "frame": 1087,
+    "ids": {
+      "fixed": [
+        61,
+        642
+      ],
+      "score": [
+        61,
+        646
+      ],
+      "scoreocc": [
+        61,
+        643
+      ]
+    },
+    "kind": "all_fail",
+    "orig_frame": 2745,
+    "occ_gt_union": 0.8195
+  }
+]
