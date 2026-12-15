@@ -142,6 +142,23 @@ def matched_alpha_pair(trust, occlusion, alpha_min, alpha_max):
     return a_score, a_occ, a_occ - a_score
 
 
+def smooth_occlusion(previous, current, beta):
+    """Temporal smoothing of a track's occlusion estimate.
+
+    ``previous`` is the track's smoothed value from its last match (or
+    ``None`` before the first match). With ``beta=0`` the current estimate
+    is used unchanged.
+    """
+    if previous is None or beta <= 0:
+        return float(current)
+    return float(beta * previous + (1.0 - beta) * current)
+
+
+def occlusion_only_alpha(occlusion, alpha_min, alpha_max):
+    """Occlusion-only rule (ablation): gain from occlusion alone, no score."""
+    return clip_alpha(alpha_from_reliability(1.0 - occlusion, alpha_min, alpha_max))
+
+
 def match_alpha(reliability, time_since_update, alpha_min, alpha_max):
     """Historical staleness helper.
 

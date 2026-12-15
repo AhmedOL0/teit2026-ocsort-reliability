@@ -49,8 +49,8 @@ def get_main_args():
         "--update_mode",
         type=str,
         default="score",
-        choices=["fixed", "score", "reliability"],
-        help="appearance update rule: constant alpha, score-only (Deep OC-SORT), or score + current-frame occlusion (flag name is historical)",
+        choices=["fixed", "score", "reliability", "occlusion"],
+        help="appearance update rule: constant alpha, matched-range score-only, score + current-frame occlusion (flag name is historical), or occlusion-only ablation",
     )
     parser.add_argument(
         "--occ_mode",
@@ -58,6 +58,17 @@ def get_main_args():
         default="union",
         choices=["union", "sum"],
         help="occlusion estimate for reliability mode and audit logs: union of front-box intersections (default) or original summed areas",
+    )
+    parser.add_argument(
+        "--occ_smooth_beta",
+        type=float,
+        default=0.0,
+        help="temporal smoothing for the per-track occlusion estimate in reliability mode (0 = current frame only)",
+    )
+    parser.add_argument(
+        "--staleness_off",
+        action="store_true",
+        help="disable the staleness factor in reliability mode (it is captured before the track update when enabled)",
     )
     parser.add_argument(
         "--log_alpha",
@@ -134,6 +145,8 @@ def main():
         grid_off=args.grid_off,
         update_mode=args.update_mode,
         occ_mode=args.occ_mode,
+        occ_smooth_beta=args.occ_smooth_beta,
+        use_staleness=not args.staleness_off,
         log_alpha=args.log_alpha,
     )
     tracker = tracker_module.ocsort.OCSort(**oc_sort_args)

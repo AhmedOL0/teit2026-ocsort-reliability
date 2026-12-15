@@ -90,3 +90,16 @@ def test_occlusion_union_no_double_counting():
     np.testing.assert_allclose(union_ratio[0], 0.5, atol=1e-6)
     np.testing.assert_allclose(sum_ratio[0], 0.75, atol=1e-6)
     assert union_ratio[0] < sum_ratio[0]
+
+
+def test_smooth_occlusion():
+    assert reliability.smooth_occlusion(None, 0.4, 0.5) == 0.4
+    assert reliability.smooth_occlusion(0.2, 0.6, 0.5) == 0.4
+    assert reliability.smooth_occlusion(0.2, 0.6, 0.0) == 0.6
+
+
+def test_occlusion_only_alpha():
+    occ = np.array([0.0, 0.5, 1.0])
+    np.testing.assert_allclose(
+        reliability.occlusion_only_alpha(occ, 0.85, 0.99), [0.85, 0.92, 0.99]
+    )

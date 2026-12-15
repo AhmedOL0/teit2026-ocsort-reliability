@@ -116,6 +116,16 @@ the original experiment unchanged.
 | E4 score+occ union | `--update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --occ_mode union --grid_off --log_alpha logs2/ocsort_reliability_m` | score + occlusion (union) |
 | E5 score+occ sum | same as E4 with `--occ_mode sum` | ablation: original summed estimate |
 | Control A | E2 plus `--aw_off` | appearance on, adaptive weighting off |
+| E6 full | E4 plus `--occ_smooth_beta 0.5` (staleness on) | score + occlusion + temporal smoothing + staleness |
+| E7 staleness only | E4 plus `--staleness_off` removed (beta 0, staleness captured pre-update) | isolates the staleness factor |
+| E8 smoothing only | E4 plus `--occ_smooth_beta 0.5 --staleness_off` | isolates temporal smoothing |
+| E9 occlusion only | `--update_mode occlusion --alpha_min 0.85 --alpha_max 0.99 --occ_mode union --grid_off` | ablation: no score term |
+
+Staleness is captured before the track update resets `time_since_update`
+(pre-update call in `ocsort.py`), so E6/E7 actually exercise the factor
+`exp(-tsu/30)`. E4 predates that fix in the run folder and is equivalent to
+beta 0 with staleness off. Temporal smoothing blends each track's stored
+occlusion estimate: `a_smooth = beta * a_prev + (1 - beta) * a_current`.
 
 Score-only matched formula: `alpha = 0.99 - 0.14 * sigma`.
 Score+occlusion: `alpha = 0.99 - 0.14 * sigma * (1 - a)`.

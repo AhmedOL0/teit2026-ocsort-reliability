@@ -208,6 +208,7 @@ class KalmanBoxTracker(object):
         self.delta_t = delta_t
 
         self.emb = emb
+        self.occ_smooth = None
 
         self.frozen = False
 
@@ -353,6 +354,8 @@ class OCSort(object):
         grid_off=False,
         update_mode="score",
         occ_mode="union",
+        occ_smooth_beta=0.0,
+        use_staleness=True,
         log_alpha=None,
         **kwargs,
     ):
@@ -386,6 +389,8 @@ class OCSort(object):
 
         self.update_mode = update_mode
         self.occ_mode = occ_mode
+        self.occ_smooth_beta = occ_smooth_beta
+        self.use_staleness = use_staleness
         self.log_alpha_dir = log_alpha
         self.alpha_log = []
         self.comp_log = []
@@ -399,17 +404,40 @@ class OCSort(object):
             return reliability.occlusion_ratio_sum(dets)
         return reliability.occlusion_ratio(dets)
 
-    def _alpha_for_match(self, det_idx, trk, dets, dets_alpha):
-        # Historical staleness helper. update() resets time_since_update before
-        # this call, so match_alpha receives zero and the factor is one.
-        if self.update_mode != "reliability" or self._dets_r is None:
-            return dets_alpha[det_idx]
-        return reliability.match_alpha(
-            self._dets_r[det_idx],
-            trk.time_since_update,
-            self.alpha_min,
-            self.alpha_max,
+    def _applied_alpha_for_match(self, det_idx, trk, dets_alpha):
+        """Coefficient for a matched pair, computed BEFORE trk.update().
+
+        Capturing ``time_since_update`` here (before the track update resets
+        it to zero) makes the staleness factor active when ``use_staleness``
+        is set; the original experiment called the helper after the update,
+        which neutralised the factor. Temporal smoothing also happens here:
+        the track's stored occlusion estimate is blended with the current
+        frame's estimate. Returns ``(alpha, occlusion_used)``.
+        """
+        occ_use = None
+        if self._comp is not None:
+            occ_use = float(self._comp["occ_applied"][det_idx])
+        if self.update_mode != "reliability" or self._comp is None:
+            return float(dets_alpha[det_idx]), occ_use
+        tsu = trk.time_since_update
+        occ_use = reliability.smooth_occlusion(
+            getattr(trk, "occ_smooth", None), occ_use, self.occ_smooth_beta
         )
+        trk.occ_smooth = occ_use
+        r = float(self._comp["sigma"][det_idx]) * (1.0 - occ_use)
+        if self.use_staleness:
+            alpha = reliability.match_alpha(
+                r, tsu, self.alpha_min, self.alpha_max
+            )
+        else:
+            alpha = float(
+                reliability.clip_alpha(
+                    reliability.alpha_from_reliability(
+                        r, self.alpha_min, self.alpha_max
+                    )
+                )
+            )
+        return float(alpha), occ_use
 
     def _log_alpha(self, tag, dets_alpha, matched_count):
         """Record per-frame gain statistics for the activation audit."""
@@ -436,7 +464,7 @@ class OCSort(object):
             )
         )
 
-    def _log_components(self, tag, applied_alpha):
+    def _log_components(self, tag, applied_alpha, applied_occ=None):
         """Record per-matched-detection audit rows (score, occlusion, alphas)."""
         if not self.log_alpha_dir or self._comp is None:
             return
@@ -462,6 +490,11 @@ class OCSort(object):
                     float(a_occ),
                     float(applied_alpha[det_idx]),
                     float(delta),
+                    float(
+                        applied_occ[det_idx]
+                        if applied_occ and det_idx in applied_occ
+                        else comp["occ_applied"][det_idx]
+                    ),
                 )
             )
 
@@ -509,7 +542,7 @@ class OCSort(object):
         af = self.alpha_fixed_emb
         self._dets_r = None
         self._comp = None
-        if self.update_mode == "reliability" or self.log_alpha_dir:
+        if self.update_mode in ("reliability", "occlusion") or self.log_alpha_dir:
             # Components needed by the adaptive rule and/or the audit log.
             occ_union = reliability.occlusion_ratio(dets)
             occ_sum = reliability.occlusion_ratio_sum(dets)
@@ -529,8 +562,15 @@ class OCSort(object):
             dets_alpha = reliability.score_only_alpha(
                 trust, self.alpha_min, self.alpha_max
             )
+        elif self.update_mode == "occlusion":
+            # Ablation: gain from the occlusion estimate alone, no score term.
+            dets_alpha = reliability.occlusion_only_alpha(
+                self._comp["occ_applied"], self.alpha_min, self.alpha_max
+            )
         elif self.update_mode == "reliability":
             # Historical flag name. Executed rule: score + current-frame occlusion.
+            # With occ_smooth_beta>0 or use_staleness, matched pairs override
+            # this base alpha in _applied_alpha_for_match (called pre-update).
             occ = self._comp["occ_applied"]
             self._dets_r = reliability.detection_reliability(trust, occ)
             dets_alpha = reliability.alpha_from_reliability(
@@ -581,11 +621,16 @@ class OCSort(object):
             self.grid_off,
         )
         applied_alpha = {}
+        applied_occ = {}
         for m in matched:
+            alpha, occ_use = self._applied_alpha_for_match(
+                int(m[0]), self.trackers[m[1]], dets_alpha
+            )
             self.trackers[m[1]].update(dets[m[0], :])
-            alpha = self._alpha_for_match(m[0], self.trackers[m[1]], dets, dets_alpha)
             self.trackers[m[1]].update_emb(dets_embs[m[0]], alpha=alpha)
             applied_alpha[int(m[0])] = float(alpha)
+            if occ_use is not None:
+                applied_occ[int(m[0])] = float(occ_use)
         """
             Second round of associaton by OCR
         """
@@ -612,10 +657,14 @@ class OCSort(object):
                     det_ind, trk_ind = unmatched_dets[m[0]], unmatched_trks[m[1]]
                     if iou_left[m[0], m[1]] < self.iou_threshold:
                         continue
+                    alpha, occ_use = self._applied_alpha_for_match(
+                        int(det_ind), self.trackers[trk_ind], dets_alpha
+                    )
                     self.trackers[trk_ind].update(dets[det_ind, :])
-                    alpha = self._alpha_for_match(det_ind, self.trackers[trk_ind], dets, dets_alpha)
                     self.trackers[trk_ind].update_emb(dets_embs[det_ind], alpha=alpha)
                     applied_alpha[int(det_ind)] = float(alpha)
+                    if occ_use is not None:
+                        applied_occ[int(det_ind)] = float(occ_use)
                     to_remove_det_indices.append(det_ind)
                     to_remove_trk_indices.append(trk_ind)
                 unmatched_dets = np.setdiff1d(unmatched_dets, np.array(to_remove_det_indices))
@@ -625,13 +674,15 @@ class OCSort(object):
             self.trackers[m].update(None)
 
         self._log_alpha(tag, dets_alpha, len(matched))
-        self._log_components(tag, applied_alpha)
+        self._log_components(tag, applied_alpha, applied_occ)
 
         # create and initialise new trackers for unmatched detections
         for i in unmatched_dets:
             trk = KalmanBoxTracker(
                 dets[i, :], delta_t=self.delta_t, emb=dets_embs[i], alpha=dets_alpha[i], new_kf=not self.new_kf_off
             )
+            if self._comp is not None:
+                trk.occ_smooth = float(self._comp["occ_applied"][i])
             self.trackers.append(trk)
         i = len(self.trackers)
         for trk in reversed(self.trackers):
@@ -681,7 +732,7 @@ class OCSort(object):
                     writer.writerow(
                         ["video", "frame", "det_index", "score", "sigma",
                          "occ_union", "occ_sum", "alpha_score", "alpha_scoreocc",
-                         "alpha_applied", "delta_alpha"]
+                         "alpha_applied", "delta_alpha", "occ_smooth"]
                     )
                 writer.writerows(self.comp_log)
             self.comp_log = []

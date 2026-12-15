@@ -62,11 +62,11 @@ class StubCMC:
         pass
 
 
-def _make_tracker(monkeypatch, tmp_path, update_mode):
+def _make_tracker(monkeypatch, tmp_path, update_mode, **extra):
     monkeypatch.setattr(occ_module, "EmbeddingComputer", StubEmbedder)
     monkeypatch.setattr(occ_module, "CMCComputer", StubCMC)
     args = SimpleNamespace(dataset="mot20", test_dataset=False)
-    return occ_module.OCSort(
+    kwargs = dict(
         det_thresh=0.6,
         args=args,
         embedding_off=False,
@@ -76,8 +76,11 @@ def _make_tracker(monkeypatch, tmp_path, update_mode):
         occ_mode="union",
         alpha_min=0.85,
         alpha_max=0.99,
+        use_staleness=False,
         log_alpha=str(tmp_path / "logs"),
     )
+    kwargs.update(extra)
+    return occ_module.OCSort(**kwargs)
 
 
 def _run_two_frames(tracker):
@@ -141,3 +144,59 @@ def test_applied_alpha_matches_template_update(monkeypatch, tmp_path, update_mod
     assert float(row["alpha_applied"]) == pytest.approx(expected_alpha, abs=1e-6)
     assert float(row["occ_union"]) == pytest.approx(0.5, abs=1e-6)
     assert float(row["sigma"]) == pytest.approx(0.5, abs=1e-6)
+
+
+def _staleness_scenario(monkeypatch, tmp_path, use_staleness):
+    tracker = _make_tracker(
+        monkeypatch,
+        tmp_path,
+        "reliability",
+        occ_smooth_beta=0.5,
+        use_staleness=use_staleness,
+    )
+    tensor = torch.zeros(1, 3, 480, 640)
+    img = np.zeros((480, 640, 3), dtype=np.uint8)
+    frame = np.array([[100.0, 100.0, 160.0, 260.0, 0.9]])
+    tracker.update(frame, tensor, img, "MOT20-01:1")
+    track_a = tracker.trackers[0]
+    other = np.array([[400.0, 100.0, 460.0, 260.0, 0.9]])
+    for fr in range(2, 6):
+        tracker.update(other, tensor, img, f"MOT20-01:{fr}")
+    emb_before = track_a.emb.copy()
+    frame6 = np.array(
+        [
+            [104.0, 100.0, 164.0, 260.0, 0.8],
+            [104.0, 180.0, 164.0, 340.0, 0.9],
+            [400.0, 100.0, 460.0, 260.0, 0.9],
+        ]
+    )
+    tracker.update(frame6, tensor, img, "MOT20-01:6")
+    tracker.dump_alpha_log()
+    rows = list(csv.DictReader(open(tmp_path / "logs" / "component_log.csv")))
+    row = next(r for r in rows if r["frame"] == "6" and r["det_index"] == "0")
+    return track_a, emb_before, row
+
+
+def test_staleness_captured_pre_update_with_smoothing(monkeypatch, tmp_path):
+    # Creation occlusion is 0 (single box); frame-6 occlusion is 0.5, so the
+    # smoothed value with beta=0.5 is 0.25. Base alpha (no staleness):
+    # sigma=0.5, r = 0.5*(1-0.25)=0.375 -> 0.99-0.14*0.375 = 0.9375.
+    base_alpha = 0.9375
+
+    track_off, emb_before_off, row_off = _staleness_scenario(
+        monkeypatch, tmp_path / "off", use_staleness=False
+    )
+    assert float(row_off["occ_smooth"]) == pytest.approx(0.25, abs=1e-6)
+    assert float(row_off["alpha_applied"]) == pytest.approx(base_alpha, abs=1e-6)
+
+    track_on, emb_before_on, row_on = _staleness_scenario(
+        monkeypatch, tmp_path / "on", use_staleness=True
+    )
+    applied_on = float(row_on["alpha_applied"])
+    # Staleness captured before the update reset must move the coefficient
+    # away from the no-staleness base value (towards slower updating).
+    assert applied_on > base_alpha + 0.001
+    det6 = np.array([104.0, 100.0, 164.0, 260.0])
+    expected = applied_on * emb_before_on + (1 - applied_on) * _emb_for_box(det6)
+    expected = expected / np.linalg.norm(expected)
+    np.testing.assert_allclose(track_on.emb, expected, atol=1e-5)
