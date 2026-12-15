@@ -46,7 +46,7 @@
 
 \begin{center}
 {\LARGE\bfseries When to Trust Appearance}\\[2pt]
-{\Large\bfseries Reliability-Based Re-Identification on a Held-out MOT20 Half Split}\\[6pt]
+{\Large\bfseries Score and Per-Frame Occlusion Updates on a Held-out MOT20 Half Split}\\[6pt]
 {\large Ahmed Ouarrali, Mehdi Kadiri, Harib Achraf}\\[2pt]
 {\small Group G09, TEIT 2026 \quad Group Assignment 03, December 2026}
 \end{center}
@@ -59,8 +59,9 @@
 \begin{minipage}{0.96\textwidth}
 \small
 \noindent\textbf{Abstract.}
-We test whether a reliability-based appearance update adds anything to a
-fixed-rate appearance branch on public OC-SORT. The comparison uses the second
+We test whether adding a current-frame occlusion term to a score-based
+appearance update adds anything to a fixed-rate appearance branch on public
+OC-SORT. The comparison uses the second
 half of the four MOT20 training sequences, a detector checkpoint trained on
 CrowdHuman and the MOT17 half-training split (without MOT20), a
 shared detector cache and TrackEval. All three appearance variants improve over
@@ -68,12 +69,13 @@ the baseline. Fixed-rate appearance raises HOTA from 53.01 to 53.52, AssA from
 53.12 to 54.05 and IDF1 from 69.58 to 70.28, and removes 73 identity switches.
 Score-only reaches 53.57 HOTA, 54.15 AssA, 70.22 IDF1 and 1074 switches; it has
 the best HOTA and AssA and the fewest switches, but slightly lower IDF1 than
-fixed. Reliability reaches 53.44/53.86/70.10/1089 and does not beat fixed on
-HOTA, AssA or IDF1. The activation log shows the detection-level gain differs
+fixed. Score+occlusion reaches 53.44/53.86/70.10/1089 and does not beat fixed
+on HOTA, AssA or IDF1. The activation log shows the detection-level gain differs
 from the fixed value on 99.82\% of detections; the fixed control never differs.
-That confirms the condition fires, but the log does not isolate the score,
-occlusion and staleness terms. Appearance helps; the reliability update does not
-provide a consistent advantage over the simpler appearance strategies.
+That confirms the condition fires, but the log does not separate the score and
+occlusion terms. The executed code used current-frame occlusion only; temporal
+smoothing and staleness were not active. Appearance helps; the score-plus-occlusion
+update does not provide a consistent advantage over the simpler strategies.
 \end{minipage}
 \end{center}
 
@@ -90,9 +92,9 @@ half-covered crop the same way.
 
 CATrack makes the rate depend on the target condition \cite{catrack}. Deep
 OC-SORT already uses a score-based adaptive rate \cite{deepocsort}. We ask a
-narrow question: on top of OC-SORT, does a broader reliability signal (score,
-box occlusion and track staleness) beat a fixed-rate appearance branch when the
-detector and detections are fixed?
+narrow question: on top of OC-SORT, does a score-plus-current-frame-occlusion
+update beat a fixed-rate appearance branch when the detector and detections are
+fixed?
 
 This question comes from a pilot. We first tried a condition-aware branch on
 ByteTrack. The appearance branch helped a little, but the score condition was
@@ -136,21 +138,19 @@ m_t = \frac{\alpha_t m_{t-1} + (1-\alpha_t) f_t}
 {\lVert \alpha_t m_{t-1} + (1-\alpha_t) f_t \rVert_2}.
 \end{equation}
 
-\subsection{Reliability update}
+\subsection{Score and occlusion update}
 
 The occlusion ratio $a_t$ is the fraction of a box covered by a lower, similar
-or larger box. It is 2D only and noisy, so we smooth it:
-$\tilde a_t = 0.7\tilde a_{t-1} + 0.3a_t$. The score term is
-$\sigma_t=\mathrm{clamp}((s_t-0.6)/0.4,0,1)$. The staleness term is
-$\exp(-u_t/30)$, where $u_t$ is the number of frames since the last
-high-confidence match. The reliability weight and gain are
+or larger box in the current frame. It is 2D only and is not smoothed over
+time. The score term is $\sigma_t=\mathrm{clamp}((s_t-0.6)/0.4,0,1)$. The
+combined weight and gain are
 \begin{equation}
-r_t = \sigma_t(1-\tilde a_t)\exp(-u_t/30),
+r_t = \sigma_t(1-a_t),
 \qquad
 \alpha_t = \alpha_{\max} - (\alpha_{\max}-\alpha_{\min})r_t,
 \end{equation}
-with $\alpha_{\min}=0.85$ and $\alpha_{\max}=0.99$. A reliable observation
-updates quickly; an unreliable one barely moves the template. The fixed control
+with $\alpha_{\min}=0.85$ and $\alpha_{\max}=0.99$. A high-score, unoccluded
+observation updates quickly; an unreliable one barely moves the template. The fixed control
 uses $\alpha_t=0.95$. The score-only secondary uses
 $\alpha_t=0.95+0.05(1-\sigma_t)$ \cite{deepocsort}. It is inspired by Deep
 OC-SORT but is not a full reproduction; the appearance association weight is
@@ -162,8 +162,12 @@ weight for all appearance variants; the motion model, recovery round and
 thresholds stay fixed.
 
 The 0.85--0.99 gain range is hand-set; the score range follows the tracker
-threshold of 0.6. We did not tune the gain range on MOT20. That is deliberate, but it means the method may be
-under-tuned.
+threshold of 0.6. We did not tune the gain range on MOT20. That is deliberate,
+but it means the method may be under-tuned. The intended design also included
+temporal occlusion smoothing and a track-staleness factor, but the executed code
+did not maintain an occlusion history and evaluated staleness after the track
+update reset the counter to zero. This report covers the score-plus-current-frame
+occlusion rule that actually ran.
 
 \section{Protocol}
 
@@ -200,8 +204,8 @@ and Frag. Fixed-rate
 appearance adds 0.51 HOTA, 0.93 AssA and 0.70 IDF1, removes 73 identity switches
 and 39 fragmentations, and leaves MOTA almost unchanged. Score-only has the
 highest HOTA and AssA and the fewest switches, but its IDF1 is 0.06 lower than
-fixed. Reliability is 0.08 HOTA, 0.19 AssA and 0.18 IDF1 below fixed, with 3
-more switches and 10 fewer fragmentations. No variant wins every metric.
+fixed. Score+occlusion is 0.08 HOTA, 0.19 AssA and 0.18 IDF1 below fixed, with
+3 more switches and 10 fewer fragmentations. No variant wins every metric.
 
 \begin{center}
 \colorbox{boxgray}{%
@@ -209,7 +213,7 @@ more switches and 10 fewer fragmentations. No variant wins every metric.
 \small
 \textbf{Key finding.} Appearance helps in all three variants. Fixed-rate has the
 best IDF1; score-only has the best HOTA and AssA and the fewest switches. The
-reliability update
+score-plus-occlusion update
 does not beat the fixed-rate control.
 \end{minipage}}
 \end{center}
@@ -225,7 +229,7 @@ Variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag & FPS \\
 OC-SORT baseline & 53.01 & 53.12 & 64.07 & 69.58 & 1159 & 7821 & 8.77* \\
 + fixed-rate appearance & 53.52 & 54.05 & 64.11 & 70.28 & 1086 & 7782 & 3.79** \\
 + score-only EMA (Deep OC-SORT-inspired) & 53.57 & 54.15 & 64.11 & 70.22 & 1074 & 7764 & 3.84** \\
-+ reliability-based update & 53.44 & 53.86 & 64.11 & 70.10 & 1089 & 7772 & 3.89** \\
++ score + per-frame occlusion & 53.44 & 53.86 & 64.11 & 70.10 & 1089 & 7772 & 3.89** \\
 \bottomrule
 \end{tabular}
 \caption{Held-out MOT20 half split with the detector trained on CrowdHuman and
@@ -240,20 +244,19 @@ measurement.}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{../results/figures/results_activation.pdf}
+\includegraphics[width=\textwidth]{A03_OCSORT_Experiment/figures/results_activation.pdf}
 \caption{Left: HOTA and IDF1 on the held-out MOT20 half split. Right: per-frame
-mean gain for the fixed, score-only and reliability runs. The fixed control is a
-spike at 0.95; reliability is lower and wider.}
+mean gain for the fixed, score-only and score-plus-occlusion runs. The fixed
+control is a spike at 0.95; score-plus-occlusion is lower and wider.}
 \label{fig:results}
 \end{figure}
 
 The activation audit in Table~\ref{tab:activation} rules out the pilot failure.
 The fixed control never differs from 0.95. Score-only differs on every detection
-with a small spread. Reliability differs on 99.82\% with about four times the
-spread of score-only. The log stores the gain from the score and occlusion terms
-before the per-track staleness factor. It therefore proves that the condition was
-exercised; it does not isolate how much score, occlusion and staleness each
-contributed to the final update.
+with a small spread. Score+occlusion differs on 99.82\% with about four times
+the spread of score-only. The log stores the score-and-occlusion gain per
+detection. It therefore proves that the condition was exercised; it does not
+separate the score and occlusion contributions.
 
 \begin{table}[H]
 \centering
@@ -265,7 +268,7 @@ Variant & Frames & Detections & Adaptive & Rate & Mean $\alpha$ & Std $\alpha$ \
 \midrule
 Fixed-rate & 4463 & 501808 & 0 & 0.0000 & 0.95000 & 0.00000 \\
 Score-only & 4463 & 501808 & 501808 & 1.0000 & 0.97219 & 0.00842 \\
-Reliability & 4463 & 501808 & 500895 & 0.9982 & 0.93632 & 0.03323 \\
+Score+occlusion & 4463 & 501808 & 500895 & 0.9982 & 0.93632 & 0.03323 \\
 \bottomrule
 \end{tabular}
 \caption{Activation audit. ``Adaptive'' counts detections whose gain differs
@@ -277,7 +280,7 @@ from the fixed 0.95 by more than $10^{-4}$.}
 The combined gain hides some variation. Table~\ref{tab:perseq} shows HOTA and
 IDF1 per sequence. Fixed-rate appearance helps on MOT20-01 and MOT20-05, and
 barely moves MOT20-02 and MOT20-03. Compared with fixed-rate appearance,
-reliability is slightly better on MOT20-02 and MOT20-03 HOTA, but lower on
+score+occlusion is slightly better on MOT20-02 and MOT20-03 HOTA, but lower on
 MOT20-01 and MOT20-05. Against the baseline, it improves HOTA on all four. With
 four sequences, we would not call these differences significant.
 
@@ -289,7 +292,7 @@ four sequences, we would not call these differences significant.
 \toprule
  & \multicolumn{3}{c}{HOTA} & \multicolumn{3}{c}{IDF1} \\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
-Sequence & Base & Fixed & Rel. & Base & Fixed & Rel. \\
+Sequence & Base & Fixed & Occ. & Base & Fixed & Occ. \\
 \midrule
 MOT20-01 & 59.64 & 60.86 & 60.10 & 75.57 & 77.63 & 76.90 \\
 MOT20-02 & 52.00 & 52.28 & 52.40 & 64.88 & 65.42 & 65.09 \\
@@ -297,26 +300,25 @@ MOT20-03 & 53.19 & 53.39 & 53.42 & 74.46 & 74.77 & 74.84 \\
 MOT20-05 & 52.63 & 53.36 & 53.18 & 67.69 & 68.62 & 68.35 \\
 \bottomrule
 \end{tabular}
-\caption{Per-sequence HOTA and IDF1. ``Rel.'' is the reliability-based update.}
+\caption{Per-sequence HOTA and IDF1. ``Occ.'' is the score-plus-occlusion update.}
 \label{tab:perseq}
 \end{table}
 
 \section{Discussion}
 
-We expected the occlusion and staleness terms to help on the crowded sequences.
-They did not. One likely reason is that the score term already carries most of
+We expected the current-frame occlusion term to help on the crowded sequences.
+It did not. One likely reason is that the score term already carries most of
 the useful signal. Another is that the detector and tracker thresholds already
-remove low-confidence crops.
-The occlusion and staleness terms then change the gain without changing enough
-association decisions.
+remove low-confidence crops. The occlusion term then changes the gain without
+changing enough association decisions. Temporal smoothing and staleness were not
+tested in this experiment.
 
 This is a negative result for the condition, not for appearance. All three
 appearance variants improved over the baseline. Fixed-rate had the best IDF1;
-score-only had the best HOTA and AssA and the fewest switches; reliability did not
-beat fixed. The
-result is not "appearance works and everything else fails." It is that appearance
-helps, but the broader reliability update does not provide a consistent
-advantage over simpler appearance-update strategies. The four sequences are a
+score-only had the best HOTA and AssA and the fewest switches; score+occlusion
+did not beat fixed. The result is not "appearance works and everything else
+fails." It is that appearance helps, but the score-plus-occlusion update does not
+provide a consistent advantage over simpler appearance-update strategies. The four sequences are a
 small sample, and the differences between the three appearance variants are
 within what we would expect from run-to-run noise. We did not run multiple seeds,
 so we do not claim significance.
@@ -333,7 +335,9 @@ The evaluation is a held-out half split, not the MOT20 test server. The detector
 is trained on MOT17, so the numbers include a domain shift. Only one checkpoint
 and one ReID model are used. The FPS numbers are a partial MOT20-01 timing
 sample with a cold embedding cache; the main appearance runs reuse cached
-embeddings, but those timings are not reported. The four sequences are few.
+embeddings, but those timings are not reported. The four sequences are few. The
+executed variant omits temporal smoothing and uses no active staleness term;
+the gain ranges are not matched across variants.
 
 \section{Evidence and Reproduction}
 
@@ -352,11 +356,11 @@ evaluation command in the protocol.
 \toprule
 Artifact & Location \\
 \midrule
-Source patch and modified files & \texttt{code/} \\
+Source patch and modified files & \texttt{src/}, \texttt{patches/} \\
 Half-split GT and seqmap & \texttt{protocol/} \\
-Raw tracker outputs & \texttt{raw\_outputs/} \\
+Raw tracker outputs & release \texttt{v1.0.0} asset \\
 TrackEval stdout & \texttt{trackeval/} \\
-Activation logs & \texttt{logs/ocsort\_*/alpha\_log.csv} \\
+Activation logs & \texttt{results/logs/ocsort\_*/alpha\_log.csv} \\
 Cache and replay hashes & \texttt{evidence/} \\
 Results report source & \texttt{TEIT2026\_A03\_OCSORT\_ExperimentResults.tex} \\
 \bottomrule
@@ -371,17 +375,18 @@ ReID checkpoints are the only external files.}
 We tested three appearance-update strategies on public OC-SORT with a fixed
 detector and shared detections. Appearance helps: all three improve over the
 baseline. Fixed-rate has the best IDF1; score-only has the best HOTA and AssA and
-the fewest switches. The reliability-based update does not provide a consistent advantage over
+the fewest switches. The score-plus-occlusion update does not provide a consistent advantage over
 those simpler strategies. The condition was exercised, so this is not the
 pilot's inert-threshold failure. The next step we would try is to move the
-condition to track recovery or a longer-term gallery, where occlusion and
-staleness can change which identity is restored instead of only how fast the
-template moves.
+condition to track recovery or a longer-term gallery, where occlusion can change
+which identity is restored instead of only how fast the template moves. A
+follow-up should also implement the intended temporal smoothing and staleness
+terms correctly and log the final applied coefficient.
 
 \begin{thebibliography}{9}
 \footnotesize
 
-\bibitem{ocsort} J. Cao, X. Weng, R. Khirodkar, J. Pang, and K. Kitani, ``Observation-Centric SORT: Rethinking SORT for Robust Multi-Object Tracking,'' in \emph{CVPR}, 2023.
+\bibitem{ocsort} J. Cao, J. Pang, X. Weng, R. Khirodkar, and K. Kitani, ``Observation-Centric SORT: Rethinking SORT for Robust Multi-Object Tracking,'' in \emph{CVPR}, 2023.
 
 \bibitem{deepocsort} G. Maggiolino, A. Ahmad, J. Cao, and K. Kitani, ``Deep OC-SORT: Multi-Pedestrian Tracking by Adaptive Re-Identification,'' in \emph{ICIP}, 2023.
 

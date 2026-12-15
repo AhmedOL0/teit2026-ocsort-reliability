@@ -1,8 +1,9 @@
-"""Reliability-based appearance update helpers.
+"""Score, occlusion and gain helpers for the OC-SORT update.
 
-These functions contain the pure math used by the OC-SORT tracker. Keeping
-them separate makes the update rule easy to read and test without loading the
-tracker, detector or ReID model.
+The module name is historical. The executed adaptive variant uses detection
+score and current-frame occlusion only. ``match_alpha`` is kept for provenance:
+the tracker calls it after ``time_since_update`` has been reset, so its
+staleness factor is always one.
 """
 
 import numpy as np
@@ -64,6 +65,10 @@ def alpha_from_reliability(reliability, alpha_min, alpha_max):
 
 
 def match_alpha(reliability, time_since_update, alpha_min, alpha_max):
-    """Apply the staleness factor when a track is matched again."""
+    """Historical staleness helper.
+
+    The tracker calls this after resetting time_since_update, so the exponent
+    is zero in the executed run and this returns the base alpha.
+    """
     r = reliability * np.exp(-float(time_since_update) / STALENESS_SCALE)
     return float(clip_alpha(alpha_from_reliability(r, alpha_min, alpha_max)))

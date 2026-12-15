@@ -16,8 +16,8 @@ def test_activation_summary():
 
     assert rows["fixed"]["adaptive_detections"] == "0"
     assert rows["score"]["adaptive_detections"] == "501808"
-    assert rows["reliability"]["adaptive_detections"] == "500895"
-    assert rows["reliability"]["activation_rate"] == "0.9982"
+    assert rows["score_occlusion"]["adaptive_detections"] == "500895"
+    assert rows["score_occlusion"]["activation_rate"] == "0.9982"
 
 
 def test_per_sequence_rows():
@@ -37,7 +37,7 @@ def test_per_sequence_rows():
 def test_readme_main_numbers():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "| OC-SORT baseline | 53.01 | 53.12 | 64.07 | 69.58 | 1159 | 7821 |" in readme
-    assert "| + reliability-based update | 53.44 | 53.86 | 64.11 | 70.10 | 1089 | 7772 |" in readme
+    assert "| + score + per-frame occlusion | 53.44 | 53.86 | 64.11 | 70.10 | 1089 | 7772 |" in readme
 
 
 def test_docs_have_no_em_dash():

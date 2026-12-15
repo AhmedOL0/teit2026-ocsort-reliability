@@ -1,4 +1,4 @@
 variant,frames,total_detections,adaptive_detections,activation_rate,mean_alpha,mean_std_alpha
 fixed,4463,501808,0,0.0000,0.95000,0.00000
 score,4463,501808,501808,1.0000,0.97219,0.00842
-reliability,4463,501808,500895,0.9982,0.93632,0.03323
+score_occlusion,4463,501808,500895,0.9982,0.93632,0.03323

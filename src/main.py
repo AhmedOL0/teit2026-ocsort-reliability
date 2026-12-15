@@ -50,7 +50,7 @@ def get_main_args():
         type=str,
         default="score",
         choices=["fixed", "score", "reliability"],
-        help="appearance update rule: constant alpha, score-only (Deep OC-SORT), or score+occlusion+staleness",
+        help="appearance update rule: constant alpha, score-only (Deep OC-SORT), or score + current-frame occlusion (flag name is historical)",
     )
     parser.add_argument(
         "--log_alpha",

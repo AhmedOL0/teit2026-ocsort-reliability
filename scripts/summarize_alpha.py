@@ -23,7 +23,7 @@ def main():
     runs = [
         ("fixed", args.logs / "ocsort_fixed" / "alpha_log.csv"),
         ("score", args.logs / "ocsort_score" / "alpha_log.csv"),
-        ("reliability", args.logs / "ocsort_reliability" / "alpha_log.csv"),
+        ("score_occlusion", args.logs / "ocsort_reliability" / "alpha_log.csv"),
     ]
 
     print("variant,frames,total_dets,adaptive_dets,activation_rate,mean_alpha,mean_std")

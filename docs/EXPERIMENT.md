@@ -38,10 +38,14 @@ The detector and ReID checkpoints are not included in this repository.
 | Baseline | `--emb_off --aw_off` |
 | Fixed-rate control | `--update_mode fixed --alpha_fixed_emb 0.95 --grid_off` |
 | Score-only secondary | `--update_mode score --alpha_fixed_emb 0.95 --grid_off` |
-| Reliability update | `--update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --grid_off` |
+| Score + per-frame occlusion | `--update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --grid_off` |
 
-The fixed-rate control is the key comparison. If the reliability update does
-not beat it, the extra occlusion and staleness terms are not adding value.
+The flag name `reliability` is historical. In the executed code it implements
+score plus current-frame occlusion only; temporal smoothing and track staleness
+were not active. See `IMPLEMENTATION_AUDIT.md`.
+
+The fixed-rate control is the key comparison. If the score-plus-occlusion update
+does not beat it, the extra occlusion term is not adding value.
 
 ## Commands
 
@@ -57,7 +61,7 @@ python main.py --dataset mot20 --exp_name ocsort_fixed --update_mode fixed --alp
 # Score-only appearance
 python main.py --dataset mot20 --exp_name ocsort_score --update_mode score --alpha_fixed_emb 0.95 --grid_off --log_alpha logs\ocsort_score
 
-# Reliability-based appearance
+# Score + per-frame occlusion (flag name is historical)
 python main.py --dataset mot20 --exp_name ocsort_reliability --update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --grid_off --log_alpha logs\ocsort_reliability
 
 # TrackEval (the script is in src/ in this repo)
@@ -79,7 +83,8 @@ they are not a full end-to-end timing of the complete dataset.
 
 ## Activation log
 
-The log stores the per-detection gain from the score and occlusion terms before
-the per-track factor `exp(-u_t/30)` is applied. The executed update applies that
-factor at match time. The audit shows whether the condition changes the gain; it
-does not report the final per-track coefficient.
+The log stores the per-detection gain from the score and current-frame occlusion
+terms. It shows whether the condition changes the gain. It does not separate
+the score and occlusion contributions. The staleness helper is present in
+`reliability.py`, but it is called after the track update resets
+`time_since_update`, so it evaluates to 1 and does not affect the executed gain.

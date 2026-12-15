@@ -122,7 +122,7 @@ index 0000000..b67b80c
 +if __name__ == "__main__":
 +    main()
 diff --git a/main.py b/main.py
-index fd5e6d1..f2c5991 100644
+index fd5e6d1..a31c2e1 100644
 --- a/main.py
 +++ b/main.py
 @@ -1,4 +1,3 @@
@@ -147,7 +147,7 @@ index fd5e6d1..f2c5991 100644
 +        type=str,
 +        default="score",
 +        choices=["fixed", "score", "reliability"],
-+        help="appearance update rule: constant alpha, score-only (Deep OC-SORT), or score+occlusion+staleness",
++        help="appearance update rule: constant alpha, score-only (Deep OC-SORT), or score + current-frame occlusion (flag name is historical)",
 +    )
 +    parser.add_argument(
 +        "--log_alpha",
@@ -345,7 +345,7 @@ index 8a3b69b..e7ec19d 100644
      P = dot(dot(I_KH, P), I_KH.T) + dot(dot(K, R), K.T)
  
 diff --git a/trackers/integrated_ocsort_embedding/ocsort.py b/trackers/integrated_ocsort_embedding/ocsort.py
-index 1175e2b..b3fa8fe 100644
+index 1175e2b..6e6ab9a 100644
 --- a/trackers/integrated_ocsort_embedding/ocsort.py
 +++ b/trackers/integrated_ocsort_embedding/ocsort.py
 @@ -3,14 +3,16 @@
@@ -393,7 +393,7 @@ index 1175e2b..b3fa8fe 100644
          self.aw_param = aw_param
          KalmanBoxTracker.count = 0
  
-@@ -374,6 +383,50 @@ class OCSort(object):
+@@ -374,6 +383,52 @@ class OCSort(object):
          self.new_kf_off = new_kf_off
          self.grid_off = grid_off
  
@@ -407,6 +407,8 @@ index 1175e2b..b3fa8fe 100644
 +        return reliability.occlusion_ratio(dets)
 +
 +    def _alpha_for_match(self, det_idx, trk, dets, dets_alpha):
++        # Historical staleness helper. update() resets time_since_update before
++        # this call, so match_alpha receives zero and the factor is one.
 +        if self.update_mode != "reliability" or self._dets_r is None:
 +            return dets_alpha[det_idx]
 +        return reliability.match_alpha(
@@ -444,7 +446,7 @@ index 1175e2b..b3fa8fe 100644
      def update(self, output_results, img_tensor, img_numpy, tag):
          """
          Params:
-@@ -414,10 +467,25 @@ class OCSort(object):
+@@ -414,10 +469,25 @@ class OCSort(object):
              for trk in self.trackers:
                  trk.apply_affine_correction(transform)
  
@@ -461,7 +463,7 @@ index 1175e2b..b3fa8fe 100644
 +            # Deep OC-SORT: lower confidence -> slower update.
 +            dets_alpha = reliability.score_only_alpha(trust, af)
 +        elif self.update_mode == "reliability":
-+            # Score, geometric occlusion and (at match time) track staleness.
++            # Historical flag name. Executed rule: score + current-frame occlusion.
 +            occ = self._occlusion_ratio(dets)
 +            self._dets_r = reliability.detection_reliability(trust, occ)
 +            dets_alpha = reliability.alpha_from_reliability(
@@ -473,7 +475,7 @@ index 1175e2b..b3fa8fe 100644
  
          # get predicted locations from existing trackers.
          trks = np.zeros((len(self.trackers), 5))
-@@ -461,7 +529,8 @@ class OCSort(object):
+@@ -461,7 +531,8 @@ class OCSort(object):
          )
          for m in matched:
              self.trackers[m[1]].update(dets[m[0], :])
@@ -483,7 +485,7 @@ index 1175e2b..b3fa8fe 100644
          """
              Second round of associaton by OCR
          """
-@@ -489,7 +558,8 @@ class OCSort(object):
+@@ -489,7 +560,8 @@ class OCSort(object):
                      if iou_left[m[0], m[1]] < self.iou_threshold:
                          continue
                      self.trackers[trk_ind].update(dets[det_ind, :])
@@ -493,7 +495,7 @@ index 1175e2b..b3fa8fe 100644
                      to_remove_det_indices.append(det_ind)
                      to_remove_trk_indices.append(trk_ind)
                  unmatched_dets = np.setdiff1d(unmatched_dets, np.array(to_remove_det_indices))
-@@ -498,6 +568,8 @@ class OCSort(object):
+@@ -498,6 +570,8 @@ class OCSort(object):
          for m in unmatched_trks:
              self.trackers[m].update(None)
  
@@ -502,7 +504,7 @@ index 1175e2b..b3fa8fe 100644
          # create and initialise new trackers for unmatched detections
          for i in unmatched_dets:
              trk = KalmanBoxTracker(
-@@ -528,3 +600,17 @@ class OCSort(object):
+@@ -528,3 +602,17 @@ class OCSort(object):
      def dump_cache(self):
          self.cmc.dump_cache()
          self.embedder.dump_cache()
@@ -522,15 +524,16 @@ index 1175e2b..b3fa8fe 100644
 +        self.alpha_log = []
 diff --git a/trackers/integrated_ocsort_embedding/reliability.py b/trackers/integrated_ocsort_embedding/reliability.py
 new file mode 100644
-index 0000000..bfdee54
+index 0000000..7c69cf6
 --- /dev/null
 +++ b/trackers/integrated_ocsort_embedding/reliability.py
-@@ -0,0 +1,69 @@
-+"""Reliability-based appearance update helpers.
+@@ -0,0 +1,74 @@
++"""Score, occlusion and gain helpers for the OC-SORT update.
 +
-+These functions contain the pure math used by the OC-SORT tracker. Keeping
-+them separate makes the update rule easy to read and test without loading the
-+tracker, detector or ReID model.
++The module name is historical. The executed adaptive variant uses detection
++score and current-frame occlusion only. ``match_alpha`` is kept for provenance:
++the tracker calls it after ``time_since_update`` has been reset, so its
++staleness factor is always one.
 +"""
 +
 +import numpy as np
@@ -592,7 +595,11 @@ index 0000000..bfdee54
 +
 +
 +def match_alpha(reliability, time_since_update, alpha_min, alpha_max):
-+    """Apply the staleness factor when a track is matched again."""
++    """Historical staleness helper.
++
++    The tracker calls this after resetting time_since_update, so the exponent
++    is zero in the executed run and this returns the base alpha.
++    """
 +    r = reliability * np.exp(-float(time_since_update) / STALENESS_SCALE)
 +    return float(clip_alpha(alpha_from_reliability(r, alpha_min, alpha_max)))
 diff --git a/utils.py b/utils.py

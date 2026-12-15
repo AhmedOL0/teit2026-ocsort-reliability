@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite the repository."
-title: "OC-SORT appearance update experiment"
+title: "Appearance Template Updating with Detection Confidence and Per-Frame Occlusion in OC-SORT"
 authors:
   - family-names: Ouarrali
     given-names: Ahmed

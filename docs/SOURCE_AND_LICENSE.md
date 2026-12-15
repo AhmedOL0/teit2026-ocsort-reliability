@@ -17,12 +17,14 @@ detector/embedding adapters needed to read the patch.
 | File | Change |
 |---|---|
 | `main.py` | Added `--update_mode {fixed,score,reliability}`, `--alpha_min`, `--alpha_max`, `--log_alpha` and `--max_frames`; resets the tracker between sequences and writes logs |
-| `trackers/integrated_ocsort_embedding/ocsort.py` | Added the reliability gain, fixed and score modes, occlusion ratio, staleness factor, activation log and `dump_alpha_log`; delegates the math to `reliability.py` |
-| `trackers/integrated_ocsort_embedding/reliability.py` | New helper module for the score, occlusion, reliability and staleness math |
+| `trackers/integrated_ocsort_embedding/ocsort.py` | Added the score-plus-occlusion gain, fixed and score modes, current-frame occlusion ratio, activation log and `dump_alpha_log` |
+| `trackers/integrated_ocsort_embedding/reliability.py` | Helper module for the score, occlusion, gain and historical staleness math |
 | `trackers/integrated_ocsort_embedding/embedding.py` | Lazy FastReID import, OSNet-x1.0 MSMT17 checkpoint loading, embedding batch size reduced to 128 |
 | `eval_ocsort_mot20.py` | Copies tracker outputs into TrackEval and writes the evaluation logs |
 
-The exact diff is `patches/ocsort_changes.diff`.
+The `reliability` mode flag and helper filename are historical. The executed
+rule used detection score and current-frame occlusion only. See
+`IMPLEMENTATION_AUDIT.md`.
 
 ## Checkpoints
 

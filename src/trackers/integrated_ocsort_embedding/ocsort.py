@@ -393,6 +393,8 @@ class OCSort(object):
         return reliability.occlusion_ratio(dets)
 
     def _alpha_for_match(self, det_idx, trk, dets, dets_alpha):
+        # Historical staleness helper. update() resets time_since_update before
+        # this call, so match_alpha receives zero and the factor is one.
         if self.update_mode != "reliability" or self._dets_r is None:
             return dets_alpha[det_idx]
         return reliability.match_alpha(
@@ -477,7 +479,7 @@ class OCSort(object):
             # Deep OC-SORT: lower confidence -> slower update.
             dets_alpha = reliability.score_only_alpha(trust, af)
         elif self.update_mode == "reliability":
-            # Score, geometric occlusion and (at match time) track staleness.
+            # Historical flag name. Executed rule: score + current-frame occlusion.
             occ = self._occlusion_ratio(dets)
             self._dets_r = reliability.detection_reliability(trust, occ)
             dets_alpha = reliability.alpha_from_reliability(

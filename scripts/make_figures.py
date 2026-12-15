@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOG_DIR = ROOT / "results" / "logs"
 OUT_DIR = ROOT / "results" / "figures"
 
-VARIANTS = ["OC-SORT", "Fixed", "Score", "Reliability"]
+VARIANTS = ["OC-SORT", "Fixed", "Score", "Score+occ"]
 HOTA = [53.01, 53.52, 53.57, 53.44]
 IDF1 = [69.58, 70.28, 70.22, 70.10]
 
@@ -31,7 +31,7 @@ def main():
         for name, folder in {
             "Fixed": "ocsort_fixed",
             "Score": "ocsort_score",
-            "Reliability": "ocsort_reliability",
+            "Score+occ": "ocsort_reliability",
         }.items()
     }
 
@@ -87,7 +87,7 @@ def main():
         ax.spines[spine].set_visible(False)
 
     ax = axes[1]
-    data = [alpha["Fixed"], alpha["Score"], alpha["Reliability"]]
+    data = [alpha["Fixed"], alpha["Score"], alpha["Score+occ"]]
     colors = ["#8C8C8C", "#4C72B0", "#55A868"]
     boxplot = ax.boxplot(
         data,
@@ -105,7 +105,7 @@ def main():
         patch.set_linewidth(0.6)
     ax.axhline(0.95, color="#D62728", linestyle="--", linewidth=0.8, label="fixed gain")
     ax.set_xticks([1, 2, 3])
-    ax.set_xticklabels(["Fixed", "Score", "Reliability"])
+    ax.set_xticklabels(["Fixed", "Score", "Score+occ"])
     ax.set_ylim(0.84, 1.0)
     ax.set_ylabel("Per-frame mean gain")
     ax.set_title("Activation audit")
