@@ -1102,14 +1102,17 @@ Table~\ref{tab:evidence} lists the artifacts and where a reader can find
 them in the public repository. The repository is not a standalone rerun
 package: the detector and ReID checkpoints, the MOT20 images and the
 upstream third-party folders are external files. The post-v1.2.0 supplementary experiments and their evidence are recorded at
-commit \texttt{262a350fc974b0717e183125b5bf1e4c21e39252} on the
+commit \path{262a350fc974b0717e183125b5bf1e4c21e39252} on the
 \texttt{matched-range-experiment} branch; this manuscript revision is tracked
 separately in Git history.
 
 \begin{minipage}{\columnwidth}
+\emergencystretch=2em
+\sloppy
 \centering
 \footnotesize
-\begin{tabular}{@{}p{0.38\columnwidth}p{0.52\columnwidth}@{}}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}p{0.30\columnwidth}p{0.48\columnwidth}@{}}
 \toprule
 Artifact & Location \\
 \midrule
@@ -1128,10 +1131,11 @@ Article source & \texttt{paper/} \\
 
 \section{Run Configurations}
 
-All runs use \texttt{--dataset mot20}, and the appearance runs also use
-\texttt{--grid\_off}. The flag name \texttt{reliability} in the last row is
-historical; it implements the score and current-frame occlusion rule of
-Section~III.
+The primary MOT20 configurations use \texttt{--dataset mot20}; their appearance
+runs also use \texttt{--grid\_off}. The broader DanceTrack runs use
+\texttt{--dataset dance} and the separate DanceTrack detector/ReID caches.
+The flag name \texttt{reliability} in the MOT20 row is historical; it
+implements the score and current-frame occlusion rule of Section~III.
 
 {\footnotesize\raggedright
 \noindent\textbf{E1 Baseline:} \texttt{--emb\_off --aw\_off}\\
