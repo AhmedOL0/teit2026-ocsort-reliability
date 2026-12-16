@@ -33,7 +33,7 @@ Score and Per-Frame Occlusion Updates for Crowded Pedestrian Tracking}\\[8pt]
 apart when motion and overlap cues are ambiguous. Their value depends on
 the stored template, and a template updated from a partly covered crop can
 drift. We tested whether adding a current-frame geometric occlusion estimate
-to a score-based EMA template update improves first-stage association
+to a score-based EMA template update improves subsequent first-stage association
 compared with using the detection score alone (matched gain ranges, fixed
 detections and association settings). The base tracker is OC-SORT from the public
 Deep-OC-SORT implementation; the detector is a YOLOX-X checkpoint trained on
@@ -107,8 +107,10 @@ ablations are what let us separate those small effects instead of guessing.
 
 Our research question: with detections and association settings fixed, does
 adding a current-frame geometric occlusion estimate to a score-based EMA
-template update improve first-stage association compared with using the
-detection score alone?
+template update improve subsequent first-stage association decisions compared
+with using the detection score alone? The frame-$t$ assignment uses the
+pre-update template; the gain changes the template after that assignment and
+can therefore affect association from frame $t+1$ onward.
 
 \section{Related Work}
 
@@ -295,7 +297,7 @@ Figure~\ref{fig:pipeline} summarises the pipeline.
   arrow/.style={-{Latex[length=2mm]}, thick, draw=blue!40!black}
 ]
 \node[box] (det) {Detections\\YOLOX-X};
-\node[box, right=of det] (assoc) {OC-SORT association\\motion + IoU + recovery};
+\node[box, right=of det] (assoc) {Frame-$t$ association\\motion + IoU + appearance};
 \node[box, right=of assoc] (out) {Output tracks};
 \node[box, below=of assoc] (app) {OSNet descriptor\\EMA template};
 \node[box, left=of app] (rel) {Occlusion gain\\score + current-frame occlusion};
@@ -304,11 +306,12 @@ Figure~\ref{fig:pipeline} summarises the pipeline.
 \draw[arrow] (assoc) -- (app);
 \draw[arrow] (app) -- (rel);
 \draw[arrow, bend left=35] (rel) to node[midway, below, font=\scriptsize] {template update} (app);
-\draw[arrow, dashed, bend right=35] (app) to node[right, font=\scriptsize] {appearance similarity} (assoc);
+\draw[arrow, dashed, bend right=35] (app) to node[right, font=\scriptsize] {template used at $t+1$} (assoc);
 \end{tikzpicture}
 \caption{Controlled pipeline. The detector is fixed. The appearance variants
 share the same association configuration and differ only in the template
-update rule; the baseline disables appearance entirely.}
+update rule; frame-$t$ updates are used by frame-$t+1$ association. The
+baseline disables appearance entirely.}
 \label{fig:pipeline}
 \end{figure*}
 
@@ -368,8 +371,9 @@ frame belongs to the first half rather than being skipped. The two halves
 partition each sequence. Broader evaluations reuse matched configs on all
 MOT20 train frames (8,931; an earlier CMC-off run and a separately reported
 corrected CMC-on rerun) and DanceTrack val
-(25,508 frames; dance detector/SBS embedder trained on the train split).
-Validation tuning uses MOT20-01/02 first halves (1,606 frames).
+(25,508 frames; DanceTrack YOLOX detector and SBS-S50 ReID embedder trained
+on the training split, see Section~IV and \cite{dancetrack}).
+Validation tuning uses MOT20-01/02 first halves (1,607 frames).
 
 \begin{table}[t]
 \centering
@@ -399,8 +403,10 @@ The detector is YOLOX-X \cite{yolox} with the MOT17 ablation checkpoint
 \texttt{bytetrack\_ablation.pth.tar}. The checkpoint was trained on CrowdHuman
 and the MOT17 half-training split and never saw MOT20. The official MOT20
 checkpoint is not used here; it was trained on MOT20 train and would make the
-evaluation in-sample. The ReID model is OSNet-x1.0 with MSMT17 weights
-\cite{osnet}, the same checkpoint as the earlier pilot. Inference uses FP16 and
+evaluation in-sample. The MOT20 ReID model is OSNet-x1.0 with MSMT17 weights
+\cite{osnet}, the same checkpoint as the earlier pilot. DanceTrack uses the
+Strong Baseline (SBS)-S50 FastReID model and its DanceTrack-trained checkpoint. Checkpoint
+SHA-256 hashes are listed in \path{evidence/checksums.txt}. Inference uses FP16 and
 batch size one on an RTX 4060 Laptop GPU with 8 GB, PyTorch 2.14.1 with CUDA
 12.6, and Python 3.11.
 
@@ -542,7 +548,7 @@ $\exp(-1/30)\approx0.97$.
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Variant & Matched & Mean $\alpha$ & Occ. & Occ $>0$ & Mean $|\Delta\alpha|$ \\
+Variant & Matched & Mean $\alpha$ & Occ. & Occ $>0$ & Mean $|\Delta\alpha_{\rm occ}|$ \\
 \midrule
 Score (matched) & 499557 & 0.915 & 0.283 & 77.1\% & 0.019 \\
 Score+occ. (union) & 499558 & 0.934 & 0.283 & 77.1\% & 0.019 \\
@@ -550,10 +556,13 @@ Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 \\
 \bottomrule
 \end{tabular}
 \par\vspace{5pt}
-\caption{Per-detection coefficient audit. $\Delta\alpha$ is the current-frame
-occlusion contribution before smoothing and staleness; applied means include
-those mechanisms where enabled. The summed-estimate ablation has mean
-$|\Delta\alpha|=0.022$.}
+\caption{Per-detection coefficient audit. $\Delta\alpha_{\rm occ}$ is the
+current-frame occlusion contribution before smoothing and staleness. For
+score-only, this is counterfactual and is not applied; score-plus-occlusion
+and full runs apply the contribution (with smoothing/staleness as configured).
+Matched counts differ across runs, so these means are run-specific rather than
+a paired common-detection estimate. The summed-estimate ablation has mean
+$|\Delta\alpha_{\rm occ}|=0.022$.}
 \label{tab:activation}
 \end{table}
 
@@ -582,20 +591,46 @@ full set rather than pick a winner.
 
 \subsection{Validation Tuning and Tuned Test}
 
-On the MOT20-01/02 first halves, score-only ranges score 61.42 HOTA
-(0.85--0.99), 61.41 (0.90--0.99) and 61.15 (0.80--0.99) against 61.41 for
-fixed-rate. Score-plus-occlusion scores 61.37 (0.85), 61.57 (0.90) and 61.43
-(0.80), with beta making no measurable difference at any range. The frozen
-validation winner (0.90--0.99, beta 0) was then run on the held-out second
+On the MOT20-01/02 first halves (1,607 frames), the validation search is
+summarised in Table~\ref{tab:validation}. Smoothing beta made no measurable
+difference at any tested range. The frozen validation winner (0.90--0.99,
+beta 0) was then run on the held-out second
 half: it reaches only 53.38 HOTA and 69.92 IDF1, below both untuned matched
 variants (53.43/70.19 and 53.45/70.11). The validation winner does not
-transfer here, and the hand-set 0.85 range looks reasonable after all.
+transfer here, and the hand-set 0.85 range remains the primary setting.
 Recovery-round appearance is likewise neutral (+0.003 HOTA).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Variant & $\alpha_{\min}$ & $\alpha_{\max}$ & $\beta$ & Val. HOTA \\
+\midrule
+Fixed-rate & -- & -- & -- & 61.41 \\
+Score-only & 0.80 & 0.99 & 0 & 61.15 \\
+Score-only & 0.85 & 0.99 & 0 & 61.42 \\
+Score-only & 0.90 & 0.99 & 0 & 61.41 \\
+Score + occlusion & 0.80 & 0.99 & 0 & 61.43 \\
+Score + occlusion & 0.85 & 0.99 & 0 & 61.37 \\
+Score + occlusion & 0.90 & 0.99 & 0 & 61.57 \\
+\bottomrule
+\end{tabular}
+\caption{MOT20-01/02 temporal validation search. The selected score+occlusion
+setting ($\alpha_{\min}=0.90$, $\beta=0$) reaches 53.38 HOTA and 69.92 IDF1
+on the held-out second half. This is a temporal split within the same two
+sequences, not a sequence-independent test. Setting $\beta=0.5$ produced the
+same validation HOTA at the reported precision for each tested range.}
+\label{tab:validation}
+\end{table}
 
 \subsection{Broader Evaluation: Full Sequences and DanceTrack}
 
-On full MOT20 sequences the ordering mirrors the half split, with lower
-absolute scores on the harder first halves: fixed-rate has the best IDF1
+The earlier full-sequence MOT20 evaluation is exploratory: it includes both
+the validation and primary-evaluation temporal halves and used CMC disabled
+because its affine cache did not cover all frames. It is not an independent
+test. In that CMC-off run, fixed-rate has the best IDF1
 (69.08), matched score-only and score-plus-occlusion are within 0.03 HOTA
 (52.90/69.02 vs 52.87/69.00), and the full variant rounds to the same values
 as score-plus-occlusion. On DanceTrack val the picture changes:
@@ -604,16 +639,23 @@ score-plus-occlusion beats matched score-only by +0.84 HOTA and +0.85 IDF1
 fixed-rate is second on IDF1 (54.70), and all variants are well above the
 baseline (49.94/49.30). Detector, embedder and scene type all differ there,
 so the contrast with MOT20 is descriptive rather than causal. Full
-per-variant numbers for both evaluations are in the repository evidence
-tables and summarised in the appendix evidence map.
+DanceTrack results are in Table~\ref{tab:dance}; full CMC-on MOT20 results are
+in Table~\ref{tab:fullcmc}. DanceTrack was designed around similar appearance
+and diverse motion \cite{dancetrack}; these results remain descriptive because
+the detector and ReID model also change.
 
 \subsection{Overlap-Event Recovery (Exploratory)}
 
-Table~\ref{tab:recovery} uses a custom definition. An overlap event is a run
+Table~\ref{tab:recovery} uses a custom conditional endpoint measure. An
+overlap event is a run
 of at least 3 consecutive frames where a GT box overlaps another GT box with
 IoU $\ge 0.25$ (6063 events in total). An event is eligible if a matched
-predicted identity exists within 5 frames before and after it; recovery
-means the identity after the event is the same as before. Short events are
+predicted identity exists within 5 frames before and after it; at each frame,
+GT-to-prediction matches are greedy, one-to-one IoU matches with threshold
+0.5. Recovery means the matched identity after the event equals the one before
+it; identity continuity inside the event is not scored. Table denominators
+are eligible events for each tracker (out of 6,063 GT overlap events), not all
+overlap events. Short events are
 almost always recovered ($>$99\%). Long events (30+ frames) are harder
 (about 85\%). The template update rule makes little difference on this
 measure: fixed recovers 1217 of 1419 long events, the adaptive variants
@@ -631,18 +673,20 @@ baseline 370; overall 87.9\% vs 87.7\% for score-only).
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Variant & Events & Recovered & Rate & Rate 30+ \\
+Variant & Eligible events & Recovered & Rate & Long rec./eligible \\
 \midrule
-Baseline & 3334 & 3097 & 92.9\% & 84.8\% \\
-Fixed & 3335 & 3111 & 93.3\% & 85.8\% \\
-Score (matched) & 3335 & 3109 & 93.2\% & 85.6\% \\
-Score+occ (union) & 3335 & 3109 & 93.2\% & 85.6\% \\
-Full & 3335 & 3109 & 93.2\% & 85.6\% \\
-Occlusion-only & 3335 & 3100 & 93.0\% & 85.1\% \\
+Baseline & 3334 & 3097 & 92.9\% & 1203/1419 \\
+Fixed & 3335 & 3111 & 93.3\% & 1217/1419 \\
+Score (matched) & 3335 & 3109 & 93.2\% & 1215/1419 \\
+Score+occ (union) & 3335 & 3109 & 93.2\% & 1215/1419 \\
+Full & 3335 & 3109 & 93.2\% & 1215/1419 \\
+Occlusion-only & 3335 & 3100 & 93.0\% & 1207/1419 \\
 \bottomrule
 \end{tabular}
 \par\vspace{5pt}
-\caption{Overlap-event identity recovery (exploratory, see text).}
+\caption{Overlap-event identity recovery (exploratory, see text). Eligible
+event counts are tracker-specific; the full set contains 6,063 GT events.
+Long-event counts use the 1,419 events of length 30 frames or more.}
 \label{tab:recovery}
 \end{table}
 
@@ -660,18 +704,36 @@ wins consistently.}
 
 \subsection{Runtime}
 
-With caches warm, printed tracker FPS is 13.23 (baseline) and 8.86--9.90
-across appearance variants, excluding detector and embedding forwards.
-Cold component timing on MOT20-01 (214 frames, caches cleared) gives
-detector 54.6 ms/frame and OSNet embedding 129.9 ms/frame (43 crops/frame);
-cold end-to-end printed FPS is 4.37 (fixed), 4.27 (score+occlusion) and 4.31
-(full). Tracker-side overhead is therefore about 46 ms/frame, and warm-cache
-differences among variants are small. A separate first-half selective
+The available timing records use different protocols, so we report them
+separately in Table~\ref{tab:runtime}. The cold MOT20-01 runs are single
+measurements with a cold embedding cache; they are not repeated trials. A
+separate first-half selective
 extraction run disables the embedding cache and reports 5.02 FPS for full
 extraction versus 12.51 FPS for selective extraction; detector and SIFT CMC
 caches remain warm, and the first 100 frames per sequence are excluded. It
 computes embeddings for 32.51\% of detections versus 100\%, with HOTA 54.655
 versus 54.644. This is a cached-input efficiency result, not cold end-to-end FPS.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.30\columnwidth}c p{0.58\columnwidth}@{}}
+\toprule
+Run & FPS & Measurement protocol \\
+\midrule
+Baseline end-to-end & 5.48 & MOT20 second half; detector inference + tracking \\
+Baseline replay & 8.77 & MOT20 second half; detector cache warm, tracker replay \\
+Fixed-rate & 3.79 & MOT20-01; tracker + OSNet, cold embedding cache \\
+Score-only & 3.84 & MOT20-01; tracker + OSNet, cold embedding cache \\
+Score + occlusion & 3.89 & MOT20-01; tracker + OSNet, cold embedding cache \\
+\bottomrule
+\end{tabular}
+\caption{Recorded FPS by timing protocol. These are single-run printed
+measurements from different scopes and must not be read as a paired benchmark.
+Selective-extraction timing is reported separately in the text.}
+\label{tab:runtime}
+\end{table}
 
 \subsection{Supplementary CMC-on and Efficiency Evaluations}
 
@@ -731,10 +793,12 @@ so the flat result is not a dead condition.
 
 \subsection{Future Directions}
 
-If we continued, we would move the condition out of the template gain and
-into track recovery, where changing which identity gets restored has a
-better chance of moving IDF1. Tuning on a validation split, and a test-server
-run without the MOT17 domain shift, would also help.
+We separately tested appearance in the IoU recovery round; that test did not
+move HOTA materially. A future experiment could instead use occlusion
+reliability to control which recovery matches are accepted. That would test a
+different mechanism from enabling appearance in recovery. Repeated seeds, an
+independent sequence split and a test-server run without the MOT17 domain
+shift would also strengthen the evidence.
 
 Broader association and motion changes are a separate direction. BoT-SORT
 combines motion and appearance with camera-motion compensation and a revised
@@ -748,7 +812,7 @@ the detector, detections and update rule held fixed.
 \subsection{What the Results Say About the Research Question}
 
 Our question was whether adding current-frame occlusion to a score-based
-update improves first-stage association over score alone, with matched
+update improves subsequent first-stage association over score alone, with matched
 ranges. On this split the answer is no consistent improvement (+0.02 HOTA,
 -0.08 IDF1 for score-plus-occlusion against matched score-only; the full
 variant is similar). Appearance itself helps over the baseline, but that
@@ -884,10 +948,15 @@ Score+occ (union) & MOT20-01 & 60.11 & 63.03 & 67.93 & 76.93 & 28 & 149 \\
  & MOT20-02 & 52.41 & 49.91 & 64.97 & 65.08 & 253 & 1139 \\
  & MOT20-03 & 53.44 & 55.03 & 64.85 & 74.87 & 234 & 2189 \\
  & MOT20-05 & 53.20 & 53.09 & 63.30 & 68.37 & 561 & 4284 \\
+\midrule
+Full & MOT20-01 & 60.11 & 63.03 & 67.93 & 76.93 & 28 & 149 \\
+ & MOT20-02 & 52.42 & 49.91 & 64.98 & 65.08 & 253 & 1138 \\
+ & MOT20-03 & 53.44 & 55.03 & 64.85 & 74.87 & 234 & 2189 \\
+ & MOT20-05 & 53.22 & 53.12 & 63.30 & 68.39 & 562 & 4285 \\
 \bottomrule
 \end{tabular}
 \par\vspace{5pt}
-\caption{Per-sequence metrics for all variants. All values are percentages
+\caption{Per-sequence metrics for the five principal matched-range variants. All values are percentages
 except IDSW and Frag.}
 \label{tab:fullperseq}
 \end{table}
@@ -896,6 +965,84 @@ The per-sequence table is the most useful diagnostic in the appendix. Combined
 averages hide sequence-level variation: MOT20-01 and MOT20-05 drive most of the
 fixed-rate IDF1 gain, while MOT20-02 and MOT20-03 are nearly tied. A single
 aggregate claim would hide that.
+
+\section{Supplementary Ablations and Evaluations}
+
+Table~\ref{tab:ablations} collects the primary matched-range ablations so the
+controls can be compared without searching across the Results text. Table
+denominators for overlap recovery are described in Section~IV.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag \\
+\midrule
+Baseline & 53.01 & 53.12 & 64.07 & 69.58 & 1159 & 7821 \\
+Fixed-rate & 53.52 & 54.05 & 64.11 & 70.28 & 1086 & 7782 \\
+Score-only & 53.43 & 53.86 & 64.11 & 70.19 & 1084 & 7771 \\
+Score + union occlusion & 53.45 & 53.89 & 64.12 & 70.11 & 1076 & 7761 \\
+Score + summed occlusion & 53.44 & 53.86 & 64.11 & 70.10 & 1089 & 7772 \\
+Occlusion-only & 53.32 & 53.64 & 64.12 & 69.99 & 1072 & 7760 \\
+Staleness-only & 53.45 & 53.89 & 64.12 & 70.11 & 1076 & 7760 \\
+Smoothing-only & 53.46 & 53.90 & 64.12 & 70.13 & 1077 & 7761 \\
+Full (smoothing + staleness) & 53.46 & 53.90 & 64.12 & 70.13 & 1077 & 7761 \\
+Fixed, adaptive weighting off & 53.32 & 53.65 & 64.10 & 70.01 & 1098 & 7779 \\
+Tuned $\alpha_{\min}=0.90$ & 53.38 & 53.75 & 64.11 & 69.92 & 1078 & 7767 \\
+Recovery appearance (E10) & 53.46 & 53.90 & 64.12 & 70.12 & 1074 & 7761 \\
+Full + recovery appearance (E11) & 53.46 & 53.91 & 64.12 & 70.13 & 1075 & 7761 \\
+\bottomrule
+\end{tabular}
+\caption{Primary matched-range MOT20 results and component controls. Each
+variant is a single run on the four-sequence second-half split; differences
+are descriptive. The tuned row is the validation-selected setting evaluated
+on the held-out half; E10/E11 separately enable appearance in recovery.}
+\label{tab:ablations}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+DanceTrack variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag \\
+\midrule
+Baseline & 49.94 & 33.09 & 85.06 & 49.30 & 1952 & 3949 \\
+Fixed-rate & 54.36 & 39.01 & 85.36 & 54.70 & 1650 & 3797 \\
+Score-only & 53.66 & 37.99 & 85.44 & 53.93 & 1600 & 3765 \\
+Score + union occlusion & 54.51 & 39.14 & 85.42 & 54.78 & 1602 & 3743 \\
+Full & 54.68 & 39.38 & 85.41 & 55.16 & 1604 & 3747 \\
+\bottomrule
+\end{tabular}
+\caption{DanceTrack validation results, 25 sequences and 25,508 frames.
+This supplementary evaluation uses its own YOLOX detector and Strong Baseline
+(SBS)-S50 embedder; it is not directly comparable to MOT20.}
+\label{tab:dance}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Full MOT20 CMC-on variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag \\
+\midrule
+Baseline & 52.27 & 51.13 & 64.87 & 67.98 & 2108 & 14015 \\
+Fixed-rate & 52.84 & 52.20 & 64.91 & 68.95 & 1937 & 13926 \\
+Score-only & 52.84 & 52.16 & 64.92 & 68.95 & 1927 & 13911 \\
+Score + union occlusion & 52.83 & 52.15 & 64.91 & 68.93 & 1948 & 13907 \\
+Full & 52.84 & 52.15 & 64.91 & 68.94 & 1941 & 13911 \\
+Score + occlusion + recovery appearance & 52.85 & 52.19 & 64.91 & 68.96 & 1946 & 13905 \\
+\bottomrule
+\end{tabular}
+\caption{Exploratory CMC-on MOT20 evaluation over all 8,931 training frames.
+This includes both temporal halves used elsewhere, so it is not independent.}
+\label{tab:fullcmc}
+\end{table*}
 
 \section{Evidence Map}
 
@@ -979,6 +1126,8 @@ SHA-256 (first 16 hex): MOT17 detector \texttt{26CB8D2808664E50}; ReID OSNet
 \setlength{\itemsep}{1pt}
 
 \bibitem{motchallenge} P. Dendorfer, A. O\v{s}ep, A. Milan, K. Schindler, D. Cremers, I. Reid, S. Roth, and L. Leal-Taix\'e, ``MOTChallenge: A Benchmark for Single-Camera Multiple Target Tracking,'' \emph{International Journal of Computer Vision}, vol. 129, pp. 845--881, 2021.
+
+\bibitem{dancetrack} P. Sun, J. Cao, Y. Jiang, Z. Yuan, S. Bai, K. Kitani, and P. Luo, ``DanceTrack: Multi-Object Tracking in Uniform Appearance and Diverse Motion,'' in \emph{Proc. IEEE/CVF CVPR}, 2022, doi: 10.1109/CVPR52688.2022.02032.
 
 \bibitem{ocsort} J. Cao, J. Pang, X. Weng, R. Khirodkar, and K. Kitani, ``Observation-Centric SORT: Rethinking SORT for Robust Multi-Object Tracking,'' in \emph{Proc. CVPR}, 2023.
 

@@ -9,6 +9,18 @@ fixed-rate or score-only EMA when the gain range is matched. The completed
 follow-up phases add CMC checks, a feature-gallery ablation, selective embedding
 extraction and a DanceTrack recovery-appearance evaluation.
 
+The updated branch release and raw outputs are available at
+[v1.2.0](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0).
+This README describes the `matched-range-experiment` branch; older releases
+preserve earlier experiment snapshots.
+
+| Release | Snapshot |
+|---|---|
+| `v1.0.0` | Earlier unmatched-range experiment and its raw outputs |
+| `v1.1.0` | Matched-range article and component-log release |
+| `v1.2.0` | Primary matched-range results and raw output archive |
+| Branch HEAD | Follow-up CMC-on, first-half, selective-extraction and recovery evidence |
+
 ## Main matched-range result
 
 The primary comparison uses the second half of four MOT20 train sequences
@@ -21,8 +33,8 @@ score-plus-occlusion does not consistently beat the simpler updates.
 | OC-SORT baseline | 53.01 | 53.12 | 64.07 | 69.58 | 1159 | 7821 |
 | Fixed-rate appearance | 53.52 | 54.05 | 64.11 | 70.28 | 1086 | 7782 |
 | Matched score-only | 53.43 | 53.86 | 64.11 | 70.19 | 1084 | 7771 |
-| Matched score + union occlusion | 53.45 | 53.89 | 64.12 | 70.11 | 1076 | 7761 |
-| Full smoothing + staleness | 53.46 | 53.90 | 64.12 | 70.13 | 1077 | 7761 |
+| + matched score + occlusion (union) | 53.45 | 53.89 | 64.12 | 70.11 | 1076 | 7761 |
+| + full (smoothing + staleness) | 53.46 | 53.90 | 64.12 | 70.13 | 1077 | 7761 |
 
 The score-plus-occlusion result is +0.02 HOTA and −0.08 IDF1 versus matched
 score-only. These small differences are descriptive; we do not claim statistical
@@ -83,6 +95,13 @@ FPS excludes the first 100 frames of each sequence.
 Selective extraction computed 67.5% fewer embeddings and measured 2.49× warm
 FPS, with nearly unchanged HOTA/IDF1 and 15 more ID switches on this split.
 This is a one-split efficiency result, not a cold end-to-end deployment claim.
+
+### DanceTrack evaluations
+
+The DanceTrack comparison uses YOLOX with `bytetrack_dance_model.pth.tar` and
+the FastReID SBS-S50 embedder with `dance_sbs_S50.pth`; SHA-256 hashes are in
+`evidence/checksums.txt`. The primary DanceTrack comparison and separate
+recovery-appearance rerun use distinct configurations.
 
 ### DanceTrack recovery appearance
 

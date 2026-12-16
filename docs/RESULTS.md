@@ -63,23 +63,25 @@ Full table in `evidence/recovery_metric.csv`.
 
 ## Broader evaluation
 
-Full MOT20 sequences (8,931 frames, CMC off) and DanceTrack val
-(25 sequences, 25,508 frames; dance detector/SBS embedder trained on the
-train split):
+The earlier full-sequence MOT20 run is exploratory (8,931 frames, CMC off).
+It includes the temporal halves used for validation and the primary study,
+so it is not an independent test. DanceTrack validation uses 25 sequences
+(25,508 frames), the DanceTrack YOLOX detector and the SBS-S50 FastReID
+embedder. Their SHA-256 hashes are in `evidence/checksums.txt`.
 
-| Evaluation | Variant | HOTA | AssA | IDF1 | IDSW | Frag |
-|---|---|---:|---:|---:|---:|---:|
-| DanceTrack | Baseline | 49.94 | 33.09 | 49.30 | 1952 | 3949 |
-| DanceTrack | Fixed | 54.36 | 39.01 | 54.70 | 1650 | 3797 |
-| DanceTrack | Score (matched) | 53.66 | 37.99 | 53.93 | 1600 | 3765 |
-| DanceTrack | Score+occ (union) | 54.51 | 39.14 | 54.78 | 1602 | 3743 |
-| DanceTrack | Full | 54.68 | 39.38 | 55.16 | 1604 | 3747 |
-| DanceTrack | Recovery appearance (rerun) | 54.69 | 39.42 | 55.13 | 1601 | 3745 |
-| Full MOT20 | Baseline | 52.31 | 51.18 | 68.10 | 2114 | 14010 |
-| Full MOT20 | Fixed | 52.94 | 52.38 | 69.08 | 1932 | 13928 |
-| Full MOT20 | Score (matched) | 52.90 | 52.26 | 69.02 | 1922 | 13909 |
-| Full MOT20 | Score+occ (union) | 52.87 | 52.20 | 69.00 | 1944 | 13910 |
-| Full MOT20 | Full | 52.87 | 52.20 | 69.00 | 1951 | 13913 |
+| Evaluation | Variant | HOTA | AssA | MOTA | IDF1 | IDSW | Frag |
+|---|---|---:|---:|---:|---:|---:|---:|
+| DanceTrack | Baseline | 49.94 | 33.09 | 85.06 | 49.30 | 1952 | 3949 |
+| DanceTrack | Fixed | 54.36 | 39.01 | 85.36 | 54.70 | 1650 | 3797 |
+| DanceTrack | Score (matched) | 53.66 | 37.99 | 85.44 | 53.93 | 1600 | 3765 |
+| DanceTrack | Score+occ (union) | 54.51 | 39.14 | 85.42 | 54.78 | 1602 | 3743 |
+| DanceTrack | Full | 54.68 | 39.38 | 85.41 | 55.16 | 1604 | 3747 |
+| DanceTrack | Recovery appearance (rerun) | 54.69 | 39.42 | 85.42 | 55.13 | 1601 | 3745 |
+| Full MOT20, CMC off | Baseline | 52.31 | 51.18 | 64.88 | 68.10 | 2114 | 14010 |
+| Full MOT20, CMC off | Fixed | 52.94 | 52.38 | 64.92 | 69.08 | 1932 | 13928 |
+| Full MOT20, CMC off | Score (matched) | 52.90 | 52.26 | 64.93 | 69.02 | 1922 | 13909 |
+| Full MOT20, CMC off | Score+occ (union) | 52.87 | 52.20 | 64.92 | 69.00 | 1944 | 13910 |
+| Full MOT20, CMC off | Full | 52.87 | 52.20 | 64.92 | 69.00 | 1951 | 13913 |
 
 On DanceTrack, score+occlusion beats matched score-only by +0.84 HOTA /
 +0.85 IDF1 and the full variant is best. On full MOT20 sequences the
@@ -99,7 +101,7 @@ rows.
 
 ## Validation tuning and tuned test config
 
-First-half MOT20-01/02 (1,606 frames): score-only ranges score 61.42 HOTA
+First-half MOT20-01/02 (1,607 frames): score-only ranges score 61.42 HOTA
 (0.85-0.99), 61.41 (0.90-0.99), 61.15 (0.80-0.99); score+occlusion scores
 61.37 (0.85), 61.57 (0.90), 61.43 (0.80), with beta making no measurable
 difference. The frozen winner (0.90-0.99, beta 0) on the held-out second
@@ -108,30 +110,24 @@ variants (53.43/70.19 and 53.45/70.11): the validation winner does not
 transfer. Appearance in the recovery round (E10/E11) changes HOTA by at
 most +0.003 over the corresponding non-recovery variants.
 
-## Timing (printed FPS, warm caches)
+## Timing (single-run measurements; protocols differ)
 
-All runs reuse prebuilt detector and embedding caches; values exclude
-forward passes and compare tracker-side overhead only.
+The committed timing summary records the following measurements. They use
+separate run scopes and are not a same-sequence paired comparison; missing
+variant/protocol combinations are not inferred.
 
-| Variant | FPS |
-|---|---:|
-| Baseline | 13.23 |
-| Fixed | 9.90 |
-| Matched score-only | 9.75 |
-| Matched score+occlusion (union) | 9.48 |
-| Summed ablation | 9.50 |
-| Fixed, aw-off control | 9.81 |
-| Full | 8.86 |
-| Staleness only | 9.38 |
-| Smoothing only | 9.36 |
-| Occlusion only | 9.46 |
-| Recovery appearance (E10/E11) | 9.61 / 9.47 |
+| Run | FPS | Protocol |
+|---|---:|---|
+| Baseline end-to-end | 5.48 | MOT20 second half; detector inference plus tracking |
+| Baseline replay | 8.77 | MOT20 second half; detector cache warm, tracker replay |
+| Fixed | 3.79 | MOT20-01; tracker plus OSNet with cold embedding cache |
+| Score-only | 3.84 | MOT20-01; tracker plus OSNet with cold embedding cache |
+| Score + occlusion | 3.89 | MOT20-01; tracker plus OSNet with cold embedding cache |
 
-Cold component timing (MOT20-01, 214 frames, caches cleared): detector
-54.6 ms/frame, OSNet embedding 129.9 ms/frame (43 crops/frame); cold
-end-to-end printed FPS 4.37 (fixed), 4.27 (score+occlusion), 4.31 (full).
-See `scripts/time_components.py`.
-
+Per-frame detector and OSNet forward timings are measured separately by
+`scripts/time_components.py`; they should not be added to these printed FPS
+measurements. Selective extraction has its own first-half cached-input timing
+below and excludes the first 100 frames of each sequence.
 ## Per-sequence variation
 
 Per-sequence metrics for all variants are in
@@ -145,6 +141,7 @@ to that ordering with only four sequences.
 - `evidence/matched_metrics.csv`: combined and per-sequence metrics.
 - `evidence/coefficient_audit.csv`: per-detection coefficient audit.
 - `evidence/recovery_metric.csv`: overlap-event recovery table.
+- `evidence/timing_summary.csv`: FPS measurements with their distinct protocols.
 - `results/logs/matched/`: per-frame alpha logs for the logged runs.
 - Release `v1.1.0`: raw tracker outputs and key component logs.
 - `results/figures/results_activation.pdf`: figure used in the paper.

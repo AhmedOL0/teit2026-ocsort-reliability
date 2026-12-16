@@ -91,13 +91,14 @@ The timing runs use MOT20-01 with a warm detector cache and a cold OSNet
 embedding cache. They include feature extraction for the sampled sequence, but
 they are not a full end-to-end timing of the complete dataset.
 
-## Activation log
+## Historical v1.0.0 activation log
 
-The log stores the per-detection gain from the score and current-frame occlusion
-terms. It shows whether the condition changes the gain. It does not separate
-the score and occlusion contributions. The staleness helper is present in
-`reliability.py`, but it is called after the track update resets
-`time_since_update`, so it evaluates to 1 and does not affect the executed gain.
+The original `v1.0.0` log stores the per-detection gain from score and
+current-frame occlusion but did not separate their effects. In that version,
+the staleness helper ran after the track update reset `time_since_update`, so
+it evaluated to 1 and had no effect. The matched-range branch captures
+staleness before the update and records the applied and counterfactual gains;
+see `docs/IMPLEMENTATION_AUDIT.md` and `evidence/coefficient_audit.csv`.
 
 ## Matched-range experiment (branch `matched-range-experiment`)
 
