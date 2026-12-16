@@ -1,8 +1,8 @@
 """Regenerate the results/activation figure for the matched-range experiment.
 
-Left: combined HOTA and IDF1 per variant (from evidence/matched_metrics.csv).
-Right: per-frame mean applied gain for fixed, matched score-only and matched
-score+occlusion (union) runs (from results/logs/matched/*/alpha_log.csv).
+Left: HOTA and IDF1 change from the baseline (from evidence/matched_metrics.csv).
+Right: per-frame mean applied gain for matched score-only and matched
+score+occlusion (union), with the fixed gain shown as a reference.
 """
 
 import csv
@@ -27,39 +27,50 @@ labels = ["Base", "Fixed", "Score\n(matched)", "Score+occ\n(union)", "Full"]
 hota = [float(metrics[v]["HOTA"]) for v in order]
 idf1 = [float(metrics[v]["IDF1"]) for v in order]
 
-fig, axes = plt.subplots(1, 2, figsize=(10, 3.4))
+plt.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "font.size": 9,
+    "axes.titlesize": 10,
+    "axes.labelsize": 9,
+    "xtick.labelsize": 8,
+    "ytick.labelsize": 8,
+    "legend.fontsize": 8,
+})
+fig, axes = plt.subplots(1, 2, figsize=(10.2, 3.8), gridspec_kw={"width_ratios": [1.05, 1.25]})
 x = np.arange(len(order))
-# Dot plot with a meaningful 0--100 metric scale avoids implying large
-# differences through truncated bar baselines.
+# Show absolute changes against the no-appearance baseline. The metric table
+# carries exact scores; this panel makes the size and direction of the changes
+# legible without a truncated absolute-score axis.
 for vals, lab, marker, color, offset in [
-    (hota, "HOTA", "o", "#4C72B0", -0.08),
-    (idf1, "IDF1", "s", "#DD8452", 0.08),
+    ([v - hota[0] for v in hota], "HOTA", "o", "#286A9B", -0.11),
+    ([v - idf1[0] for v in idf1], "IDF1", "s", "#C66A32", 0.11),
 ]:
-    axes[0].scatter(vals, x + offset, label=lab, marker=marker, color=color, s=32, zorder=3)
-    for val, yy in zip(vals, x + offset):
-        axes[0].annotate(f"{val:.2f}", (val, yy), xytext=(4, 0), textcoords="offset points", va="center", fontsize=7)
+    axes[0].hlines(x + offset, 0, vals, color=color, lw=1.4, alpha=0.45, zorder=2)
+    axes[0].scatter(vals, x + offset, label=lab, marker=marker, color=color, s=42, zorder=3)
 axes[0].set_yticks(x, labels, fontsize=8)
-axes[0].set_xlim(0, 100)
-axes[0].set_xlabel("Score (%)")
-axes[0].legend(fontsize=8, loc="lower right")
-axes[0].grid(axis="x", alpha=0.3)
+axes[0].axvline(0, color="#333333", lw=1.0, zorder=1)
+axes[0].set_xlim(-0.15, 0.9)
+axes[0].set_xlabel("Change from baseline (points)")
+axes[0].set_title("Aggregate tracking change")
+axes[0].legend(loc="upper right", frameon=False, ncol=2)
+axes[0].grid(axis="x", alpha=0.22)
 axes[0].invert_yaxis()
 
 for exp, lab in [
-    ("ocsort_fixed_m", "Fixed"),
     ("ocsort_score_m", "Score (matched)"),
     ("ocsort_reliability_m", "Score+occ (union)"),
 ]:
     path = ROOT / "results" / "logs" / "matched" / exp / "alpha_log.csv"
     vals = [float(r["mean_alpha"]) for r in csv.DictReader(open(path))]
-    axes[1].plot(vals, lw=1.2, label=lab)
-axes[1].axhline(0.95, color="k", lw=0.8, ls="--")
-axes[1].set_xlabel("frame (split concatenated)")
+    axes[1].plot(vals, lw=1.25, label=lab)
+axes[1].axhline(0.95, color="#555555", lw=0.9, ls="--", label="Fixed gain")
+axes[1].set_title("Applied template gain by frame")
+axes[1].set_xlabel("Concatenated frame index")
 axes[1].set_ylabel("mean applied gain")
-axes[1].legend(fontsize=9)
-axes[1].grid(alpha=0.3)
+axes[1].legend(loc="lower right", frameon=False, ncol=1)
+axes[1].grid(alpha=0.22)
 
-fig.tight_layout()
+fig.tight_layout(pad=1.1)
 out = ROOT / "results" / "figures" / "results_activation.pdf"
 fig.savefig(out)
 fig.savefig(out.with_suffix(".png"), dpi=200)

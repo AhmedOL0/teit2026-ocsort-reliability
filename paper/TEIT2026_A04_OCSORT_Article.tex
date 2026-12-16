@@ -15,6 +15,14 @@
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 
+% Keep pages containing only wide appendix tables top-aligned and compact.
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{10pt}
+\setlength{\@dblfptop}{0pt}
+\setlength{\@dblfpsep}{10pt}
+\makeatother
+
 \hyphenation{re-identification}
 \hyphenation{OC-SORT}
 
@@ -304,20 +312,20 @@ Figure~\ref{fig:pipeline} summarises the pipeline.
 \begin{tikzpicture}[
   x=1cm, y=1cm,
   stage/.style={draw=blue!48!black, fill=blue!5, rounded corners=2pt,
-    align=center, text width=3.45cm, minimum height=1.05cm,
-    inner sep=6pt, font=\small, line width=0.7pt},
+    align=center, text width=3.45cm, minimum height=1.18cm,
+    inner sep=7pt, font=\normalsize, line width=0.8pt},
   assoc/.style={draw=blue!58!black, fill=blue!12, rounded corners=2pt,
-    align=center, text width=4.55cm, minimum height=1.12cm,
-    inner sep=6pt, font=\small\bfseries, line width=0.8pt},
+    align=center, text width=4.55cm, minimum height=1.25cm,
+    inner sep=7pt, font=\normalsize\bfseries, line width=0.9pt},
   output/.style={draw=gray!65!black, fill=gray!8, rounded corners=2pt,
-    align=center, text width=3.45cm, minimum height=1.05cm,
-    inner sep=6pt, font=\small, line width=0.7pt},
+    align=center, text width=3.45cm, minimum height=1.18cm,
+    inner sep=7pt, font=\normalsize, line width=0.8pt},
   update/.style={draw=orange!70!black, fill=orange!10, rounded corners=2pt,
-    align=center, text width=4.15cm, minimum height=1.1cm,
-    inner sep=6pt, font=\small, line width=0.8pt},
+    align=center, text width=4.15cm, minimum height=1.2cm,
+    inner sep=7pt, font=\normalsize, line width=0.9pt},
   note/.style={draw=gray!55, fill=gray!4, rounded corners=2pt,
     align=center, text width=3.45cm, minimum height=0.9cm,
-    inner sep=5pt, font=\footnotesize, dashed},
+    inner sep=5pt, font=\small, dashed},
   flow/.style={-{Latex[length=2.5mm]}, semithick, draw=blue!55!black},
   feedback/.style={-{Latex[length=2.5mm]}, semithick, dashed,
     draw=orange!80!black},
@@ -413,9 +421,10 @@ Validation tuning uses MOT20-01/02 first halves (1,607 frames).
 
 \begin{table}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lcccc@{}}
+\small
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcccc@{}}
 \toprule
 Sequence & Full & Eval. & Original frames & GT \\
 \midrule
@@ -426,7 +435,7 @@ MOT20-05 & 3315 & 1657 & 001659--003315 & 1--1657 \\
 \midrule
 Total & -- & 4463 & -- & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \par\vspace{5pt}
 \caption{MOT20 half split. The GT and \texttt{seqinfo.ini} have the same half
 lengths, not the full sequence lengths.}
@@ -451,9 +460,10 @@ batch size one on an RTX 4060 Laptop GPU with 8 GB, PyTorch 2.14.1 with CUDA
 
 \begin{table}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}ll@{}}
+\small
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}ll@{}}
 \toprule
 Parameter & Value \\
 \midrule
@@ -467,7 +477,7 @@ Gain bounds & 0.85--0.99 \\
 Fixed gain & 0.95 \\
 Base appearance weight & 0.75, adaptive weighting on \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \par\vspace{5pt}
 \caption{Primary comparison settings. The gain bounds were hand-set for the
 main comparison; a separate temporal validation search and held-out tuned test
@@ -519,9 +529,10 @@ unchanged (+0.04). Under matched ranges, score plus occlusion (union) is
 
 \begin{table*}[t]
 \centering
-\footnotesize
+\small
+\renewcommand{\arraystretch}{1.16}
 \setlength{\tabcolsep}{7pt}
-\begin{tabular}{@{}lcccccc@{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
 \toprule
 Variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag \\
 \midrule
@@ -531,7 +542,7 @@ OC-SORT baseline & 53.01 & 53.12 & 64.07 & 69.58 & 1159 & 7821 \\
 + matched score + occlusion (union) & 53.45 & 53.89 & 64.12 & 70.11 & 1076 & 7761 \\
 + full (smoothing + staleness) & 53.46 & 53.90 & 64.12 & 70.13 & 1077 & 7761 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \par\vspace{5pt}
 \caption{Held-out MOT20 half split with the detector trained on CrowdHuman and
 the MOT17 half-training split, without MOT20. Both adaptive variants use the
@@ -557,12 +568,13 @@ run, so these component differences remain descriptive.
 
 \begin{figure*}[t]
 \centering
-\IfFileExists{../results/figures/results_activation.pdf}{\includegraphics[width=0.75\textwidth]{../results/figures/results_activation.pdf}}{\IfFileExists{results/figures/results_activation.pdf}{\includegraphics[width=0.75\textwidth]{results/figures/results_activation.pdf}}{\includegraphics[width=0.75\textwidth]{A03_OCSORT_Experiment/figures/results_activation.pdf}}}
-\caption{Left: HOTA and IDF1 on the MOT20 half split for the main comparison.
-Right: per-frame mean applied gain for the fixed, matched score-only and
-matched score-plus-occlusion (union) runs. The fixed control is a spike at
-0.95. Score-plus-occlusion sits above matched score-only (mean applied gain
-0.934 vs 0.915) because occlusion pushes the gain towards slower updating.}
+\IfFileExists{../results/figures/results_activation.pdf}{\includegraphics[width=0.96\textwidth]{../results/figures/results_activation.pdf}}{\IfFileExists{results/figures/results_activation.pdf}{\includegraphics[width=0.96\textwidth]{results/figures/results_activation.pdf}}{\includegraphics[width=0.96\textwidth]{A03_OCSORT_Experiment/figures/results_activation.pdf}}}
+\caption{Left: change in HOTA and IDF1 from the no-appearance baseline on the
+MOT20 half split; exact scores are in Table~\ref{tab:main}. Right: per-frame
+mean applied gain for the matched score-only and score-plus-occlusion (union)
+runs. The dashed line marks the fixed gain of 0.95. Score-plus-occlusion has a
+higher mean applied gain than score-only (0.934 vs 0.915), corresponding to
+slower template updating.}
 \label{fig:results}
 \end{figure*}
 
@@ -580,11 +592,12 @@ staleness shifts it slightly up (0.936 with staleness), because most matches
 have a time since update of one frame, where the factor is
 $\exp(-1/30)\approx0.97$.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccccc@{}}
+\small
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
 \toprule
 Variant & Matched & Mean $\alpha$ & Occ. & Occ $>0$ & Mean $|\Delta\alpha_{\rm occ}|$ \\
 \midrule
@@ -592,7 +605,7 @@ Score (matched) & 499557 & 0.915 & 0.283 & 77.1\% & 0.019 \\
 Score+occ. (union) & 499558 & 0.934 & 0.283 & 77.1\% & 0.019 \\
 Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \par\vspace{5pt}
 \caption{Per-detection coefficient audit. $\Delta\alpha_{\rm occ}$ is the
 current-frame occlusion contribution before smoothing and staleness. For
@@ -602,7 +615,7 @@ Matched counts differ across runs, so these means are run-specific rather than
 a paired common-detection estimate. The summed-estimate ablation has mean
 $|\Delta\alpha_{\rm occ}|=0.022$.}
 \label{tab:activation}
-\end{table}
+\end{table*}
 
 The distinction matters. A condition that never fires produces the same scores
 as a constant and cannot be interpreted as a condition-aware result. The pilot
@@ -613,14 +626,8 @@ identity preservation beyond the simpler appearance strategies.
 
 \subsection{Per-Sequence Analysis}
 
-Table~\ref{tab:fullperseq} in the appendix breaks the combined result down by
-sequence (fixed-rate gains concentrate on MOT20-01/05; score+occlusion beats
-fixed only on MOT20-02/03 HOTA, and beats the baseline on all four). With four
-sequences, we do not attach significance to the ordering.
-
-
-
-The ordering is not uniform: fixed-rate gains concentrate on MOT20-01 and
+Table~\ref{tab:fullperseq} gives the sequence-level results. The ordering is
+not uniform: fixed-rate gains concentrate on MOT20-01 and
 MOT20-05, while score-plus-occlusion gains over fixed only on MOT20-02 and
 MOT20-03. Four sequences cannot test whether density or camera view explains
 that. No single metric ranks all variants the same way here (fixed-rate is
@@ -638,11 +645,12 @@ variants (53.43/70.19 and 53.45/70.11). The validation winner does not
 transfer here, and the hand-set 0.85 range remains the primary setting.
 Recovery-round appearance is likewise neutral (+0.003 HOTA).
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lcccc@{}}
+\small
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{8pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
 \toprule
 Variant & $\alpha_{\min}$ & $\alpha_{\max}$ & $\beta$ & Val. HOTA \\
 \midrule
@@ -654,14 +662,14 @@ Score + occlusion & 0.80 & 0.99 & 0 & 61.43 \\
 Score + occlusion & 0.85 & 0.99 & 0 & 61.37 \\
 Score + occlusion & 0.90 & 0.99 & 0 & 61.57 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{MOT20-01/02 temporal validation search. The selected score+occlusion
 setting ($\alpha_{\min}=0.90$, $\beta=0$) reaches 53.38 HOTA and 69.92 IDF1
 on the held-out second half. This is a temporal split within the same two
 sequences, not a sequence-independent test. Setting $\beta=0.5$ produced the
 same validation HOTA at the reported precision for each tested range.}
 \label{tab:validation}
-\end{table}
+\end{table*}
 
 \subsection{Broader Evaluation: Full Sequences and DanceTrack}
 
@@ -695,7 +703,7 @@ zero and are not evidence of a uniform improvement.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{../results/figures/dance_sequence_deltas.pdf}
+\includegraphics[width=0.96\textwidth]{../results/figures/dance_sequence_deltas.pdf}
 \caption{Per-sequence DanceTrack validation differences for score+occlusion
 minus matched score-only. Each point is one of 25 sequences; blue indicates a
 positive difference and red a negative difference. Across-sequence paired
@@ -732,9 +740,10 @@ eligible counts.
 
 \begin{table*}[t]
 \centering
-\scriptsize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+\small
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 Variant & Eligible & Recovered & Conditional & Eligible & Recovered & Long recovered \\
  & events & events & rate & coverage & / all events & / all 30+ \\
@@ -746,7 +755,7 @@ Score+occ (union) & 3335 & 3109 & 93.2\% & 55.0\% & 51.3\% & 1215/1419 \\
 Full & 3335 & 3109 & 93.2\% & 55.0\% & 51.3\% & 1215/1419 \\
 Occlusion-only & 3335 & 3100 & 93.0\% & 55.0\% & 51.1\% & 1207/1419 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Overlap-event boundary identity consistency (exploratory). Coverage
 and overall recovered fraction use all 6,063 candidate GT events; conditional
 rate uses tracker-specific eligible events. The long-event numerator is
@@ -756,11 +765,12 @@ tracker-specific, with all 1,419 GT events of length at least 30 as denominator.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.98\textwidth]{../results/figures/qualitative_examples_labeled.pdf}
-\caption{Two illustrative overlap-event endpoints, with columns labelled
-Ground truth, Fixed-rate, Score-only, and Score+occlusion. Green boxes show the
-focal GT identity; colored boxes show the matched prediction. These examples
-are selected cases, not a representative sample.}
+\includegraphics[width=\textwidth]{../results/figures/qualitative_examples_labeled.pdf}
+\caption{Two selected overlap-event examples. Each crop marks only the focal
+ground-truth person; the adjacent panel reports each tracker's identity before
+and after the event. The first case preserves identity for both adaptive
+variants, while the second preserves identity only for fixed-rate. The cases
+illustrate outcomes and are not representative samples.}
 \label{fig:qualitative}
 \end{figure*}
 
@@ -776,11 +786,12 @@ caches remain warm, and the first 100 frames per sequence are excluded. It
 computes embeddings for 32.51\% of detections versus 100\%, with HOTA 54.655
 versus 54.644. This is a cached-input efficiency result, not cold end-to-end FPS.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{0.30\columnwidth}c p{0.58\columnwidth}@{}}
+\small
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.18\textwidth}c p{0.66\textwidth}@{}}
 \toprule
 Run & FPS & Measurement protocol \\
 \midrule
@@ -790,12 +801,12 @@ Fixed-rate & 3.79 & MOT20-01; tracker + OSNet, cold embedding cache \\
 Score-only & 3.84 & MOT20-01; tracker + OSNet, cold embedding cache \\
 Score + occlusion & 3.89 & MOT20-01; tracker + OSNet, cold embedding cache \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Recorded FPS by timing protocol. These are single-run printed
 measurements from different scopes and must not be read as a paired benchmark.
 Selective-extraction timing is reported separately in the text.}
 \label{tab:runtime}
-\end{table}
+\end{table*}
 
 \subsection{Supplementary CMC-on and Efficiency Evaluations}
 
@@ -967,15 +978,15 @@ to these configurations and sequences; it does not establish a general ranking.
 \appendices
 \section{Per-Sequence Metrics}
 
-Table~\ref{tab:fullperseq} reports HOTA, AssA, MOTA, IDF1, IDSW and Frag for
-every variant and sequence. The combined table hides the variation across
-sequences; this table makes it visible.
+The full per-sequence values make the variation behind the aggregate results
+visible. HOTA, AssA, MOTA and IDF1 are percentages; IDSW and Frag are counts.
 
-\begin{table}[h]
+\begin{table*}[t]
 \centering
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}llcccccc@{}}
+\small
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccccc@{}}
 \toprule
 Variant & Seq. & HOTA & AssA & MOTA & IDF1 & IDSW & Frag \\
 \midrule
@@ -1004,17 +1015,16 @@ Full & MOT20-01 & 60.11 & 63.03 & 67.93 & 76.93 & 28 & 149 \\
  & MOT20-03 & 53.44 & 55.03 & 64.85 & 74.87 & 234 & 2189 \\
  & MOT20-05 & 53.22 & 53.12 & 63.30 & 68.39 & 562 & 4285 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \par\vspace{5pt}
 \caption{Per-sequence metrics for the five principal matched-range variants. All values are percentages
 except IDSW and Frag.}
 \label{tab:fullperseq}
-\end{table}
+\end{table*}
 
-The per-sequence table is the most useful diagnostic in the appendix. Combined
-averages hide sequence-level variation: MOT20-01 and MOT20-05 drive most of the
-fixed-rate IDF1 gain, while MOT20-02 and MOT20-03 are nearly tied. A single
-aggregate claim would hide that.
+Fixed-rate IDF1 gains concentrate on MOT20-01 and MOT20-05, while the adaptive
+variants are close on MOT20-02 and MOT20-03. The sequence rows show why a
+single aggregate score cannot rank every update rule.
 
 \section{Supplementary Ablations and Evaluations}
 
@@ -1024,9 +1034,10 @@ denominators for overlap recovery are described in Section~IV.
 
 \begin{table*}[t]
 \centering
-\scriptsize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+\small
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 Variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag \\
 \midrule
@@ -1044,7 +1055,7 @@ Tuned $\alpha_{\min}=0.90$ & 53.38 & 53.75 & 64.11 & 69.92 & 1078 & 7767 \\
 Recovery appearance (E10) & 53.46 & 53.90 & 64.12 & 70.12 & 1074 & 7761 \\
 Full + recovery appearance (E11) & 53.46 & 53.91 & 64.12 & 70.13 & 1075 & 7761 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Primary matched-range MOT20 results and component controls. Each
 variant is a single run on the four-sequence second-half split; differences
 are descriptive. The tuned row is the validation-selected setting evaluated
@@ -1052,11 +1063,24 @@ on the held-out half; E10/E11 separately enable appearance in recovery.}
 \label{tab:ablations}
 \end{table*}
 
+\section{Supplementary Results and Evidence Map}
+
+Table~\ref{tab:dance} reports DanceTrack validation results, while
+Table~\ref{tab:fullcmc} gives the exploratory full-sequence CMC-on MOT20
+results. Table~\ref{tab:evidence} maps the public artifacts. The repository
+is not a standalone rerun package: detector and ReID checkpoints, MOT20
+images, and upstream third-party folders are external. The post-v1.2.0
+supplementary experiments are recorded at commit
+\texttt{262a350fc974b0717e183125b5bf1e4c21e39252} on the
+\texttt{matched-range-experiment} branch; this manuscript revision is tracked
+separately in Git history.
+
 \begin{table*}[t]
 \centering
-\scriptsize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+\small
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 DanceTrack variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag \\
 \midrule
@@ -1066,18 +1090,13 @@ Score-only & 53.66 & 37.99 & 85.44 & 53.93 & 1600 & 3765 \\
 Score + union occlusion & 54.51 & 39.14 & 85.42 & 54.78 & 1602 & 3743 \\
 Full & 54.68 & 39.38 & 85.41 & 55.16 & 1604 & 3747 \\
 \bottomrule
-\end{tabular}
-\caption{DanceTrack validation results, 25 sequences and 25,508 frames.
+\end{tabular*}
+\captionof{table}{DanceTrack validation results, 25 sequences and 25,508 frames.
 This supplementary evaluation uses its own YOLOX detector and Strong Baseline
 (SBS)-S50 embedder; it is not directly comparable to MOT20.}
 \label{tab:dance}
-\end{table*}
-
-\begin{table*}[t]
-\centering
-\scriptsize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+\vspace{5pt}\hrule\vspace{5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 Full MOT20 CMC-on variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag \\
 \midrule
@@ -1088,29 +1107,12 @@ Score + union occlusion & 52.83 & 52.15 & 64.91 & 68.93 & 1948 & 13907 \\
 Full & 52.84 & 52.15 & 64.91 & 68.94 & 1941 & 13911 \\
 Score + occlusion + recovery appearance & 52.85 & 52.19 & 64.91 & 68.96 & 1946 & 13905 \\
 \bottomrule
-\end{tabular}
-\caption{Exploratory CMC-on MOT20 evaluation over all 8,931 training frames.
+\end{tabular*}
+\captionof{table}{Exploratory CMC-on MOT20 evaluation over all 8,931 training frames.
 This includes both temporal halves used elsewhere, so it is not independent.}
 \label{tab:fullcmc}
-\end{table*}
-
-\section{Evidence Map}
-
-Table~\ref{tab:evidence} lists the artifacts and where a reader can find
-them in the public repository. The repository is not a standalone rerun
-package: the detector and ReID checkpoints, the MOT20 images and the
-upstream third-party folders are external files. The post-v1.2.0 supplementary experiments and their evidence are recorded at
-commit \path{262a350fc974b0717e183125b5bf1e4c21e39252} on the
-\texttt{matched-range-experiment} branch; this manuscript revision is tracked
-separately in Git history.
-
-\begin{minipage}{\columnwidth}
-\emergencystretch=2em
-\sloppy
-\centering
-\footnotesize
-\setlength{\tabcolsep}{2pt}
-\begin{tabular}{@{}p{0.30\columnwidth}p{0.48\columnwidth}@{}}
+\vspace{5pt}\hrule\vspace{5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.26\textwidth}p{0.67\textwidth}@{}}
 \toprule
 Artifact & Location \\
 \midrule
@@ -1121,63 +1123,69 @@ Raw outputs and key component logs & \texttt{v1.2.0} release asset \\
 Metrics, audit, recovery and hash evidence & \texttt{evidence/} \\
 Article source & \texttt{paper/} \\
 \bottomrule
-\end{tabular}
-\par\vspace{5pt}
+\end{tabular*}
 \captionof{table}{Evidence map.}
 \label{tab:evidence}
-\end{minipage}
+\end{table*}
 
 \section{Run Configurations}
 
 The primary MOT20 configurations use \texttt{--dataset mot20}; their appearance
 runs also use \texttt{--grid\_off}. The broader DanceTrack runs use
 \texttt{--dataset dance} and the separate DanceTrack detector/ReID caches.
-The flag name \texttt{reliability} in the MOT20 row is historical; it
-implements the score and current-frame occlusion rule of Section~III.
+The flag name \texttt{reliability} is historical; it implements the score and
+current-frame occlusion rule of Section~III. Appearance runs use base weight
+0.75 with adaptive weighting enabled, except the baseline and Control A.
 
-{\footnotesize\raggedright
-\noindent\textbf{E1 Baseline:} \texttt{--emb\_off --aw\_off}\\
-\textbf{E2 Fixed:} \texttt{--update\_mode fixed}, \texttt{--alpha\_fixed\_emb 0.95}\\
-\textbf{E3 Score matched:} \texttt{--update\_mode score}, \texttt{--alpha\_min 0.85}, \texttt{--alpha\_max 0.99}\\
-\textbf{E4 Score+occ (union):} \texttt{--update\_mode reliability}, \texttt{--occ\_mode union}, \texttt{--alpha\_min 0.85}, \texttt{--alpha\_max 0.99}\\
-\textbf{E5--E8 ablations:} E4 with \texttt{--occ\_mode sum} (E5); E4 plus \texttt{--occ\_smooth\_beta 0.5} (E6 full, staleness on; E8 smoothing only with \texttt{--staleness\_off}); staleness only, beta 0 (E7)\\
-\textbf{E9 Occlusion only:} \texttt{--update\_mode occlusion}, range as E4; \textbf{Control A:} E2 plus \texttt{--aw\_off}\\
-\textbf{E10/E11 Recovery:} E4/E6 plus \texttt{--recovery\_emb}; \textbf{Tuned:} E4 with \texttt{--alpha\_min 0.90} (validation winner)\\
-\textbf{Broad:} E1/E2/E3/E4/E6 configs on full MOT20 (\texttt{--split full --cmc\_off}) and DanceTrack val (\texttt{--dataset dance})\par}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.25\columnwidth}p{0.68\columnwidth}@{}}
+\toprule
+Configuration & Main flags / scope \\
+\midrule
+E1 Baseline & \texttt{--emb\_off --aw\_off} \\
+E2 Fixed & \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95} \\
+E3 Score matched & \texttt{--update\_mode score --alpha\_min 0.85 --alpha\_max 0.99} \\
+E4 Score + occlusion & \texttt{--update\_mode reliability --occ\_mode union}\newline\texttt{--alpha\_min 0.85 --alpha\_max 0.99} \\
+E5--E8 Ablations & E4 with summed occlusion (E5); smoothing beta 0.5 with staleness on (E6); staleness only, beta 0 (E7); smoothing beta 0.5 with \texttt{--staleness\_off} (E8). \\
+E9 and Control A & Occlusion-only uses \texttt{--update\_mode occlusion} with E4 bounds; Control A is E2 plus \texttt{--aw\_off}. \\
+E10/E11 and tuned & E4/E6 plus \texttt{--recovery\_emb}; tuned E4 uses \texttt{--alpha\_min 0.90}. \\
+Broad evaluations & E1/E2/E3/E4/E6 on full MOT20 (\texttt{--split full --cmc\_off}); DanceTrack validation uses \texttt{--dataset dance}. \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Configuration labels and the flags that distinguish each run. Dataset-specific
+cache and split details are described in Section~IV.}
+\label{tab:configurations}
+\end{center}
 
-The appearance runs keep the
-base association weight at 0.75 and leave the adaptive weighting enabled;
-only the baseline and Control A pass \texttt{--aw\_off}.
+\section{Additional Reproducibility Details}
 
-\section{Split Construction and Leakage Check}
+\textbf{Split and leakage check.} The half split is the second half of each
+MOT20 training sequence, reindexed to $1\ldots N/2$ with GT and
+\texttt{seqinfo.ini} rewritten to the same range, so tracker outputs and GT
+share numbering. The detector (CrowdHuman + MOT17 half-train) and ReID model
+(MSMT17) never saw MOT20. This is not the official test server, and absolute
+scores still include a domain shift.
 
-The half split is the second half of each MOT20 training sequence, reindexed
-to $1\ldots N/2$ with GT and \texttt{seqinfo.ini} rewritten to the same range,
-so tracker outputs and GT share numbering. The detector (CrowdHuman + MOT17
-half-train) and ReID model (MSMT17) never saw MOT20, so the split is held out
-for both models. It is not the official test server, so absolute scores still
-include a domain shift.
+\textbf{Computational environment.} All runs used an RTX 4060 Laptop GPU
+(8 GB), PyTorch 2.14.1 with CUDA 12.6, and Python 3.11 in FP16. Detector input
+was $800\times1440$ and the ReID crop was $128\times256$.
 
-\section{Computational Environment}
-
-All runs used an RTX 4060 Laptop GPU (8 GB), PyTorch 2.14.1 with CUDA 12.6
-on Python 3.11, in FP16. Detector input was $800\times1440$ and the ReID crop
-$128\times256$.
-
-\section{Metric Definitions}
-
-TrackEval reports HOTA ($\sqrt{\mathrm{DetA}\cdot\mathrm{AssA}}$), MOTA
+\textbf{Metric definitions.} TrackEval reports HOTA
+($\sqrt{\mathrm{DetA}\cdot\mathrm{AssA}}$), MOTA
 ($1-(\mathrm{FN}+\mathrm{FP}+\mathrm{IDSW})/\mathrm{GT}$), IDF1 (identity F1
 over whole trajectories), IDSW and Frag.
 
-\section{Hash Manifest}
+\textbf{Checkpoint and cache hashes.} SHA-256 (first 16 hex): MOT17 detector
+\texttt{26CB8D2808664E50}; ReID OSNet \texttt{48DF972F72887B95}; detector cache
+(canonical) \texttt{25783692D4690F24}; baseline replay byte-identical. Full
+hashes are in \path{evidence/checksums.txt} and
+\path{evidence/canonical_cache_hash.txt}.
 
-SHA-256 (first 16 hex): MOT17 detector \texttt{26CB8D2808664E50}; ReID OSNet
-\texttt{48DF972F72887B95}; detector cache (canonical)
-\texttt{25783692D4690F24}; baseline replay byte-identical. Full hashes are in
-\path{evidence/checksums.txt} and \path{evidence/canonical_cache_hash.txt}.
-
-\IEEEtriggeratref{8}
+\clearpage
+\balance
 {\scriptsize
 \begin{thebibliography}{99}
 \setlength{\itemsep}{1pt}
