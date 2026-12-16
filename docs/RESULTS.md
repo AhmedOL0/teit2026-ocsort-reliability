@@ -74,6 +74,7 @@ train split):
 | DanceTrack | Score (matched) | 53.66 | 37.99 | 53.93 | 1600 | 3765 |
 | DanceTrack | Score+occ (union) | 54.51 | 39.14 | 54.78 | 1602 | 3743 |
 | DanceTrack | Full | 54.68 | 39.38 | 55.16 | 1604 | 3747 |
+| DanceTrack | Recovery appearance (rerun) | 54.69 | 39.42 | 55.13 | 1601 | 3745 |
 | Full MOT20 | Baseline | 52.31 | 51.18 | 68.10 | 2114 | 14010 |
 | Full MOT20 | Fixed | 52.94 | 52.38 | 69.08 | 1932 | 13928 |
 | Full MOT20 | Score (matched) | 52.90 | 52.26 | 69.02 | 1922 | 13909 |
@@ -87,6 +88,14 @@ on DanceTrack, so that contrast is descriptive, not causal. DanceTrack
 overlap-event recovery (exploratory, `evidence/dance_recovery.csv`) is
 87.9% overall for score+occlusion/full vs 87.7% score-only and 84.2%
 baseline; long events 76.4% vs 74.3% vs 67.6%.
+
+The separate cached DanceTrack recovery-appearance rerun used the reliability
+gain with staleness disabled and appearance in the recovery round. TrackEval
+reports 54.69 HOTA, 39.42 AssA, 85.42 MOTA, 55.13 IDF1, 1,601 ID switches and
+3,745 fragments. Per-sequence output is retained in
+`evidence/dance_recovery_appearance.csv`. This is descriptive because the
+recovery configuration does not match every detail of the earlier DanceTrack
+rows.
 
 ## Validation tuning and tuned test config
 
@@ -140,3 +149,78 @@ to that ordering with only four sequences.
 - Release `v1.1.0`: raw tracker outputs and key component logs.
 - `results/figures/results_activation.pdf`: figure used in the paper.
 - `results/figures/qualitative_examples.pdf`: selected overlap events.
+
+## Corrected CMC-on full-sequence rerun and first-half ablations
+
+The earlier full-sequence MOT20 table above was evaluated with CMC disabled.
+The CMC-on rerun below uses the SIFT affine cache and the corrected TrackEval
+workspace. It covers all 8,931 frames across the four MOT20 train sequences;
+the original half-split GMC caches were restored and independently verified
+after the run.
+
+| Variant | HOTA | AssA | MOTA | IDF1 | IDSW | Frag |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline | 52.27 | 51.13 | 64.87 | 67.98 | 2108 | 14015 |
+| Fixed-rate | 52.84 | 52.20 | 64.91 | 68.95 | 1937 | 13926 |
+| Score-only | 52.84 | 52.16 | 64.92 | 68.95 | 1927 | 13911 |
+| Score + occlusion (union) | 52.83 | 52.15 | 64.91 | 68.93 | 1948 | 13907 |
+| Full | 52.84 | 52.15 | 64.91 | 68.94 | 1941 | 13911 |
+| Score + occlusion + recovery appearance | 52.85 | 52.19 | 64.91 | 68.96 | 1946 | 13905 |
+
+On the held-out MOT20 first-half split, fixed-rate is the comparison baseline
+for the lightweight gallery, α and GMC checks. The score+occlusion runs use
+the matched 0.85–0.99 α range. All values are from a single split and seed;
+differences under 0.3 HOTA are descriptive rather than evidence of a robust
+ranking.
+
+| First-half variant | HOTA | AssA | MOTA | IDF1 | IDSW | Frag |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed-rate EMA, SIFT CMC | 54.64 | 55.10 | 65.88 | 70.90 | 819 | 6096 |
+| Score-only EMA, α 0.85–0.99 | 54.83 | 55.44 | 65.89 | 71.14 | 810 | 6091 |
+| Score + union occlusion, α min 0.85 | 54.86 | 55.53 | 65.87 | 71.26 | 819 | 6092 |
+| Score + union occlusion, α min 0.90 | 54.87 | 55.53 | 65.87 | 71.28 | 829 | 6097 |
+| Gallery template, size 10 | 54.82 | 55.45 | 65.88 | 71.10 | 848 | 6098 |
+| ORB CMC, fixed-rate EMA | 54.91 | 55.61 | 65.89 | 71.20 | 820 | 6104 |
+| Downscaled sparse CMC, fixed-rate EMA | 54.80 | 55.38 | 65.89 | 71.09 | 821 | 6088 |
+
+The gallery run gains 0.18 HOTA and 0.20 IDF1 over EMA while producing 29
+more identity switches. Against the fixed-rate SIFT baseline, ORB changes
+HOTA by +0.27 and IDF1 by +0.30; downscaled sparse changes them by +0.16 and
++0.19. These are single-split comparisons, not evidence that either method
+is generally better. Both candidate prefixes were compared with the SIFT affine rows and
+passed the repository's overlap/identity/translation verification before
+tracking. Mean absolute affine deviation from SIFT was 0.0735 for ORB and
+0.0674 for downscaled sparse flow across the four sequences; identity rates
+were at most 0.5%, and maximum absolute translation was 3.5 px (ORB) and
+2.7 px (sparse). The first-half table and per-sequence rows are in
+`evidence/firsthalf_metrics.csv`; the full-sequence table is in
+`evidence/fullcmc_metrics.csv`. Per-sequence candidate GMC deviations are in
+`evidence/gmc_candidate_affine_deviation.csv`; restored half-cache SIFT
+verification rows are in `evidence/gmc_sift_verification.csv`.
+
+The frozen first-half α comparisons favor the 0.90 minimum by only 0.01 HOTA
+and 0.02 IDF1 over 0.85. This is too small to justify retuning the paper's α
+claim. BoT-SORT and Hybrid-SORT remain related-work/future-work context; their
+association changes are not included in these attribution runs.
+
+### Selective appearance extraction
+
+The first-half speed ablation skips OSNet extraction only when a detection has
+one mutual IoU match above the tracker threshold and a 0.15 IoU margin over its
+next candidate. Ambiguous, unmatched and new detections retain embeddings.
+The embedding cache was disabled in both runs, while detector and SIFT CMC
+caches were warm. Warm FPS excludes the first 100 frames of each sequence.
+
+| Variant | PDE | Warm FPS | HOTA | AssA | MOTA | IDF1 | IDSW |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Full embedding extraction | 100.00% | 5.02 | 54.644 | 55.097 | 65.880 | 70.897 | 819 |
+| Selective, margin 0.15 | 32.51% | 12.51 | 54.655 | 55.126 | 65.879 | 70.930 | 834 |
+
+Selective extraction computed 67.5% fewer embeddings and measured 2.49× warm
+FPS, with nearly unchanged HOTA/IDF1 and 15 more ID switches on this split.
+This supports an efficiency trade-off for this setting; it is not a general
+latency claim because detector and image loading were not measured cold and
+the experiment uses one split and seed. The raw per-frame profile is retained
+in `evidence/embedding_profile_full.csv` and
+`evidence/embedding_profile_selective.csv`; the summary table is
+`evidence/embedding_efficiency.csv`.

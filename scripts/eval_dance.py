@@ -43,6 +43,7 @@ def main():
             names.append(parts[0])
     (seqmap_dir / "MOT20-val.txt").write_text("name\n" + "\n".join(names) + "\n")
 
+    failed = False
     for spec in args.variant:
         label, exp = spec.split("=", 1)
         folder = args.results_root / exp / "data"
@@ -75,12 +76,18 @@ def main():
         )
         output = result.stdout + result.stderr
         (args.out / f"DANCE_{label}.txt").write_text(output, encoding="utf-8")
+        if result.returncode != 0 or "COMBINED " not in output:
+            failed = True
+            print("EVALUATION FAILED", label, "exit", result.returncode,
+                  "combined_summary", "COMBINED " in output)
         for csv_path in staging.glob("*.csv"):
             shutil.copy2(csv_path, args.out / f"{label}_{csv_path.name}")
         print("=====", label, "exit", result.returncode)
         for line in output.splitlines():
             if line.startswith(("HOTA:", "CLEAR:", "Identity:", "COMBINED")):
                 print(line)
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

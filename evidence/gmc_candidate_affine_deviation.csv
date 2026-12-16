@@ -1,0 +1,9 @@
+candidate,sequence,mean_abs_affine_diff_from_sift
+orb,MOT20-01,0.0762
+orb,MOT20-02,0.0568
+orb,MOT20-03,0.0554
+orb,MOT20-05,0.1056
+downscaled_sparse,MOT20-01,0.0454
+downscaled_sparse,MOT20-02,0.1018
+downscaled_sparse,MOT20-03,0.0499
+downscaled_sparse,MOT20-05,0.0725

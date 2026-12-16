@@ -710,6 +710,15 @@ into track recovery, where changing which identity gets restored has a
 better chance of moving IDF1. Tuning on a validation split, and a test-server
 run without the MOT17 domain shift, would also help.
 
+Broader association and motion changes are a separate direction. BoT-SORT
+combines motion and appearance with camera-motion compensation and a revised
+Kalman state, while Hybrid-SORT augments association with weak cues such as
+detection confidence and box height \cite{botsort,hybridsort}. These methods
+are useful comparison points for future work, but integrating them into this
+update-rule study would change association and obscure attribution to the
+template update. A follow-up should evaluate those components separately with
+the detector, detections and update rule held fixed.
+
 \subsection{What the Results Say About the Research Question}
 
 Our question was whether adding current-frame occlusion to a score-based
@@ -940,6 +949,10 @@ SHA-256 (first 16 hex): MOT17 detector \texttt{26CB8D2808664E50}; ReID OSNet
 \bibitem{ocsort} J. Cao, J. Pang, X. Weng, R. Khirodkar, and K. Kitani, ``Observation-Centric SORT: Rethinking SORT for Robust Multi-Object Tracking,'' in \emph{Proc. CVPR}, 2023.
 
 \bibitem{deepocsort} G. Maggiolino, A. Ahmad, J. Cao, and K. Kitani, ``Deep OC-SORT: Multi-Pedestrian Tracking by Adaptive Re-Identification,'' in \emph{Proc. ICIP}, 2023.
+
+\bibitem{botsort} N. Aharon, R. Orfaig, and B.-Z. Bobrovsky, ``BoT-SORT: Robust Associations Multi-Pedestrian Tracking,'' arXiv:2206.14651, 2022.
+
+\bibitem{hybridsort} M. Yang et al., ``Hybrid-SORT: Weak Cues Matter for Online Multi-Object Tracking,'' in \emph{Proc. AAAI}, 2024.
 
 \bibitem{strongsort} Y. Du, Z. Zhao, Y. Song, Y. Zhao, F. Su, T. Gong, and H. Meng, ``StrongSORT: Make DeepSORT Great Again,'' \emph{IEEE Trans. Multimedia}, vol. 25, pp. 8725--8737, 2023.
 

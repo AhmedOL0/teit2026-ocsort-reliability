@@ -41,6 +41,7 @@ def main():
     tracker_data.mkdir(parents=True, exist_ok=True)
     args.out.mkdir(parents=True, exist_ok=True)
     results_root = args.deep_ocsort / "results" / "trackers" / "MOT20-val"
+    failed = False
 
     for spec in args.variant:
         label, exp = spec.split("=", 1)
@@ -69,6 +70,10 @@ def main():
         )
         output = result.stdout + result.stderr
         (args.out / f"OCSORT_{label}.txt").write_text(output, encoding="utf-8")
+        if result.returncode != 0 or "COMBINED " not in output:
+            failed = True
+            print("EVALUATION FAILED", label, "exit", result.returncode,
+                  "combined_summary", "COMBINED " in output)
         for csv_name in ["pedestrian_detailed.csv", "pedestrian_summary.csv"]:
             src = tracker_root / csv_name
             if src.exists():
@@ -80,6 +85,8 @@ def main():
                  f"Identity: {tracker_name}", "COMBINED")
             ):
                 print(line)
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
