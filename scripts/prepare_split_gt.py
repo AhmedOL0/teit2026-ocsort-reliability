@@ -16,9 +16,16 @@ Usage:
 """
 
 import argparse
+import os
 import re
 import shutil
+import stat
 from pathlib import Path
+
+
+def _on_rm_error(func, path, _exc_info):
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
 
 SEQS = ["MOT20-01", "MOT20-02", "MOT20-03", "MOT20-05"]
 FIRST_HALF_LEN = {"MOT20-01": 215, "MOT20-02": 1391}
@@ -34,7 +41,7 @@ def main():
     src = Path(args.trackeval_src)
     dest = Path(args.dest)
     if dest.exists():
-        shutil.rmtree(dest)
+        shutil.rmtree(dest, onerror=_on_rm_error)
     shutil.copytree(
         src, dest,
         ignore=shutil.ignore_patterns("data", "__pycache__"),
@@ -60,6 +67,11 @@ def main():
             info = re.sub(r"seqLength=\d+", f"seqLength={limit}", info)
         (gt_root / seq / "seqinfo.ini").write_text(info)
         print(seq, "mode", args.mode, "lines", len(out_lines))
+    # TrackEval resolves seqmaps as <gt>/seqmaps/<BENCHMARK>-<SPLIT>.txt with a
+    # "name" header row (the first row is skipped by its reader).
+    seqmaps = dest / "data" / "gt" / "mot_challenge" / "seqmaps"
+    seqmaps.mkdir(parents=True, exist_ok=True)
+    (seqmaps / "MOT20-train.txt").write_text("name\n" + "\n".join(wanted) + "\n")
     print("prepared", dest)
 
 
