@@ -1,10 +1,13 @@
-"""Generate full-sequence GMC affine files with the sparse CMC method.
+"""Generate full-sequence GMC affine files with the SIFT CMC method.
 
 The precomputed GMC caches shipped with Deep-OC-SORT cover only the
 reindexed val-half frames, which is why full-sequence and first-half runs
 previously used --cmc_off. This script recomputes affines for every frame
-of a MOT20 training sequence with the same sparse-flow method CMCComputer
-uses online (full-frame mask), writing the same tab-separated format.
+of a MOT20 training sequence with CMCComputer's SIFT method (full-frame
+mask), writing the same tab-separated format. SIFT was chosen over the
+sparse Lucas-Kanade method after spot checks against the original
+val-half affines: LK returns identity or wild outliers on crowded frames,
+while SIFT matches the originals to within a few hundredths per entry.
 
 Usage (from the patched Deep-OC-SORT checkout):
     python scripts/generate_gmc.py --seq MOT20-01 \
@@ -29,7 +32,7 @@ def main():
     sys.path.insert(0, str(Path.cwd()))
     from trackers.integrated_ocsort_embedding.cmc import CMCComputer
 
-    cmc = CMCComputer(method="sparse")
+    cmc = CMCComputer(method="sift")
     img_dir = Path(args.images_root) / args.seq / "img1"
     files = sorted(img_dir.glob("*.jpg"))
     out = Path(args.out)
