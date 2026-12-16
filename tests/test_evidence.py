@@ -45,7 +45,7 @@ def test_matched_evidence_files():
     metrics = {}
     with (ROOT / "evidence" / "matched_metrics.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    assert len(rows) == 50  # 10 combined + 40 per-sequence
+    assert len(rows) == 60  # 12 combined + 48 per-sequence
     for row in rows:
         if row["seq"] == "COMBINED":
             metrics[row["variant"]] = row
