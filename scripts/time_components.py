@@ -35,7 +35,7 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     det = det_mod.Detector("yolox", "external/weights/bytetrack_ablation.pth.tar", "mot20")
     det.cache.clear()
-    loader = ds_mod.get_mot_loader("mot20", False, size=(800, 1440), split="val_half")
+    loader = ds_mod.get_mot_loader("mot20", False, size=(800, 1440), split="val_half", workers=2)
 
     frames = []  # (tag, file_name, img_shape, boxes_xyxy_scores)
     det_times = []
