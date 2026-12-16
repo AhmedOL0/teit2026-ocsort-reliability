@@ -29,14 +29,21 @@ idf1 = [float(metrics[v]["IDF1"]) for v in order]
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 3.4))
 x = np.arange(len(order))
-w = 0.38
-axes[0].bar(x - w / 2, hota, w, label="HOTA")
-axes[0].bar(x + w / 2, idf1, w, label="IDF1")
-axes[0].set_xticks(x, labels, fontsize=9)
-axes[0].set_ylim(50, 72)
-axes[0].set_ylabel("%")
-axes[0].legend(fontsize=9)
-axes[0].grid(axis="y", alpha=0.3)
+# Dot plot with a meaningful 0--100 metric scale avoids implying large
+# differences through truncated bar baselines.
+for vals, lab, marker, color, offset in [
+    (hota, "HOTA", "o", "#4C72B0", -0.08),
+    (idf1, "IDF1", "s", "#DD8452", 0.08),
+]:
+    axes[0].scatter(vals, x + offset, label=lab, marker=marker, color=color, s=32, zorder=3)
+    for val, yy in zip(vals, x + offset):
+        axes[0].annotate(f"{val:.2f}", (val, yy), xytext=(4, 0), textcoords="offset points", va="center", fontsize=7)
+axes[0].set_yticks(x, labels, fontsize=8)
+axes[0].set_xlim(0, 100)
+axes[0].set_xlabel("Score (%)")
+axes[0].legend(fontsize=8, loc="lower right")
+axes[0].grid(axis="x", alpha=0.3)
+axes[0].invert_yaxis()
 
 for exp, lab in [
     ("ocsort_fixed_m", "Fixed"),

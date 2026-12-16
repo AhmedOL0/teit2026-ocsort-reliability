@@ -42,6 +42,19 @@ significance from four sequences and one run. The component audit shows that
 occlusion changed the coefficient on the evaluated detections, so the small
 result is not explained by an inactive condition.
 
+DanceTrack is a supplementary evaluation with its own YOLOX detector and
+DanceTrack-trained SBS-S50 FastReID model. Score+occlusion is +0.85 aggregate
+HOTA and IDF1 over score-only, but per-sequence HOTA improves on 11/25
+sequences, declines on 12 and ties on 2. The paired, unweighted per-sequence
+bootstrap intervals span zero for HOTA and IDF1; these describe sequence
+variation and are not repeated-run uncertainty. See
+[`evidence/dance_sequence_deltas.csv`](evidence/dance_sequence_deltas.csv),
+[`evidence/dance_sequence_bootstrap.csv`](evidence/dance_sequence_bootstrap.csv),
+and [`results/figures/dance_sequence_deltas.pdf`](results/figures/dance_sequence_deltas.pdf).
+
+The supplementary evidence and paper snapshot from before this review revision
+are at commit `262a350fc974b0717e183125b5bf1e4c21e39252` on this branch.
+
 ## Completed follow-up phases
 
 ### CMC-on full MOT20 rerun

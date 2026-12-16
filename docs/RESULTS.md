@@ -83,10 +83,16 @@ embedder. Their SHA-256 hashes are in `evidence/checksums.txt`.
 | Full MOT20, CMC off | Score+occ (union) | 52.87 | 52.20 | 64.92 | 69.00 | 1944 | 13910 |
 | Full MOT20, CMC off | Full | 52.87 | 52.20 | 64.92 | 69.00 | 1951 | 13913 |
 
-On DanceTrack, score+occlusion beats matched score-only by +0.84 HOTA /
-+0.85 IDF1 and the full variant is best. On full MOT20 sequences the
-ordering mirrors the half split. Detector, embedder and scene type differ
-on DanceTrack, so that contrast is descriptive, not causal. DanceTrack
+On DanceTrack, score+occlusion is +0.85 aggregate HOTA and +0.85 IDF1 over
+matched score-only, while score-only has slightly higher MOTA and fewer ID
+switches. The full variant has the highest aggregate HOTA and IDF1. Per-sequence
+HOTA improves on 11 of 25 sequences, declines on 12 and ties on 2. Paired
+unweighted bootstrap intervals across sequences span zero; the analysis uses
+per-sequence metrics rounded to 0.01 points and describes sequence variation,
+not repeated-run uncertainty. See `evidence/dance_sequence_deltas.csv`,
+`evidence/dance_sequence_bootstrap.csv` and
+`results/figures/dance_sequence_deltas.pdf`. The detector, embedder and scene
+type differ on DanceTrack, so the contrast is descriptive, not causal. DanceTrack
 overlap-event recovery (exploratory, `evidence/dance_recovery.csv`) is
 87.9% overall for score+occlusion/full vs 87.7% score-only and 84.2%
 baseline; long events 76.4% vs 74.3% vs 67.6%.
