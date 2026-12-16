@@ -25,7 +25,11 @@ from pathlib import Path
 
 
 def _on_rm_error(func, path, _exc_info):
-    os.chmod(path, stat.S_IWRITE)
+    for p in (path, os.path.dirname(path)):
+        try:
+            os.chmod(p, stat.S_IWRITE | stat.S_IEXEC)
+        except OSError:
+            pass
     func(path)
 
 SEQS = ["MOT20-01", "MOT20-02", "MOT20-03", "MOT20-05"]
