@@ -56,7 +56,12 @@ def parse_gt(gt_dir: Path):
         seq = seq_dir.name
         per_id[seq] = defaultdict(dict)
         per_frame[seq] = defaultdict(dict)
-        for line in open(seq_dir / "gt.txt"):
+        gt_file = seq_dir / "gt.txt"
+        if not gt_file.exists():
+            gt_file = seq_dir / "gt" / "gt.txt"
+        if not gt_file.exists():
+            continue
+        for line in open(gt_file):
             p = line.strip().split(",")
             if len(p) < 6:
                 continue
@@ -70,7 +75,7 @@ def parse_gt(gt_dir: Path):
 def parse_pred(pred_dir: Path):
     """seq -> {frame: [(pred_id, box), ...]}"""
     out = {}
-    for f in sorted(pred_dir.glob("MOT20-*.txt")):
+    for f in sorted(pred_dir.glob("*.txt")):
         frames = defaultdict(dict)
         for line in open(f):
             p = line.strip().split(",")
