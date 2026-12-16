@@ -61,6 +61,44 @@ identity before/after). Overall rates are 92.9-93.3% for all variants and
 1419 long events against 1217 for fixed-rate and 1203 for the baseline.
 Full table in `evidence/recovery_metric.csv`.
 
+## Broader evaluation
+
+Full MOT20 sequences (8,931 frames, CMC off) and DanceTrack val
+(25 sequences, 25,508 frames; dance detector/SBS embedder trained on the
+train split):
+
+| Evaluation | Variant | HOTA | AssA | IDF1 | IDSW | Frag |
+|---|---|---:|---:|---:|---:|---:|
+| DanceTrack | Baseline | 49.94 | 33.09 | 49.30 | 1952 | 3949 |
+| DanceTrack | Fixed | 54.36 | 39.01 | 54.70 | 1650 | 3797 |
+| DanceTrack | Score (matched) | 53.66 | 37.99 | 53.93 | 1600 | 3765 |
+| DanceTrack | Score+occ (union) | 54.51 | 39.14 | 54.78 | 1602 | 3743 |
+| DanceTrack | Full | 54.68 | 39.38 | 55.16 | 1604 | 3747 |
+| Full MOT20 | Baseline | 52.31 | 51.18 | 68.10 | 2114 | 14010 |
+| Full MOT20 | Fixed | 52.94 | 52.38 | 69.08 | 1932 | 13928 |
+| Full MOT20 | Score (matched) | 52.90 | 52.26 | 69.02 | 1922 | 13909 |
+| Full MOT20 | Score+occ (union) | 52.87 | 52.20 | 69.00 | 1944 | 13910 |
+| Full MOT20 | Full | 52.87 | 52.20 | 69.00 | 1951 | 13913 |
+
+On DanceTrack, score+occlusion beats matched score-only by +0.84 HOTA /
++0.85 IDF1 and the full variant is best. On full MOT20 sequences the
+ordering mirrors the half split. Detector, embedder and scene type differ
+on DanceTrack, so that contrast is descriptive, not causal. DanceTrack
+overlap-event recovery (exploratory, `evidence/dance_recovery.csv`) is
+87.9% overall for score+occlusion/full vs 87.7% score-only and 84.2%
+baseline; long events 76.4% vs 74.3% vs 67.6%.
+
+## Validation tuning and tuned test config
+
+First-half MOT20-01/02 (1,606 frames): score-only ranges score 61.42 HOTA
+(0.85-0.99), 61.41 (0.90-0.99), 61.15 (0.80-0.99); score+occlusion scores
+61.37 (0.85), 61.57 (0.90), 61.43 (0.80), with beta making no measurable
+difference. The frozen winner (0.90-0.99, beta 0) on the held-out second
+half reaches only 53.38 HOTA / 69.92 IDF1, below both untuned matched
+variants (53.43/70.19 and 53.45/70.11): the validation winner does not
+transfer. Appearance in the recovery round (E10/E11) changes HOTA by at
+most +0.003 over the corresponding non-recovery variants.
+
 ## Timing (printed FPS, warm caches)
 
 All runs reuse prebuilt detector and embedding caches; values exclude
@@ -78,6 +116,12 @@ forward passes and compare tracker-side overhead only.
 | Staleness only | 9.38 |
 | Smoothing only | 9.36 |
 | Occlusion only | 9.46 |
+| Recovery appearance (E10/E11) | 9.61 / 9.47 |
+
+Cold component timing (MOT20-01, 214 frames, caches cleared): detector
+54.6 ms/frame, OSNet embedding 129.9 ms/frame (43 crops/frame); cold
+end-to-end printed FPS 4.37 (fixed), 4.27 (score+occlusion), 4.31 (full).
+See `scripts/time_components.py`.
 
 ## Per-sequence variation
 

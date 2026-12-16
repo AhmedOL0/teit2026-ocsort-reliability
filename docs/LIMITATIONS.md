@@ -20,6 +20,10 @@ experiment (tag `v1.0.0`); the bullets below describe this branch.
   adaptive association weighting, so baseline comparisons bundle association
   effects with update effects. The aw-off control (Control A) quantifies the
   adaptive-weighting part for the fixed template.
+- **CMC off on full/validation runs.** Precomputed GMC affines cover only
+  val-half reindexed frames, so full-sequence and first-half runs disable
+  CMC. All variants within a split share this; the half-split main
+  experiment uses CMC affines.
 - **Partial timing.** FPS values use warm detector and embedding caches,
   identical for every run, and exclude forward passes. They compare
   tracker-side overhead under cached inputs, not deployment cost.

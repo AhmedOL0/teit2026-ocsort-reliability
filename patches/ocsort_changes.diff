@@ -1,5 +1,5 @@
 diff --git a/dataset.py b/dataset.py
-index 4fd2b28..bda56b1 100644
+index 4fd2b28..4c420ad 100644
 --- a/dataset.py
 +++ b/dataset.py
 @@ -1,5 +1,4 @@
@@ -8,6 +8,30 @@ index 4fd2b28..bda56b1 100644
  
  import torch
  import cv2
+@@ -8,7 +7,7 @@ from pycocotools.coco import COCO
+ from torchvision import transforms
+ 
+ 
+-def get_mot_loader(dataset, test, data_dir="data", workers=4, size=(800, 1440)):
++def get_mot_loader(dataset, test, data_dir="data", workers=4, size=(800, 1440), split="val_half"):
+     # Different dataset paths
+     if dataset == "mot17":
+         direc = "mot"
+@@ -25,7 +24,13 @@ def get_mot_loader(dataset, test, data_dir="data", workers=4, size=(800, 1440)):
+             annotation = "test.json"
+         else:
+             name = "train"
+-            annotation = "val_half.json"
++            # val_half: second half (original experiment). first_half: first
++            # half (validation/tuning). full: all train frames.
++            annotation = {
++                "val_half": "val_half.json",
++                "first_half": "train_half.json",
++                "full": "train.json",
++            }[split]
+     elif dataset == "dance":
+         direc = "dancetrack"
+         if test:
 diff --git a/eval_ocsort_mot20.py b/eval_ocsort_mot20.py
 new file mode 100644
 index 0000000..b67b80c
@@ -122,7 +146,7 @@ index 0000000..b67b80c
 +if __name__ == "__main__":
 +    main()
 diff --git a/main.py b/main.py
-index fd5e6d1..999199c 100644
+index fd5e6d1..d9bcdf8 100644
 --- a/main.py
 +++ b/main.py
 @@ -1,4 +1,3 @@
@@ -130,7 +154,7 @@ index fd5e6d1..999199c 100644
  import os
  import shutil
  import time
-@@ -38,12 +37,51 @@ def get_main_args():
+@@ -38,12 +37,69 @@ def get_main_args():
          default=0.95,
          help="Alpha fixed for EMA embedding",
      )
@@ -174,6 +198,24 @@ index fd5e6d1..999199c 100644
 +        help="directory for per-frame appearance-update logs; enables the activation audit",
 +    )
 +    parser.add_argument(
++        "--split",
++        type=str,
++        default="val_half",
++        choices=["val_half", "first_half", "full"],
++        help="MOT20 split: second half (default, original experiment), first half (validation), or full train sequences",
++    )
++    parser.add_argument(
++        "--workers",
++        type=int,
++        default=8,
++        help="dataloader workers (throughput only; order is sequential)",
++    )
++    parser.add_argument(
++        "--recovery_emb",
++        action="store_true",
++        help="use appearance similarity in the observation-centric recovery round",
++    )
++    parser.add_argument(
 +        "--max_frames",
 +        type=int,
 +        default=0,
@@ -182,7 +224,7 @@ index fd5e6d1..999199c 100644
      args = parser.parse_args()
  
      if args.dataset == "mot17":
-@@ -73,8 +111,10 @@ def main():
+@@ -73,8 +129,10 @@ def main():
              detector_path = "external/weights/bytetrack_x_mot20.tar"
              size = (896, 1600)
          else:
@@ -195,7 +237,16 @@ index fd5e6d1..999199c 100644
              size = (800, 1440)
      elif args.dataset == "dance":
          # Same model for test and validation
-@@ -95,17 +135,26 @@ def main():
+@@ -83,7 +141,7 @@ def main():
+     else:
+         raise RuntimeError("Need to update paths for detector for extra datasets.")
+     det = detector.Detector("yolox", detector_path, args.dataset)
+-    loader = dataset.get_mot_loader(args.dataset, args.test_dataset, size=size)
++    loader = dataset.get_mot_loader(args.dataset, args.test_dataset, size=size, split=args.split, workers=args.workers)
+ 
+     # Set up tracker
+     oc_sort_args = dict(
+@@ -95,17 +153,27 @@ def main():
          inertia=args.inertia,
          w_association_emb=args.w_assoc_emb,
          alpha_fixed_emb=args.alpha_fixed_emb,
@@ -211,6 +262,7 @@ index fd5e6d1..999199c 100644
 +        occ_mode=args.occ_mode,
 +        occ_smooth_beta=args.occ_smooth_beta,
 +        use_staleness=not args.staleness_off,
++        recovery_emb=args.recovery_emb,
 +        log_alpha=args.log_alpha,
      )
      tracker = tracker_module.ocsort.OCSort(**oc_sort_args)
@@ -222,7 +274,7 @@ index fd5e6d1..999199c 100644
  
      # See __getitem__ of dataset.MOTDataset
      for (img, np_img), label, info, idx in loader:
-@@ -126,7 +175,13 @@ def main():
+@@ -126,7 +194,13 @@ def main():
          if frame_id == 1:
              print(f"Initializing tracker for {video_name}")
              print(f"Time spent: {total_time:.3f}, FPS {frame_count / (total_time + 1e-9):.2f}")
@@ -236,7 +288,7 @@ index fd5e6d1..999199c 100644
              tracker = tracker_module.ocsort.OCSort(**oc_sort_args)
  
          start_time = time.time()
-@@ -144,9 +199,13 @@ def main():
+@@ -144,9 +218,13 @@ def main():
  
          results[video_name].append((frame_id, tlwhs, ids))
  
@@ -366,7 +418,7 @@ index 8a3b69b..e7ec19d 100644
      P = dot(dot(I_KH, P), I_KH.T) + dot(dot(K, R), K.T)
  
 diff --git a/trackers/integrated_ocsort_embedding/ocsort.py b/trackers/integrated_ocsort_embedding/ocsort.py
-index 1175e2b..a8a9245 100644
+index 1175e2b..09db299 100644
 --- a/trackers/integrated_ocsort_embedding/ocsort.py
 +++ b/trackers/integrated_ocsort_embedding/ocsort.py
 @@ -3,14 +3,16 @@
@@ -395,7 +447,48 @@ index 1175e2b..a8a9245 100644
  
          self.frozen = False
  
-@@ -341,12 +344,19 @@ class OCSort(object):
+@@ -329,6 +332,40 @@ ASSO_FUNCS = {
+ }
+ 
+ 
++def recovery_combined_cost(iou_left, det_embs_left, trk_embs_left,
++                           w_association_emb, aw_off, aw_param, grid_off):
++    """Combined IoU + appearance cost for the recovery (OCR) round.
++
++    Mirrors the first-round combination: cosine similarity (single
++    descriptor under ``grid_off``, split-patch cosine otherwise) times the
++    effective appearance weight (adaptive when ``aw_off`` is false).
++    Falls back to the plain IoU matrix when embeddings are unavailable.
++    """
++    iou_left = np.asarray(iou_left)
++    try:
++        det_embs_left = np.asarray(det_embs_left)
++        trk_embs_left = np.asarray(trk_embs_left)
++        if det_embs_left.ndim != 2 or trk_embs_left.ndim != 2:
++            return iou_left
++        if det_embs_left.size == 0 or trk_embs_left.size == 0:
++            return iou_left
++        if grid_off:
++            emb_sim = det_embs_left @ trk_embs_left.T
++        else:
++            emb_sim = split_cosine_dist(det_embs_left, trk_embs_left)
++        if emb_sim.shape != iou_left.shape:
++            return iou_left
++        if aw_off:
++            weighted = emb_sim * w_association_emb
++        else:
++            weighted = emb_sim * compute_aw_new_metric(
++                emb_sim, w_association_emb, aw_param
++            )
++        return iou_left + weighted
++    except Exception:
++        return iou_left
++
++
+ class OCSort(object):
+     def __init__(
+         self,
+@@ -341,12 +378,20 @@ class OCSort(object):
          inertia=0.2,
          w_association_emb=0.75,
          alpha_fixed_emb=0.95,
@@ -411,11 +504,12 @@ index 1175e2b..a8a9245 100644
 +        occ_mode="union",
 +        occ_smooth_beta=0.0,
 +        use_staleness=True,
++        recovery_emb=False,
 +        log_alpha=None,
          **kwargs,
      ):
          """
-@@ -363,6 +373,9 @@ class OCSort(object):
+@@ -363,6 +408,9 @@ class OCSort(object):
          self.inertia = inertia
          self.w_association_emb = w_association_emb
          self.alpha_fixed_emb = alpha_fixed_emb
@@ -425,7 +519,7 @@ index 1175e2b..a8a9245 100644
          self.aw_param = aw_param
          KalmanBoxTracker.count = 0
  
-@@ -374,6 +387,117 @@ class OCSort(object):
+@@ -374,6 +422,118 @@ class OCSort(object):
          self.new_kf_off = new_kf_off
          self.grid_off = grid_off
  
@@ -433,6 +527,7 @@ index 1175e2b..a8a9245 100644
 +        self.occ_mode = occ_mode
 +        self.occ_smooth_beta = occ_smooth_beta
 +        self.use_staleness = use_staleness
++        self.recovery_emb = recovery_emb
 +        self.log_alpha_dir = log_alpha
 +        self.alpha_log = []
 +        self.comp_log = []
@@ -543,7 +638,7 @@ index 1175e2b..a8a9245 100644
      def update(self, output_results, img_tensor, img_numpy, tag):
          """
          Params:
-@@ -414,10 +538,47 @@ class OCSort(object):
+@@ -414,10 +574,47 @@ class OCSort(object):
              for trk in self.trackers:
                  trk.apply_affine_correction(transform)
  
@@ -594,7 +689,7 @@ index 1175e2b..a8a9245 100644
  
          # get predicted locations from existing trackers.
          trks = np.zeros((len(self.trackers), 5))
-@@ -459,9 +620,17 @@ class OCSort(object):
+@@ -459,9 +656,17 @@ class OCSort(object):
              self.embedding_off,
              self.grid_off,
          )
@@ -613,7 +708,37 @@ index 1175e2b..a8a9245 100644
          """
              Second round of associaton by OCR
          """
-@@ -488,8 +657,14 @@ class OCSort(object):
+@@ -471,16 +676,26 @@ class OCSort(object):
+             left_trks = last_boxes[unmatched_trks]
+             left_trks_embs = trk_embs[unmatched_trks]
+ 
+-            # TODO: maybe use embeddings here
+             iou_left = self.asso_func(left_dets, left_trks)
+             iou_left = np.array(iou_left)
+-            if iou_left.max() > self.iou_threshold:
++            cost_left = iou_left
++            if self.recovery_emb and not self.embedding_off:
++                cost_left = recovery_combined_cost(
++                    iou_left,
++                    left_dets_embs,
++                    left_trks_embs,
++                    self.w_association_emb,
++                    self.aw_off,
++                    self.aw_param,
++                    self.grid_off,
++                )
++            if cost_left.max() > self.iou_threshold:
+                 """
+                 NOTE: by using a lower threshold, e.g., self.iou_threshold - 0.1, you may
+                 get a higher performance especially on MOT17/MOT20 datasets. But we keep it
+                 uniform here for simplicity
+                 """
+-                rematched_indices = linear_assignment(-iou_left)
++                rematched_indices = linear_assignment(-cost_left)
+ 
+                 to_remove_det_indices = []
+                 to_remove_trk_indices = []
+@@ -488,8 +703,14 @@ class OCSort(object):
                      det_ind, trk_ind = unmatched_dets[m[0]], unmatched_trks[m[1]]
                      if iou_left[m[0], m[1]] < self.iou_threshold:
                          continue
@@ -629,7 +754,7 @@ index 1175e2b..a8a9245 100644
                      to_remove_det_indices.append(det_ind)
                      to_remove_trk_indices.append(trk_ind)
                  unmatched_dets = np.setdiff1d(unmatched_dets, np.array(to_remove_det_indices))
-@@ -498,11 +673,16 @@ class OCSort(object):
+@@ -498,11 +719,16 @@ class OCSort(object):
          for m in unmatched_trks:
              self.trackers[m].update(None)
  
@@ -646,7 +771,7 @@ index 1175e2b..a8a9245 100644
              self.trackers.append(trk)
          i = len(self.trackers)
          for trk in reversed(self.trackers):
-@@ -528,3 +708,31 @@ class OCSort(object):
+@@ -528,3 +754,31 @@ class OCSort(object):
      def dump_cache(self):
          self.cmc.dump_cache()
          self.embedder.dump_cache()

@@ -15,7 +15,7 @@ Short result: all three appearance variants improve over the baseline, but the
 score-plus-occlusion update does not beat the simpler fixed-rate and score-only
 updates. We report that negative result as it is.
 
-> **Branch `matched-range-experiment` (tag `v1.1.0`):** this branch reruns the
+> **Branch `matched-range-experiment` (tag `v1.2.0`):** this branch reruns the
 > comparison with matched gain ranges, union occlusion, temporal smoothing and
 > pre-update staleness implemented, per-detection component logging, and
 > component ablations. Results below are from this branch. The `main` branch
@@ -43,7 +43,7 @@ used to generate the reported numbers. See `docs/IMPLEMENTATION_AUDIT.md`.
 **Update on this branch:** staleness is now captured before the track update
 resets the counter, each track stores a smoothed occlusion estimate, both
 adaptive variants share the 0.85-0.99 range, and occlusion uses the union of
-front-box intersections. The matched-range results below (tag `v1.1.0`) come
+front-box intersections. The matched-range results below (tag `v1.2.0`) come
 from runs on this branch; the `v1.0.0` numbers above remain the preserved
 Option A record on `main`.
 
@@ -66,8 +66,13 @@ The per-detection component audit isolates the occlusion contribution:
 occlusion is nonzero on 77.1% of matched detections and changes the
 coefficient by more than 0.01 on 59.8% (mean change 0.019). The negative
 result is therefore not caused by an inert threshold. Ablations (summed
-estimate, smoothing/staleness alone, occlusion only, aw-off control) are in
-`docs/RESULTS.md`.
+estimate, smoothing/staleness alone, occlusion only, aw-off control, and
+appearance in the recovery round) are in `docs/RESULTS.md`. Broader
+evaluations: on full MOT20 sequences the ordering mirrors the half split
+(fixed best IDF1 69.08); on DanceTrack val (25,508 frames) the same matched
+comparison favors occlusion (+0.84 HOTA over score-only, full best at
+54.68/55.16). Validation tuning on first halves did not transfer to the
+held-out half (tuned 53.38 HOTA vs 53.45 untuned).
 
 ## Repository layout
 
@@ -165,7 +170,7 @@ More detail is in `docs/LIMITATIONS.md` and `docs/IMPLEMENTATION_AUDIT.md`.
 
 The corrected Assignment 4 article is
 `paper/TEIT2026_A04_OCSORT_Article.pdf`, with LaTeX source in the same folder.
-On this branch it reports the matched-range experiment (tag `v1.1.0`); the
+On this branch it reports the matched-range experiment (tag `v1.2.0`); the
 Option A version from `main` is archived under `paper/archive_option_a/`
 together with the earlier abstracts and report. Original submitted
 versions are preserved outside this repository as project history.

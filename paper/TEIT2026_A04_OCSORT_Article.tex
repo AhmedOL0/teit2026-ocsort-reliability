@@ -42,11 +42,12 @@ the second half of the MOT20 training sequences. Score plus occlusion reaches
 53.45 HOTA and 70.11 IDF1, against 53.43 and 70.19 for matched score-only.
 The full variant, with temporal smoothing and a pre-update staleness factor,
 reaches 53.46 and 70.13. Fixed-rate appearance still has the best IDF1
-(70.28). A per-detection audit shows occlusion changes the coefficient by
+(70.28) on this split. On DanceTrack val (25 sequences) the same matched
+comparison favors score+occlusion (+0.84 HOTA over score-only), and the full
+variant is best there. A per-detection audit shows occlusion changes the coefficient by
 more than 0.01 on 59.8\% of matched detections (mean change 0.019), yet
-these changes do not translate into a consistent tracking gain. The
-evaluation is a held-out half split of the MOT20 training sequences, not the
-official test server, and the four sequences are a small sample.
+these changes do not translate into a consistent tracking gain.
+Evaluation is a held-out four-sequence half split, not the test server.
 
 \vspace{4pt}
 \noindent\textbf{Index Terms.} Multi-object tracking, occlusion, adaptive
@@ -64,12 +65,11 @@ occlusion. The MOTChallenge benchmark makes the metric distinction explicit:
 MOTA is dominated by frame-level detection errors, while IDF1 measures identity
 consistency over complete trajectories \cite{motchallenge}.
 
-OC-SORT is a strong motion-based tracking-by-detection baseline \cite{ocsort}.
-It corrects the Kalman filter with the last observation, adds a velocity
-direction term to the association cost, and performs an observation-centric
-recovery round for lost tracks. That reduces the drift, but it does not
-remove it. And OC-SORT has no appearance model at all. After a long absence, motion and box overlap are not sufficient when two
-people look alike.
+OC-SORT is a strong motion-based baseline \cite{ocsort}: observation-centric
+Kalman updates, a velocity-direction term and a recovery round for lost
+tracks. That reduces drift without removing it, and OC-SORT has no appearance
+model at all. After a long absence, motion and overlap are not enough when
+two people look alike.
 
 Appearance re-identification adds the missing cue. A common design stores an
 exponential moving average (EMA) template per track and updates it whenever a
@@ -93,12 +93,10 @@ estimator, temporal smoothing, staleness, occlusion alone and adaptive
 association weighting. We log the gain components on every matched detection
 so the occlusion contribution can be measured directly, not inferred.
 
-We began with a pilot on ByteTrack. The pilot was useful because it
-failed in an instructive way. The appearance branch helped slightly, but the
-score condition was always true because features were extracted only above the
-tracker's confidence threshold. The pilot also used a MOT20 checkpoint that had
-seen the evaluation sequences. We kept the pilot as a diagnostic, nothing
-more. Here we moved to OC-SORT, replaced the binary score test with
+We began with a pilot on ByteTrack. It helped slightly, but its score
+condition was always true (features were extracted only above the tracker
+threshold) and its detector had seen the evaluation sequences. We kept it as
+a diagnostic. Here we moved to OC-SORT, replaced the binary score test with
 continuous normalisation, and used a detector that never saw MOT20.
 
 In short: with matched gain ranges, occlusion changes the coefficient on
@@ -117,9 +115,9 @@ detection score alone?
 \subsection{Tracking-by-Detection}
 
 Tracking-by-detection separates detection from association. SORT and DeepSORT
-established the Kalman-filter plus Hungarian pattern. StrongSORT strengthens
-detector, embeddings and association, adding tracklet linking \cite{strongsort}. ByteTrack improves association by
-using both high- and low-confidence boxes \cite{bytetrack}. OC-SORT reduces the
+established the Kalman-filter plus Hungarian pattern. StrongSORT and
+ByteTrack strengthen detector, embeddings and association in different ways
+\cite{strongsort,bytetrack}. OC-SORT reduces the
 dependence on the Kalman prior through observation-centric updates
 \cite{ocsort}. Deep OC-SORT adds an appearance branch with a confidence-adaptive
 EMA and an adaptive association weight \cite{deepocsort}. These methods add
@@ -141,25 +139,19 @@ CATrack is closest in spirit: adaptive association, selective update and
 confidence-based AEMA, with strong MOT20 results \cite{catrack}. As a full
 tracker it cannot isolate the update rule. Our fixed detector and detections do.
 
-Deep OC-SORT already uses a score-based adaptive update. Its gain increases as
-detection confidence decreases, which slows the template when the observation is
-unreliable \cite{deepocsort}. We use this rule as a secondary comparison. The
-score-plus-occlusion variant extends it with a current-frame geometric occlusion
-ratio. The question is whether this additional signal improves identity
-preservation beyond the score-only rule.
+Deep OC-SORT's score-based update slows the template when confidence drops
+\cite{deepocsort}; we use it (matched-range form) as a secondary comparison
+and ask whether occlusion adds anything beyond it.
 
 \subsection{Occlusion-Aware Tracking}
 
-Occlusion-aware trackers model visibility explicitly. The labeled random finite
-set approach of Van Ma et al.\ combines appearance features with a fuzzy
-occlusion-aware detection model and a track-recall step \cite{lrfs}. Li et al.\
-derive relative spatial relations from boxes and use them for priority
-association and trajectory recovery \cite{p07}. In an earlier experiment on
-ByteTrack, we implemented a hard priority split based on the same geometric
-idea. It reduced HOTA, AssA and IDF1 on MOT17. The layer estimate is noisy, and
-a hard split removes correct matches from the first association round. The
-present study uses the occlusion estimate only as a soft signal for the template
-update.
+Occlusion-aware trackers model visibility explicitly: Van Ma et al.\ combine
+appearance with a fuzzy occlusion model and track recall \cite{lrfs}; Li et
+al.\ derive spatial relations for priority association and recovery
+\cite{p07}. On ByteTrack we tried a hard priority split on the same geometric
+idea and it lost HOTA, AssA and IDF1 on MOT17: the layer estimate is noisy and
+a hard split removes correct first-round matches. Here the estimate is only a
+soft signal for the template update.
 
 \section{Method}
 
@@ -297,9 +289,9 @@ Figure~\ref{fig:pipeline} summarises the pipeline.
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}[
-  node distance=7mm and 12mm,
+  node distance=6mm and 12mm,
   box/.style={draw, rounded corners, align=center, font=\footnotesize,
-              minimum height=8mm, text width=3.5cm, fill=gray!6, draw=blue!40!black},
+              minimum height=7mm, text width=3.5cm, fill=gray!6, draw=blue!40!black},
   arrow/.style={-{Latex[length=2mm]}, thick, draw=blue!40!black}
 ]
 \node[box] (det) {Detections\\YOLOX-X};
@@ -373,7 +365,10 @@ the official MOT20 test server. The first half of the upstream \texttt{val\_half
 split contains the midpoint frame (215, 1392, 1203 and 1658 for MOT20-01, -02,
 -03 and -05). The evaluation half starts on the next frame, so the boundary
 frame belongs to the first half rather than being skipped. The two halves
-partition each sequence.
+partition each sequence. Broader evaluations reuse matched configs on all
+MOT20 train frames (8,931; CMC off, see Limitations) and DanceTrack val
+(25,508 frames; dance detector/SBS embedder trained on the train split).
+Validation tuning uses MOT20-01/02 first halves (1,606 frames).
 
 \begin{table}[t]
 \centering
@@ -456,25 +451,15 @@ as expected for unchanged code paths under the same caches.
 HOTA combines detection and association quality \cite{hota}, while AssA
 focuses on association accuracy. MOTA is dominated by detection
 errors. IDF1 and IDSW measure identity preservation. Frag counts trajectory
-fragmentations. We report per-sequence values alongside the combined values,
-because four MOT20 sequences do not support a strong significance claim. We do
-not report p-values and we do not select a single winning metric.
+fragmentations. Per-sequence values are in the appendix. We do not report
+p-values and we do not select a single winning metric.
 
 In plain terms, HOTA balances detection and association, while AssA isolates
 association and IDF1 follows identity over whole trajectories. MOTA is
 detection-dominated, and IDSW alone can hide long gaps where a tracker simply
 drops a person. We report all of them because no single metric tells the
-whole story \cite{motreview}.
-
-\subsection{Statistical Treatment}
-
-We run each variant once. A paired test over four sequences has little power,
-and the tracker is deterministic given the detections. The main source of
-variance would be the detector and ReID checkpoints, which we did not vary. We
-therefore report per-sequence values and do not attach significance to small
-differences. This is a judgment, not a formal test. A proper follow-up would
-evaluate additional sequences or detector checkpoints; repeating the
-deterministic tracker with the same detections would not add information.
+whole story \cite{motreview}. Runs are deterministic given the detections,
+so each variant runs once and we attach no significance to small differences.
 
 \section{Results}
 
@@ -580,11 +565,9 @@ identity preservation beyond the simpler appearance strategies.
 
 \subsection{Per-Sequence Analysis}
 
-Table~\ref{tab:fullperseq} in the appendix breaks the combined result down by sequence. Fixed-rate
-appearance helps on MOT20-01 and MOT20-05 and barely moves MOT20-02 and
-MOT20-03. Compared with fixed-rate appearance, score+occlusion is slightly better on
-MOT20-02 and MOT20-03 HOTA, but lower on MOT20-01 and MOT20-05. Against the
-original baseline, score+occlusion improves HOTA on all four sequences. With four
+Table~\ref{tab:fullperseq} in the appendix breaks the combined result down by
+sequence (fixed-rate gains concentrate on MOT20-01/05; score+occlusion beats
+fixed only on MOT20-02/03 HOTA, and beats the baseline on all four). With four
 sequences, we do not attach significance to the ordering.
 
 
@@ -595,6 +578,33 @@ MOT20-03. Four sequences cannot test whether density or camera view explains
 that. No single metric ranks all variants the same way here (fixed-rate is
 best on IDF1, the adaptive variants are within 0.03 HOTA), so we report the
 full set rather than pick a winner.
+
+\subsection{Validation Tuning and Tuned Test}
+
+On the MOT20-01/02 first halves, score-only ranges score 61.42 HOTA
+(0.85--0.99), 61.41 (0.90--0.99) and 61.15 (0.80--0.99) against 61.41 for
+fixed-rate. Score-plus-occlusion scores 61.37 (0.85), 61.57 (0.90) and 61.43
+(0.80), with beta making no measurable difference at any range. The frozen
+validation winner (0.90--0.99, beta 0) was then run on the held-out second
+half: it reaches only 53.38 HOTA and 69.92 IDF1, below both untuned matched
+variants (53.43/70.19 and 53.45/70.11). The validation winner does not
+transfer here, and the hand-set 0.85 range looks reasonable after all.
+Recovery-round appearance is likewise neutral (+0.003 HOTA).
+
+\subsection{Broader Evaluation: Full Sequences and DanceTrack}
+
+On full MOT20 sequences the ordering mirrors the half split, with lower
+absolute scores on the harder first halves: fixed-rate has the best IDF1
+(69.08), matched score-only and score-plus-occlusion are within 0.03 HOTA
+(52.90/69.02 vs 52.87/69.00), and the full variant rounds to the same values
+as score-plus-occlusion. On DanceTrack val the picture changes:
+score-plus-occlusion beats matched score-only by +0.84 HOTA and +0.85 IDF1
+(54.51/54.78 vs 53.66/53.93), the full variant is best overall (54.68/55.16),
+fixed-rate is second on IDF1 (54.70), and all variants are well above the
+baseline (49.94/49.30). Detector, embedder and scene type all differ there,
+so the contrast with MOT20 is descriptive rather than causal. Full
+per-variant numbers for both evaluations are in the repository evidence
+tables and summarised in the appendix evidence map.
 
 \subsection{Overlap-Event Recovery (Exploratory)}
 
@@ -608,7 +618,10 @@ almost always recovered ($>$99\%). Long events (30+ frames) are harder
 measure: fixed recovers 1217 of 1419 long events, the adaptive variants
 1215, occlusion-only 1207 and the baseline 1203. That fits the combined
 metrics. Most identity decisions here are settled by motion and IoU
-association, and appearance is not used in the recovery round at all.
+association, and appearance is not used in the recovery round at all. On
+DanceTrack the same measure favors the adaptive variants slightly on long
+events (score+occlusion and full recover 417/546, score-only 405, fixed 401,
+baseline 370; overall 87.9\% vs 87.7\% for score-only).
 
 \begin{table}[t]
 \centering
@@ -631,9 +644,9 @@ Occlusion-only & 3335 & 3100 & 93.0\% & 85.1\% \\
 \label{tab:recovery}
 \end{table}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\IfFileExists{../results/figures/qualitative_examples.pdf}{\includegraphics[width=0.44\textwidth]{../results/figures/qualitative_examples.pdf}}{\includegraphics[width=0.44\textwidth]{results/figures/qualitative_examples.pdf}}
+\IfFileExists{../results/figures/qualitative_examples.pdf}{\includegraphics[width=0.75\columnwidth]{../results/figures/qualitative_examples.pdf}}{\includegraphics[width=0.75\columnwidth]{results/figures/qualitative_examples.pdf}}
 \caption{Qualitative overlap events (event-end frame; green GT, colour matched
 prediction). Row 1 (MOT20-02, GT 78): fixed switches 109$\rightarrow$113,
 matched score and score-plus-occlusion keep 109. Row 2 (MOT20-05, GT 918):
@@ -641,19 +654,17 @@ fixed keeps 627, adaptive variants switch. Row 3 (MOT20-05, GT 834, occlusion
 0.82): all switch from 61. Longest disagreeing/failing events; no variant
 wins consistently.}
 \label{fig:qualitative}
-\end{figure*}
+\end{figure}
 
 \subsection{Runtime}
 
-Under an identical cache policy (prebuilt detector and embedding caches
-reused by every run), the printed tracker FPS is 13.23 for the baseline and
-8.86--9.90 for the appearance variants: fixed 9.90, matched score-only 9.75,
-matched score-plus-occlusion 9.48, summed ablation 9.50, full 8.86,
-staleness-only 9.38, smoothing-only 9.36, occlusion-only 9.46, and the
-aw-off control 9.81. These values exclude detector and embedding forward
-passes, so they compare association and template overhead under cached
-inputs, not deployment cost. The full variant is the slowest printed,
-consistent with its extra per-match smoothing and staleness computation.
+With caches warm, printed tracker FPS is 13.23 (baseline) and 8.86--9.90
+across appearance variants, excluding detector and embedding forwards.
+Cold component timing on MOT20-01 (214 frames, caches cleared) gives
+detector 54.6 ms/frame and OSNet embedding 129.9 ms/frame (43 crops/frame);
+cold end-to-end printed FPS is 4.37 (fixed), 4.27 (score+occlusion) and 4.31
+(full). Tracker-side overhead is therefore about 46 ms/frame, and warm-cache
+differences among variants are small.
 
 \section{Discussion}
 
@@ -666,9 +677,8 @@ occlusion term to improve the update. Another is that the detector and tracker
 thresholds already remove low-confidence observations, limiting what the
 occlusion term can add. The term then changes the gain without changing
 enough association decisions to affect identity. Under matched ranges the
-same pattern holds as in our earlier unmatched run, so the small effect is
-not an artefact of the old range mismatch. Temporal smoothing and staleness,
-tested here as ablations, also move combined HOTA by at most 0.01.
+same pattern holds as in our earlier unmatched run, and smoothing/staleness
+ablations move HOTA by at most 0.01.
 
 There is also a structural reason. The gain controls how fast the template
 moves, not which track gets which detection. If association already separates
@@ -684,21 +694,14 @@ does not beat matched score-only consistently (+0.02 HOTA, -0.08 IDF1, 8
 fewer switches). Fixed-rate appearance still has the best IDF1, and the
 adaptive variants cluster within 0.03 HOTA of each other. Occlusion without
 score is the weakest appearance variant on IDF1, which fits the idea that
-the score term carries most of the useful signal.
+the score term carries most of the useful signal. On DanceTrack the same
+comparison favors occlusion (+0.84 HOTA, full best), though detector and
+embedder differ there too.
 
 The gaps are small and none is shown significant, so we would not pick a
 winner for general use. The component audit supports that negative reading:
 occlusion demonstrably changes the coefficient (mean $|\Delta\alpha|=0.019$),
 so the flat result is not a dead condition.
-
-\subsection{Comparison with the Pilot}
-
-The ByteTrack pilot looked condition-aware but was not: its score test was
-always true above the tracker threshold. The present log shows the gain
-varies, and the qualitative pattern (appearance helps, the condition adds no
-consistent gain) is the same as on ByteTrack. That is suggestive only:
-datasets, detectors and protocols differ, so the two experiments cannot be
-compared head to head.
 
 \subsection{Future Directions}
 
@@ -706,11 +709,6 @@ If we continued, we would move the condition out of the template gain and
 into track recovery, where changing which identity gets restored has a
 better chance of moving IDF1. Tuning on a validation split, and a test-server
 run without the MOT17 domain shift, would also help.
-
-Next we would tune range, smoothing and normalisation on a validation split,
-freeze them, and evaluate on more sequences or a second benchmark. Using
-appearance in the recovery stage would test long-occlusion recovery directly,
-which the present design cannot.
 
 \subsection{What the Results Say About the Research Question}
 
@@ -727,19 +725,21 @@ for these configurations on this four-sequence split.
 
 \textbf{Protocol.} The evaluation is a held-out half split of the MOT20 training
 sequences, not the official MOT20 test server. The detector is trained on MOT17,
-so the numbers include a domain shift and are not comparable to leaderboard results.
+so the numbers include a domain shift and are not comparable to leaderboard
+results. Full-sequence and validation runs disable CMC, because precomputed
+affines cover only the val-half frames.
 
 \textbf{Sample size.} Four sequences are a small sample. The differences among
-the appearance variants are within what we would expect from run-to-run noise,
-and we did not vary the detector or ReID checkpoint. We do not claim statistical
-significance.
+the appearance variants are within what we would expect from run-to-run noise.
+We do not claim statistical significance.
 
 \textbf{Implementation.} Only one detector checkpoint and one ReID model are
 used. The occlusion ratio is a 2D geometric proxy and does not use depth,
 segmentation or camera motion, any of which could give a cleaner estimate of
-who is in front. The gain range (0.85--0.99) and smoothing factor (0.5) are
-hand-set and were not tuned on a validation split; the score range follows
-the tracker threshold.
+who is in front. The gain range (0.85--0.99) and smoothing factor (0.5) were
+hand-set; validation tuning selected 0.90--0.99 with beta 0, which did not
+transfer to the held-out half (Section~V). The score range follows the
+tracker threshold.
 
 \textbf{Matched ranges, hand-set values.} Both adaptive variants share the
 0.85--0.99 range, so score-only against score-plus-occlusion isolates the
@@ -778,20 +778,20 @@ activation logs (\path{results/logs/matched/}), the detector-cache and
 checkpoint hashes (\path{evidence/}), the results figures
 (\path{results/figures/}) and the paper source (\path{paper/}). The raw
 tracker outputs are not in the git tree; they are attached to the
-\texttt{v1.1.0} release as \path{ocsort_raw_outputs.zip}, together with the
+\texttt{v1.2.0} release as \path{ocsort_raw_outputs.zip}, together with the
 key per-detection component logs, and the combined table can be recomputed
 from them with the evaluation script in the repository. The checkpoints,
 MOT20 images and upstream third-party folders are not included, so the
 repository is not a standalone rerun package: full reproduction also needs
 the upstream checkout (\path{docs/SOURCE_AND_LICENSE.md}), the hashed
 checkpoints and the MOT20 data. The reported results were generated with
-the experiment preserved at tag \texttt{v1.1.0} on the
+the experiment preserved at tag \texttt{v1.2.0} on the
 \texttt{matched-range-experiment} branch. The earlier main-branch experiment
 remains preserved unchanged at tag \texttt{v1.0.0} with its own release.
 
 {\footnotesize Repository: \path{github.com/AhmedOL0/teit2026-ocsort-reliability}\\
-Release (raw outputs, tag v1.1.0):
-\path{github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.1.0}\par}
+Release (raw outputs, tag v1.2.0):
+\path{github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0}\par}
 
 \section{Conclusion}
 
@@ -870,9 +870,8 @@ Artifact & Location \\
 \midrule
 Source patch and modified source & \texttt{patches/}, \texttt{src/} \\
 Half-split GT and seqmap & \texttt{protocol/} \\
-Raw tracker outputs & \texttt{v1.1.0} release asset \\
 Run and activation logs & \texttt{results/logs/matched/} \\
-Component logs (key runs) & \texttt{v1.1.0} release asset \\
+Raw outputs and key component logs & \texttt{v1.2.0} release asset \\
 Metrics, audit, recovery and hash evidence & \texttt{evidence/} \\
 Article source & \texttt{paper/} \\
 \bottomrule
@@ -894,12 +893,10 @@ Section~III.
 \textbf{E2 Fixed:} \texttt{--update\_mode fixed}, \texttt{--alpha\_fixed\_emb 0.95}\\
 \textbf{E3 Score matched:} \texttt{--update\_mode score}, \texttt{--alpha\_min 0.85}, \texttt{--alpha\_max 0.99}\\
 \textbf{E4 Score+occ (union):} \texttt{--update\_mode reliability}, \texttt{--occ\_mode union}, \texttt{--alpha\_min 0.85}, \texttt{--alpha\_max 0.99}\\
-\textbf{E5 Sum ablation:} E4 with \texttt{--occ\_mode sum}\\
-\textbf{E6 Full:} E4 plus \texttt{--occ\_smooth\_beta 0.5} (staleness on)\\
-\textbf{E7 Staleness only:} E4 with staleness on (beta 0)\\
-\textbf{E8 Smoothing only:} E4 plus \texttt{--occ\_smooth\_beta 0.5 --staleness\_off}\\
-\textbf{E9 Occlusion only:} \texttt{--update\_mode occlusion}, range as E4\\
-\textbf{Control A:} E2 plus \texttt{--aw\_off}\par}
+\textbf{E5--E8 ablations:} E4 with \texttt{--occ\_mode sum} (E5); E4 plus \texttt{--occ\_smooth\_beta 0.5} (E6 full, staleness on; E8 smoothing only with \texttt{--staleness\_off}); staleness only, beta 0 (E7)\\
+\textbf{E9 Occlusion only:} \texttt{--update\_mode occlusion}, range as E4; \textbf{Control A:} E2 plus \texttt{--aw\_off}\\
+\textbf{E10/E11 Recovery:} E4/E6 plus \texttt{--recovery\_emb}; \textbf{Tuned:} E4 with \texttt{--alpha\_min 0.90} (validation winner)\\
+\textbf{Broad:} E1/E2/E3/E4/E6 configs on full MOT20 (\texttt{--split full --cmc\_off}) and DanceTrack val (\texttt{--dataset dance})\par}
 
 The appearance runs keep the
 base association weight at 0.75 and leave the adaptive weighting enabled;
@@ -928,31 +925,15 @@ over whole trajectories), IDSW and Frag.
 
 \section{Hash Manifest}
 
-{\raggedright
-Full 64-character hashes are in \path{evidence/checksums.txt} and
-\path{evidence/canonical_cache_hash.txt}.\par}
-
-\begin{table}[t]
-\centering
-\scriptsize
-\begin{tabular}{@{}ll@{}}
-\toprule
-Artifact & SHA-256 (first 16) \\
-\midrule
-MOT17 detector & \texttt{26CB8D2808664E50} \\
-ReID OSNet & \texttt{48DF972F72887B95} \\
-Detector cache (canonical) & \texttt{25783692D4690F24} \\
-Baseline replay & byte-identical \\
-\bottomrule
-\end{tabular}
-\par\vspace{5pt}
-\caption{Truncated hash manifest. Full hashes are in the evidence folder.}
-\label{tab:hashes}
-\end{table}
+SHA-256 (first 16 hex): MOT17 detector \texttt{26CB8D2808664E50}; ReID OSNet
+\texttt{48DF972F72887B95}; detector cache (canonical)
+\texttt{25783692D4690F24}; baseline replay byte-identical. Full hashes are in
+\path{evidence/checksums.txt} and \path{evidence/canonical_cache_hash.txt}.
 
 \IEEEtriggeratref{8}
 {\footnotesize
 \begin{thebibliography}{99}
+\setlength{\itemsep}{1pt}
 
 \bibitem{motchallenge} P. Dendorfer, A. O\v{s}ep, A. Milan, K. Schindler, D. Cremers, I. Reid, S. Roth, and L. Leal-Taix\'e, ``MOTChallenge: A Benchmark for Single-Camera Multiple Target Tracking,'' \emph{International Journal of Computer Vision}, vol. 129, pp. 845--881, 2021.
 
