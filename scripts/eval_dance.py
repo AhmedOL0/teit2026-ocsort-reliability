@@ -31,11 +31,17 @@ def main():
                     help="label=experiment-folder (repeatable)")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    # TrackEval resolves the seqmap as <SEQMAP_FOLDER>/<BENCHMARK>-<SPLIT>.txt;
-    # stage our val seqmap under that name.
-    seqmap_dir = args.out / "seqmaps"
+    # TrackEval resolves the seqmap as <GT_FOLDER>/seqmaps/<BENCHMARK>-<SPLIT>.txt
+    # and wraps SEQMAP_* CLI values in lists, so stage the file in the GT folder
+    # (header "name" + one sequence name per line, as TrackEval expects).
+    seqmap_dir = args.gt_val / "seqmaps"
     seqmap_dir.mkdir(parents=True, exist_ok=True)
-    (seqmap_dir / "MOT20-val.txt").write_text(args.seqmap.read_text(encoding="utf-8"))
+    names = []
+    for line in args.seqmap.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if parts:
+            names.append(parts[0])
+    (seqmap_dir / "MOT20-val.txt").write_text("name\n" + "\n".join(names) + "\n")
 
     for spec in args.variant:
         label, exp = spec.split("=", 1)
@@ -56,7 +62,6 @@ def main():
             "--SPLIT_TO_EVAL", "val",
             "--METRICS", "HOTA", "CLEAR", "Identity",
             "--GT_FOLDER", str(args.gt_val.resolve()),
-            "--SEQMAP_FOLDER", str(seqmap_dir.resolve()),
             "--SKIP_SPLIT_FOL", "True",
             "--TRACKERS_TO_EVAL", "",
             "--TRACKER_SUB_FOLDER", "",
