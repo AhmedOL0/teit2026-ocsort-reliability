@@ -71,11 +71,11 @@ occlusion. The MOTChallenge benchmark makes the metric distinction explicit:
 MOTA is dominated by frame-level detection errors, while IDF1 measures identity
 consistency over complete trajectories \cite{motchallenge}.
 
-OC-SORT is a strong motion-based baseline \cite{ocsort}: observation-centric
-Kalman updates, a velocity-direction term and a recovery round for lost
-tracks. That reduces drift without removing it, and OC-SORT has no appearance
-model at all. After a long absence, motion and overlap are not enough when
-two people look alike.
+OC-SORT is a strong motion-based baseline \cite{ocsort}, with observation-
+centric Kalman updates, a velocity-direction term and a recovery round for
+lost tracks. These components reduce drift, but the tracker has no appearance
+model. After a long absence, motion and overlap may not distinguish people
+with similar appearance.
 
 Appearance re-identification adds the missing cue. A common design stores an
 exponential moving average (EMA) template per track and updates it whenever a
@@ -103,11 +103,11 @@ estimator, temporal smoothing, staleness, occlusion alone and adaptive
 association weighting. We log the gain components on every matched detection
 so the occlusion contribution can be measured directly, not inferred.
 
-We began with a pilot on ByteTrack. It helped slightly, but its score
-condition was always true (features were extracted only above the tracker
-threshold) and its detector had been trained on the evaluation sequences.
-We kept it as a diagnostic. Here we moved to OC-SORT, replaced the binary score test with
-continuous normalisation, and used a detector that never saw MOT20.
+An initial ByteTrack pilot showed a small gain, but its score condition was
+always true because features were extracted only above the tracker threshold.
+Its detector had also been trained on the evaluation sequences, so we retain
+that pilot only as a diagnostic. The present study uses OC-SORT, continuous
+score normalisation and a detector that was never trained on MOT20.
 
 
 
@@ -143,9 +143,11 @@ configuration remains the same and only the template update rule changes.
 
 \subsection{Appearance and Template Updates}
 
-CATrack is closest in spirit: adaptive association, selective update and a
-confidence-based adaptive exponential moving average, with strong MOT20 results \cite{catrack}. As a full
-tracker it cannot isolate the update rule. Our fixed detector and detections do.
+CATrack is closest in spirit: it combines adaptive association, selective
+updates and a confidence-based exponential moving average, and reports strong
+MOT20 results \cite{catrack}. Because it changes several tracker components,
+it does not isolate the update rule. Our fixed detector and detections allow
+that comparison.
 
 Deep OC-SORT's score-based update slows the template when confidence drops
 \cite{deepocsort}; we use it (matched-range form) as a secondary comparison
@@ -344,6 +346,8 @@ Figure~\ref{fig:pipeline} summarises the pipeline.
 \node[update] (update) at (12.6,-0.25) {Post-match EMA update\\$\alpha_t(s_t,a_t) \rightarrow m_t$};
 \node[baseline] (base) at (6.3,-1.65)
   {Baseline control: ReID is off; association uses motion and IoU only.};
+\node[draw=gray!65, fill=white, rounded corners=2pt, inner sep=4pt,
+  font=\footnotesize] (prior) at (6.3,2.65) {Prior template $m_{t-1}$};
 
 \draw[flow] (det.east) -- (assoc.west);
 \draw[flow] (assoc.east) -- (tracks.west);
@@ -351,8 +355,9 @@ Figure~\ref{fig:pipeline} summarises the pipeline.
 \draw[branch] (feat.east) -- (assoc.south west);
 \draw[flow] (tracks.south) to[out=270,in=25] (cues.north east);
 \draw[branch] (cues.east) -- (update.west);
-\draw[feedback] (update.east) -- ++(0.55,0) -- ++(0,3.1)
-  -- node[lab,above] {$m_t$ becomes prior template at frame $t+1$} (assoc.north);
+\draw[feedback] (update.east) -- ++(0.55,0) -- ++(0,2.95)
+  -- node[lab,above] {$m_t$ available at frame $t+1$} (prior.east);
+\draw[branch] (prior.south) -- (assoc.north);
 \end{tikzpicture}
 \caption{Controlled pipeline. Detector output and association settings are
 fixed across appearance variants, which differ only in the post-match EMA
@@ -619,12 +624,11 @@ $|\Delta\alpha_{\rm occ}|=0.022$.}
 \label{tab:activation}
 \end{table*}
 
-The distinction matters. A condition that never fires produces the same scores
-as a constant and cannot be interpreted as a condition-aware result. The pilot
-failed exactly in this way. In the present experiment the gain does vary, so the
-negative result for score+occlusion is informative: the occlusion
-contribution was present (mean $|\Delta\alpha|=0.019$) but did not improve
-identity preservation beyond the simpler appearance strategies.
+Because the pilot's score condition never changed the update, it could not
+establish whether score-aware updating helped. In the present experiment the
+gain varies across detections: occlusion contributes a mean
+$|\Delta\alpha|=0.019$, yet score-plus-occlusion does not improve identity
+preservation over the simpler appearance strategies.
 
 \subsection{Per-Sequence Analysis}
 
@@ -768,18 +772,17 @@ tracker-specific, with all 1,419 GT events of length at least 30 as denominator.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{../results/figures/qualitative_examples_labeled.pdf}
-\caption{Two selected overlap-event examples. Each crop marks only the focal
-ground-truth person; the adjacent panel reports each tracker's identity before
-and after the event. The first case preserves identity for both adaptive
-variants, while the second preserves identity only for fixed-rate. The cases
-illustrate outcomes and are not representative samples.}
+\caption{Selected overlap-event endpoints. Each image marks the ground-truth
+target, and the adjacent table reports the tracker identity matched before and
+after the event. The two examples show different outcomes and are not
+representative samples.}
 \label{fig:qualitative}
 \end{figure*}
 
 \subsection{Runtime}
 
-The available timing records use different protocols, so we report them
-separately in Table~\ref{tab:runtime}. The cold MOT20-01 runs are single
+The timing records use different protocols and are listed separately in
+Table~\ref{tab:runtime}. The cold MOT20-01 runs are single
 measurements with a cold embedding cache; they are not repeated trials. A
 separate first-half selective
 extraction run disables the embedding cache and reports 5.02 FPS for full
@@ -1093,11 +1096,12 @@ Score + union occlusion & 54.51 & 39.14 & 85.42 & 54.78 & 1602 & 3743 \\
 Full & 54.68 & 39.38 & 85.41 & 55.16 & 1604 & 3747 \\
 \bottomrule
 \end{tabular*}
+\par\vspace{9pt}
 \captionof{table}{DanceTrack validation results, 25 sequences and 25,508 frames.
 This supplementary evaluation uses its own YOLOX detector and Strong Baseline
 (SBS)-S50 embedder; it is not directly comparable to MOT20.}
 \label{tab:dance}
-\vspace{5pt}\hrule\vspace{5pt}
+\par\vspace{8pt}\hrule\vspace{8pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 Full MOT20 CMC-on variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag \\
@@ -1110,10 +1114,11 @@ Full & 52.84 & 52.15 & 64.91 & 68.94 & 1941 & 13911 \\
 Score + occlusion + recovery appearance & 52.85 & 52.19 & 64.91 & 68.96 & 1946 & 13905 \\
 \bottomrule
 \end{tabular*}
+\par\vspace{9pt}
 \captionof{table}{Exploratory CMC-on MOT20 evaluation over all 8,931 training frames.
 This includes both temporal halves used elsewhere, so it is not independent.}
 \label{tab:fullcmc}
-\vspace{5pt}\hrule\vspace{5pt}
+\par\vspace{8pt}\hrule\vspace{8pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.26\textwidth}p{0.67\textwidth}@{}}
 \toprule
 Artifact & Location \\
