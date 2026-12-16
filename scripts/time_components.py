@@ -40,6 +40,7 @@ def main():
     frames = []  # (tag, file_name, img_shape, boxes_xyxy_scores)
     det_times = []
     it = iter(loader)
+    det_iter = 0
     for _ in range(args.frames + args.warmup):
         try:
             (tensor, _img), _target, info, _id = next(it)
@@ -57,8 +58,9 @@ def main():
         if device == "cuda":
             torch.cuda.synchronize()
         dt = time.perf_counter() - t0
-        if len(det_times) >= args.warmup:
+        if det_iter >= args.warmup:
             det_times.append(dt)
+        det_iter += 1
         if pred is None:
             continue
         arr = pred.cpu().numpy() if hasattr(pred, "cpu") else np.asarray(pred)
