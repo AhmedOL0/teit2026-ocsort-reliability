@@ -84,6 +84,12 @@ def get_main_args():
         help="MOT20 split: second half (default, original experiment), first half (validation), or full train sequences",
     )
     parser.add_argument(
+        "--workers",
+        type=int,
+        default=8,
+        help="dataloader workers (throughput only; order is sequential)",
+    )
+    parser.add_argument(
         "--recovery_emb",
         action="store_true",
         help="use appearance similarity in the observation-centric recovery round",
@@ -135,7 +141,7 @@ def main():
     else:
         raise RuntimeError("Need to update paths for detector for extra datasets.")
     det = detector.Detector("yolox", detector_path, args.dataset)
-    loader = dataset.get_mot_loader(args.dataset, args.test_dataset, size=size, split=args.split)
+    loader = dataset.get_mot_loader(args.dataset, args.test_dataset, size=size, split=args.split, workers=args.workers)
 
     # Set up tracker
     oc_sort_args = dict(
