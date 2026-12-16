@@ -1,4 +1,4 @@
-# Results (matched-range experiment, tag v1.1.0)
+# Results (primary matched-range study and follow-up evaluations)
 
 Combined metrics on the MOT20 half split (4,463 frames). Both adaptive
 variants use the matched gain range 0.85-0.99, so score-only against

@@ -1,24 +1,17 @@
-# Source snapshot
+# Patched source snapshot
 
-These files are the Deep-OC-SORT files used for the experiment. They are kept
-flat, with the same paths as upstream, so the patch is easy to read.
+This directory contains the first-party Deep-OC-SORT source files referenced
+by `../patches/ocsort_changes.diff`. The snapshot is synchronized to the
+current tracker implementation used for the committed follow-up evidence.
+The upstream base is Deep-OC-SORT commit
+`6bb51d027b137233f5c520b6fcc4f2ae387a6ba9`.
 
-The exact changes are in `../patches/ocsort_changes.diff`.
+Start with `main.py` and
+`trackers/integrated_ocsort_embedding/ocsort.py`. Update, CMC, gallery,
+selective-extraction and profiling behavior are described in
+`../docs/CODE_GUIDE.md`. The `reliability` flag and module name are historical;
+the current implementation captures staleness before the track update and
+supports per-track occlusion smoothing.
 
-The entry point is `main.py`. The tracker changes are in
-`trackers/integrated_ocsort_embedding/ocsort.py`. The score, occlusion and gain
-math is in `trackers/integrated_ocsort_embedding/reliability.py`. See
-`../docs/CODE_GUIDE.md`.
-
-The `--update_mode reliability` flag and the `reliability.py` filename are
-historical. The executed variant uses detection score and current-frame
-occlusion only. The staleness helper is called after the track update resets
-`time_since_update`, so it evaluates to 1. See
-`../docs/IMPLEMENTATION_AUDIT.md`.
-
-Unused `pdb` imports and commented breakpoints from the upstream snapshot were
-removed, and two bare `except` clauses in `kalmanfilter.py` were changed to
-`except Exception`. These cleanups do not change the tracking logic.
-
-This is not a standalone package: the external YOLOX, ReID and TrackEval trees
-and the model weights are not included.
+This is not a standalone package. YOLOX, ReID, TrackEval, model weights and
+benchmark images are external dependencies and are not included.

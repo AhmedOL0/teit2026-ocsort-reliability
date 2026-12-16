@@ -9,6 +9,11 @@
 | Detector cache and replay are valid | `evidence/checksums.txt`, `evidence/canonical_cache_hash.txt`, `evidence/baseline_replay_hashes.csv`, `results/logs/ocsort_base_replay.log` |
 | Main metrics | `docs/RESULTS.md`, `paper/TEIT2026_A04_OCSORT_Article.tex` |
 | Matched-range metrics (branch) | `evidence/matched_metrics.csv`, `docs/RESULTS.md` |
+| Corrected full-sequence CMC-on metrics | `evidence/fullcmc_metrics.csv` |
+| First-half α, gallery, ORB and sparse CMC ablations | `evidence/firsthalf_metrics.csv` |
+| GMC affine comparison and restored SIFT cache verification | `evidence/gmc_candidate_affine_deviation.csv`, `evidence/gmc_sift_verification.csv` |
+| Selective extraction and warm FPS | `evidence/embedding_efficiency.csv`, `evidence/embedding_profile_full.csv`, `evidence/embedding_profile_selective.csv` |
+| DanceTrack recovery appearance rerun | `evidence/dance_recovery_appearance.csv` |
 | Occlusion coefficient audit (branch) | `evidence/coefficient_audit.csv`, `results/logs/matched/` (full component logs in the `v1.1.0` release asset) |
 | Overlap-event recovery (branch) | `evidence/recovery_metric.csv`, `scripts/recovery_metric.py` |
 | Qualitative examples (branch) | `results/figures/qualitative_examples.pdf`, `results/figures/qualitative_examples_cases.json` |
@@ -20,7 +25,11 @@
 The folder name `results/logs/ocsort_reliability` and the flag name `reliability`
 are historical. The run used score and current-frame occlusion only.
 
-Raw tracker output files are not included in the git tree because they are
-about 103 MB. They are attached to release `v1.0.0` as
-`ocsort_raw_outputs.zip`:
+The primary raw tracker output archive remains attached to release `v1.0.0`
+as `ocsort_raw_outputs.zip`:
 https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.0.0
+
+Follow-up tracker outputs remain in the sibling Deep-OC-SORT checkout, while
+TrackEval workspaces and run logs remain in the local
+`chain6_eval_work_codex/` scratch directory; these large/raw artifacts are not
+committed. The compact CSVs above are the committed evidence for those runs.

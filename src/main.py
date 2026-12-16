@@ -37,6 +37,19 @@ def get_main_args():
         default=0.95,
         help="Alpha fixed for EMA embedding",
     )
+    parser.add_argument(
+        "--template_mode",
+        type=str,
+        default="ema",
+        choices=["ema", "gallery"],
+        help="appearance template: exponential moving average or bounded feature gallery",
+    )
+    parser.add_argument(
+        "--gallery_size",
+        type=int,
+        default=10,
+        help="maximum descriptors per track when template_mode=gallery",
+    )
     parser.add_argument("--alpha_min", type=float, default=0.85, help="fastest EMA gain for reliable observations")
     parser.add_argument("--alpha_max", type=float, default=0.99, help="slowest EMA gain for unreliable observations")
     parser.add_argument("--emb_off", action="store_true")
@@ -45,6 +58,34 @@ def get_main_args():
     parser.add_argument("--aw_param", type=float, default=0.5)
     parser.add_argument("--new_kf_off", action="store_true")
     parser.add_argument("--grid_off", action="store_true")
+    parser.add_argument(
+        "--selective_emb",
+        action="store_true",
+        help="extract embeddings only for ambiguous or unmatched detection candidates",
+    )
+    parser.add_argument(
+        "--selective_margin",
+        type=float,
+        default=0.15,
+        help="minimum IoU gap required before a geometric match skips appearance extraction",
+    )
+    parser.add_argument(
+        "--emb_cache_off",
+        action="store_true",
+        help="bypass the disk/in-memory embedding cache (for real extraction timing)",
+    )
+    parser.add_argument(
+        "--embedding_batch_size",
+        type=int,
+        default=128,
+        help="OSNet crop batch size; use a smaller value to reduce VRAM use",
+    )
+    parser.add_argument(
+        "--log_selective",
+        type=str,
+        default=None,
+        help="write per-frame embedding extraction counts and elapsed time to this directory",
+    )
     parser.add_argument(
         "--update_mode",
         type=str,
@@ -195,6 +236,7 @@ def main():
             print(f"Initializing tracker for {video_name}")
             print(f"Time spent: {total_time:.3f}, FPS {frame_count / (total_time + 1e-9):.2f}")
             tracker.dump_alpha_log()
+            tracker.dump_selective_log()
             tracker.dump_cache()
             # Flush completed sequences so a timeout does not lose them.
             for name, res in results.items():
@@ -211,6 +253,7 @@ def main():
             continue
         # Nx5 of (x1, y1, x2, y2, ID)
         targets = tracker.update(pred, img, np_img[0].numpy(), tag)
+        tracker.record_embedding_frame(tag, time.time() - start_time)
         tlwhs, ids = utils.filter_targets(targets, args.aspect_ratio_thresh, args.min_box_area)
 
         total_time += time.time() - start_time
@@ -225,6 +268,7 @@ def main():
     # Save detector results
     det.dump_cache()
     tracker.dump_alpha_log()
+    tracker.dump_selective_log()
     tracker.dump_cache()
 
     # Save for all sequences

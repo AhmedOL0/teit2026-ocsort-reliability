@@ -366,7 +366,8 @@ split contains the midpoint frame (215, 1392, 1203 and 1658 for MOT20-01, -02,
 -03 and -05). The evaluation half starts on the next frame, so the boundary
 frame belongs to the first half rather than being skipped. The two halves
 partition each sequence. Broader evaluations reuse matched configs on all
-MOT20 train frames (8,931; CMC off, see Limitations) and DanceTrack val
+MOT20 train frames (8,931; an earlier CMC-off run and a separately reported
+corrected CMC-on rerun) and DanceTrack val
 (25,508 frames; dance detector/SBS embedder trained on the train split).
 Validation tuning uses MOT20-01/02 first halves (1,606 frames).
 
@@ -617,8 +618,9 @@ almost always recovered ($>$99\%). Long events (30+ frames) are harder
 (about 85\%). The template update rule makes little difference on this
 measure: fixed recovers 1217 of 1419 long events, the adaptive variants
 1215, occlusion-only 1207 and the baseline 1203. That fits the combined
-metrics. Most identity decisions here are settled by motion and IoU
-association, and appearance is not used in the recovery round at all. On
+metrics. Most identity decisions in this primary matched-range experiment are
+settled by motion and IoU association; its recovery round does not use
+appearance. A separate follow-up enables recovery appearance, reported below. On
 DanceTrack the same measure favors the adaptive variants slightly on long
 events (score+occlusion and full recover 417/546, score-only 405, fixed 401,
 baseline 370; overall 87.9\% vs 87.7\% for score-only).
@@ -664,7 +666,31 @@ Cold component timing on MOT20-01 (214 frames, caches cleared) gives
 detector 54.6 ms/frame and OSNet embedding 129.9 ms/frame (43 crops/frame);
 cold end-to-end printed FPS is 4.37 (fixed), 4.27 (score+occlusion) and 4.31
 (full). Tracker-side overhead is therefore about 46 ms/frame, and warm-cache
-differences among variants are small.
+differences among variants are small. A separate first-half selective
+extraction run disables the embedding cache and reports 5.02 FPS for full
+extraction versus 12.51 FPS for selective extraction; detector and SIFT CMC
+caches remain warm, and the first 100 frames per sequence are excluded. It
+computes embeddings for 32.51\% of detections versus 100\%, with HOTA 54.655
+versus 54.644. This is a cached-input efficiency result, not cold end-to-end FPS.
+
+\subsection{Supplementary CMC-on and Efficiency Evaluations}
+
+These follow-up runs provide engineering context and do not replace the
+primary matched-range half-split comparison. On all 8,931 MOT20 train frames
+with SIFT camera-motion compensation, TrackEval reports HOTA/IDF1 of
+52.27/67.98 for baseline, 52.84/68.95 for fixed-rate, 52.84/68.95 for
+score-only, 52.83/68.93 for score plus occlusion, and 52.84/68.94 for the
+full update. Enabling recovery appearance in a separate reliability
+configuration gives 52.85 HOTA and 68.96 IDF1. The complete metrics are in
+\path{docs/RESULTS.md} and \path{evidence/fullcmc_metrics.csv}.
+
+First-half single-factor checks put the gallery template at 54.82 HOTA and
+71.10 IDF1, compared with 54.64/70.90 for fixed-rate EMA. ORB and downscaled
+sparse-flow CMC score 54.91/71.20 and 54.80/71.09, respectively, against
+54.64/70.90 for the SIFT reference. Candidate transforms passed the recorded
+SIFT affine checks. These are one-split results and do not establish a general
+ranking. The DanceTrack recovery-appearance run and full tables are likewise
+supplementary; protocol distinctions are in \path{docs/RESULTS.md}.
 
 \section{Discussion}
 
@@ -735,8 +761,10 @@ for these configurations on this four-sequence split.
 \textbf{Protocol.} The evaluation is a held-out half split of the MOT20 training
 sequences, not the official MOT20 test server. The detector is trained on MOT17,
 so the numbers include a domain shift and are not comparable to leaderboard
-results. Full-sequence and validation runs disable CMC, because precomputed
-affines cover only the val-half frames.
+results. The earlier full-sequence MOT20 table disabled CMC because its affine
+cache covered only val-half frames. A later full-sequence rerun used verified
+SIFT CMC and is reported separately. First-half GMC and efficiency ablations
+also use their documented cache protocols.
 
 \textbf{Sample size.} Four sequences are a small sample. The differences among
 the appearance variants are within what we would expect from run-to-run noise.
@@ -758,13 +786,15 @@ differently. The baseline also disables adaptive association weighting, so
 comparisons against it bundle association effects with update effects; the
 aw-off control quantifies part of that bundle.
 
-\textbf{Recovery stage.} Appearance is used only in the first association
-round. The recovery round matches by IoU alone, so recovery after long
-occlusions is not directly tested by this experiment.
+\textbf{Recovery stage.} In the primary matched-range comparison, appearance
+is used only in the first association round and recovery matches by IoU alone.
+Separate follow-ups enable recovery appearance on full MOT20 and DanceTrack;
+they use distinct configurations and do not replace the primary comparison.
 
-\textbf{Runtime.} The FPS values use warm detector and embedding caches,
-identical for every run, and exclude detector and embedding forward passes.
-They compare tracker-side overhead under cached inputs, not deployment cost.
+\textbf{Runtime.} Original tracker FPS uses warm detector and embedding caches
+and excludes both forward passes. Selective-extraction FPS disables the
+embedding cache but retains warm detector and SIFT CMC caches, excluding the
+first 100 frames per sequence. Neither is cold end-to-end deployment timing.
 
 \textbf{Component audit.} The logs record, per matched detection, the score,
 normalised score, occlusion (union and summed), smoothed occlusion,
@@ -772,10 +802,12 @@ hypothetical and applied alphas and the occlusion-induced change. The audit
 isolates the occlusion contribution (mean $|\Delta\alpha|=0.019$); it shows
 the signal was active, not that it helps.
 
-\textbf{Ablation scope.} We ran occlusion-only, summed-estimate,
-smoothing-only, staleness-only and aw-off controls. We did not run appearance
-in the recovery stage, a second benchmark, or tuned parameters. The recovery
-measure in the Results is exploratory and defined there.
+\textbf{Ablation scope.} The primary study ran occlusion-only, summed-estimate,
+smoothing-only, staleness-only and aw-off controls. Follow-up runs added
+recovery appearance on full MOT20 and DanceTrack, plus gallery, alternate GMC
+and selective-extraction checks. Each has a separate configuration and the
+recovery results should not be pooled with the primary comparison. The custom
+overlap-event measure is exploratory and defined in the Results.
 
 \section{Reproducibility}
 
@@ -794,8 +826,10 @@ MOT20 images and upstream third-party folders are not included, so the
 repository is not a standalone rerun package: full reproduction also needs
 the upstream checkout (\path{docs/SOURCE_AND_LICENSE.md}), the hashed
 checkpoints and the MOT20 data. The reported results were generated with
-the experiment preserved at tag \texttt{v1.2.0} on the
-\texttt{matched-range-experiment} branch. The earlier main-branch experiment
+the primary experiment preserved at tag \texttt{v1.2.0}; supplementary CMC-on,
+GMC, gallery, selective-extraction and recovery runs were performed later on
+the same \texttt{matched-range-experiment} branch and are recorded in committed
+evidence tables. The earlier main-branch experiment
 remains preserved unchanged at tag \texttt{v1.0.0} with its own release.
 
 {\footnotesize Repository: \path{github.com/AhmedOL0/teit2026-ocsort-reliability}\\

@@ -347,7 +347,16 @@ def associate(
     emb_cost = None
     if not emb_off:
         if grid_off:
-            emb_cost = None if (trk_embs.shape[0] == 0 or det_embs.shape[0] == 0) else det_embs @ trk_embs.T
+            if trk_embs.shape[0] == 0 or det_embs.shape[0] == 0:
+                emb_cost = None
+            elif trk_embs.ndim == 3:
+                # A track gallery is (tracks, templates, dimensions). Use the
+                # best cosine similarity among the bounded stored templates.
+                emb_cost = np.max(
+                    np.einsum("nd,tkd->ntk", det_embs, trk_embs), axis=2
+                )
+            else:
+                emb_cost = det_embs @ trk_embs.T
         else:
             emb_cost = split_cosine_dist(det_embs, trk_embs)
 

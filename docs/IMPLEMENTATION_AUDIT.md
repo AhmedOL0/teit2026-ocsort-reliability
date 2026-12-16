@@ -49,9 +49,11 @@ where `a_t` is the current-frame occlusion ratio.
   historical names. They should not be read as a claim that all three signals
   were active.
 
-## Planned code fix for future work
+## Follow-up implementation and evaluation
 
-A future version would capture `time_since_update` before the track update,
-maintain a per-track temporal occlusion state and log the final applied
-coefficient for every matched track. That version must be evaluated in a new
-run and must not be presented as the source of the existing results.
+The matched-range branch implemented the planned correction: it captures
+`time_since_update` before the track update, keeps per-track temporal
+occlusion state and logs the applied coefficient for matched tracks. The
+matched-range results and follow-up ablations are separate from the historical
+`v1.0.0` measurements above. See `docs/RESULTS.md` and the current source
+snapshot under `src/`.

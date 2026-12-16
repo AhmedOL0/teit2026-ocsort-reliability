@@ -11,7 +11,7 @@ import numpy as np
 
 
 class EmbeddingComputer:
-    def __init__(self, dataset, test_dataset, grid_off, max_batch=128):
+    def __init__(self, dataset, test_dataset, grid_off, max_batch=128, cache_enabled=True):
         self.model = None
         self.dataset = dataset
         self.test_dataset = test_dataset
@@ -22,6 +22,7 @@ class EmbeddingComputer:
         self.cache_name = ""
         self.grid_off = grid_off
         self.max_batch = max_batch
+        self.cache_enabled = cache_enabled
 
         # Only used for the general ReID model (not FastReID)
         self.normalize = False
@@ -92,9 +93,13 @@ class EmbeddingComputer:
 
     def compute_embedding(self, img, bbox, tag):
         if self.cache_name != tag.split(":")[0]:
-            self.load_cache(tag.split(":")[0])
+            if self.cache_enabled:
+                self.load_cache(tag.split(":")[0])
+            else:
+                self.cache_name = tag.split(":")[0]
+                self.cache = {}
 
-        if tag in self.cache:
+        if self.cache_enabled and tag in self.cache:
             embs = self.cache[tag]
             if embs.shape[0] != bbox.shape[0]:
                 raise RuntimeError(
@@ -151,7 +156,8 @@ class EmbeddingComputer:
             embs = embs.reshape(bbox.shape[0], -1, embs.shape[-1])
         embs = embs.cpu().numpy()
 
-        self.cache[tag] = embs
+        if self.cache_enabled:
+            self.cache[tag] = embs
         return embs
 
     def initialize_model(self):
@@ -205,6 +211,6 @@ class EmbeddingComputer:
         self.normalize = True
 
     def dump_cache(self):
-        if self.cache_name:
+        if self.cache_enabled and self.cache_name:
             with open(self.cache_path.format(self.cache_name), "wb") as fp:
                 pickle.dump(self.cache, fp)

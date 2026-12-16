@@ -1,87 +1,73 @@
 # Code guide
 
-This is the quickest path through the code. The project is a patch on public
-Deep-OC-SORT at commit `6bb51d027b137233f5c520b6fcc4f2ae387a6ba9`, not a
-standalone package.
+This repository is a patch and readable source snapshot for Deep-OC-SORT at
+commit `6bb51d027b137233f5c520b6fcc4f2ae387a6ba9`; it is not a standalone
+package. `src/` is synchronized to the patched tracker used for the follow-up
+runs. The full upstream diff is `patches/ocsort_changes.diff`.
 
-## Provenance
+## Provenance and modes
 
-- Tag `v1.0.0` (commit `3231fed`) is the source snapshot associated with the
-  reported results.
-- Current `main` includes a behavior-preserving cleanup and test pass. It was
-  not used to generate the reported numbers.
-- The flag name `reliability` and the filename `reliability.py` are historical.
-  The executed variant uses score and current-frame occlusion only.
+- `v1.0.0` records the earlier Option A implementation. Its stale-occlusion
+  and post-update staleness issues are documented in
+  `IMPLEMENTATION_AUDIT.md` as historical findings.
+- `v1.2.0` contains the matched-range core study. Current branch HEAD adds the
+  CMC-on, first-half, selective-extraction and DanceTrack follow-up evidence.
+- `--update_mode reliability` is a historical flag name. It computes the
+  score-plus-occlusion gain; optional smoothing and pre-update staleness are
+  implemented in the current patch.
+- `--template_mode ema` is the default. `gallery` keeps a bounded descriptor
+  bank per track and uses the maximum cosine similarity over that bank.
 
-## Where the changes are
+## Main files
 
-The full diff against upstream is in `patches/ocsort_changes.diff`.
-
-| File | Change |
+| File | Responsibility |
 |---|---|
-| `src/trackers/integrated_ocsort_embedding/ocsort.py` | Adds the fixed, score-only and score-plus-occlusion modes, the occlusion ratio and the activation log |
-| `src/trackers/integrated_ocsort_embedding/reliability.py` | Pure helpers for score, occlusion, gain and the historical staleness helper |
-| `src/main.py` | Adds the `--update_mode`, `--alpha_min`, `--alpha_max` and `--log_alpha` flags and flushes logs at sequence boundaries |
-| `src/trackers/integrated_ocsort_embedding/embedding.py` | Loads the OSNet checkpoint and reduces the embedding batch size to fit on the 8 GB GPU |
-| `src/eval_ocsort_mot20.py` | Copies outputs into TrackEval and writes evaluation logs |
+| `src/trackers/integrated_ocsort_embedding/ocsort.py` | CMC ordering, Kalman prediction, feature gating, association, template updates and logs |
+| `src/trackers/integrated_ocsort_embedding/reliability.py` | Score, occlusion, smoothing, staleness and α math |
+| `src/trackers/integrated_ocsort_embedding/association.py` | IoU/motion/appearance association and gallery similarity |
+| `src/trackers/integrated_ocsort_embedding/embedding.py` | OSNet/FastReID extraction, configurable batches and cache control |
+| `src/trackers/integrated_ocsort_embedding/cmc.py` | File-backed or generated camera-motion compensation |
+| `src/main.py` | CLI, dataset splits, timing, and per-frame extraction logs |
+| `patches/ocsort_changes.diff` | Reproducible diff against upstream Deep-OC-SORT |
 
-A few unused debug imports and commented breakpoints from the upstream files
-were removed from the snapshot.
+## Tracker flow
 
-## Reading `ocsort.py`
+`OCSort.update` filters detections, applies CMC to tracks, predicts current
+track boxes, and then computes embeddings. In selective mode a detection skips
+OSNet only when it has one mutual IoU candidate above the tracker threshold
+and its best IoU exceeds the next candidate by the configured margin.
+Ambiguous, new and unmatched detections retain embeddings. Selective mode
+requires `--grid_off --emb_cache_off`; the cache bypass ensures PDE and timing
+count real feature extraction.
 
-Start with these functions and blocks:
+The score term is normalized against the 0.6 detection threshold. The current
+occlusion ratio uses box geometry: a potential front box has a lower image
+bottom edge and at least half the area; its intersections are unioned and
+normalized by the occluded box area. The score-only gain is
+`alpha = alpha_max - (alpha_max-alpha_min)*sigma`. The score-plus-occlusion
+gain multiplies reliability by `(1 - occlusion)`. Staleness is sampled before
+updating the matched track; temporal smoothing uses the track's stored
+occlusion state.
 
-- `reliability.py`: pure math for the score, occlusion and gain terms. The
-  `match_alpha` helper contains the intended staleness factor, but the tracker
-  calls it after `time_since_update` has been reset to zero, so the factor is
-  always one. See `IMPLEMENTATION_AUDIT.md`.
-- `OCSort.update`: builds detections, drops detections below the tracker
-  threshold, extracts embeddings, computes `dets_alpha`, updates tracks and
-  calls `_log_alpha`.
-- `OCSort._occlusion_ratio`: thin wrapper around
-  `reliability.occlusion_ratio`. The ratio uses the current frame only. A box
-  counts as potentially in front when its bottom edge lies lower in the image
-  and its area is at least half as large; the summed intersection areas over
-  that box's area give the ratio, clipped to `[0, 1]`. No IoU is computed.
-- `association.py` `associate`: with `--grid_off`, the appearance term is the
-  cosine similarity `det_embs @ trk_embs.T`. The Hungarian assignment
-  maximises IoU plus velocity-direction affinity plus the similarity times
-  its effective weight. Already-unique IoU matches skip appearance. The
-  appearance runs keep the base weight 0.75 and leave the adaptive weighting
-  (`compute_aw_new_metric`, `--aw_param` 0.5) enabled; the baseline disables
-  both with `--emb_off --aw_off`.
-- `OCSort._log_alpha` and `dump_alpha_log`: write the per-frame summary to
-  `alpha_log.csv`.
+Association keeps Deep-OC-SORT's adaptive appearance weighting for the
+appearance variants. The baseline disables appearance and adaptive weighting
+with `--emb_off --aw_off`. The main α study does not replace that association
+logic, so attribution remains on the template-update rule.
 
-The update modes are selected with `--update_mode`:
+## Logs and scripts
 
-- `fixed`: every matched detection gets the same gain.
-- `score`: uses the score-only Deep OC-SORT rule.
-- `reliability`: historical flag name; computes the gain from score and
-  current-frame occlusion.
+- `alpha_log.csv`: per-detection gain and component audit.
+- `embedding_profile.csv`: video, frame, thresholded detections, extracted
+  embeddings and elapsed frame time; summarized by
+  `scripts/summarize_embedding_profile.py`.
+- `scripts/eval_matched.py` and `scripts/eval_dance.py`: TrackEval wrappers.
+  They fail if TrackEval exits nonzero or emits no combined summary.
+- `scripts/build_fullcmc_metrics.py`, `scripts/build_firsthalf_metrics.py`,
+  and `scripts/build_dance_recovery_metrics.py`: build committed metric tables.
+- `scripts/generate_gmc_candidate.py`, `scripts/compare_gmc_prefix.py`,
+  `scripts/stage_gmc_prefix.py`, and `scripts/verify_gmc.py`: generate and
+  verify CMC candidates.
 
-The score term is normalized with the tracker threshold of 0.6. Only detections
-above that threshold are passed to the appearance branch, so the score range is
-`[0.6, 1]`.
-
-## Reading `main.py`
-
-`get_main_args` defines the three update modes and the gain bounds. The main
-loop calls the detector, then `tracker.update`, and writes the results. The
-tracker is reset between sequences, and `dump_alpha_log` saves the activation
-log before that reset.
-
-## Scripts
-
-- `scripts/summarize_alpha.py`: builds the activation audit table.
-- `scripts/collect_evidence.py`: collects the CSV evidence files.
-- `scripts/make_figures.py`: builds the results figure.
-- `scripts/canonical_cache_hash.py`: computes the canonical detector-cache hash.
-- `scripts/per_sequence_metrics.csv`: per-sequence HOTA, AssA, MOTA, IDF1, IDSW
-  and Frag values.
-
-## Style notes
-
-We kept the upstream code style and added comments only where the new logic
-needs explanation. The code is deterministic when the detector cache is fixed.
+The old audit describes the original implementation defect and results; it
+does not describe the current branch behavior. Current results and limitations
+are summarized in `docs/RESULTS.md` and `docs/LIMITATIONS.md`.

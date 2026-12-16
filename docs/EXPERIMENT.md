@@ -133,3 +133,34 @@ Component logs (`component_log.csv`) record per matched detection: score,
 sigma, occlusion (union and sum), both hypothetical alphas, the applied
 alpha and `delta_alpha`. Summarize with `scripts/coefficient_audit.py`.
 Evaluate with `scripts/eval_matched.py`.
+
+## Follow-up phases at current branch HEAD
+
+These runs supplement the primary second-half comparison. Their results are
+kept in separate evidence tables because the split or execution mode differs.
+
+- **Full CMC-on MOT20:** all four complete MOT20 train sequences are tracked
+  with the SIFT GMC cache and evaluated with the corrected TrackEval copy.
+  Results: `evidence/fullcmc_metrics.csv`.
+- **First-half single-factor runs:** gallery template size 10; score-only and
+  score-plus-union-occlusion α minima 0.85/0.90; ORB and downscaled-sparse
+  CMC candidates, each compared with the fixed-rate SIFT baseline. Results:
+  `evidence/firsthalf_metrics.csv`. Affine checks:
+  `evidence/gmc_candidate_affine_deviation.csv` and
+  `evidence/gmc_sift_verification.csv`.
+- **Selective embedding extraction:** `--selective_emb --selective_margin
+  0.15 --emb_cache_off --embedding_batch_size 64 --grid_off` on the first-half
+  split. The paired full-extraction control uses the same cache settings but
+  omits `--selective_emb`. PDE and warm FPS definitions and metrics are in
+  `evidence/embedding_efficiency.csv`; raw per-frame profiles are beside it.
+- **DanceTrack recovery appearance:** the cached validation run uses the
+  reliability gain, union occlusion, staleness disabled, and
+  `--grid_off --recovery_emb`. The DanceTrack embedding cache contains one
+  2,048-D descriptor per detection, so keep `--grid_off` enabled. Results:
+  `evidence/dance_recovery_appearance.csv`.
+
+The selective run uses an embedding batch size of 64 (within the available
+6–7 GB VRAM budget). Detector and GMC caches stay warm for the throughput
+comparison; only the embedding cache is disabled. Warm FPS excludes the first
+100 frames of each sequence. All first-half follow-up metrics are one-run
+results and are not significance claims.

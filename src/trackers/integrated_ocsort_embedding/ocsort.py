@@ -208,6 +208,9 @@ class KalmanBoxTracker(object):
         self.delta_t = delta_t
 
         self.emb = emb
+        self.emb_gallery = []
+        if emb is not None:
+            self.emb_gallery.append(np.asarray(emb, dtype=np.float32).copy())
         self.occ_smooth = None
 
         self.frozen = False
@@ -252,11 +255,23 @@ class KalmanBoxTracker(object):
             self.kf.update(bbox, new_kf=self.new_kf)
             self.frozen = True
 
-    def update_emb(self, emb, alpha=0.9):
+    def update_emb(self, emb, alpha=0.9, template_mode="ema", gallery_size=10):
+        if template_mode == "gallery":
+            descriptor = np.asarray(emb, dtype=np.float32).copy()
+            self.emb_gallery.append(descriptor)
+            self.emb_gallery = self.emb_gallery[-gallery_size:]
+            return
         self.emb = alpha * self.emb + (1 - alpha) * emb
         self.emb /= np.linalg.norm(self.emb)
 
-    def get_emb(self):
+    def get_emb(self, template_mode="ema", gallery_size=10):
+        if template_mode == "gallery":
+            gallery = self.emb_gallery[-gallery_size:]
+            if not gallery:
+                return self.emb
+            if len(gallery) < gallery_size:
+                gallery = [gallery[0]] * (gallery_size - len(gallery)) + gallery
+            return np.stack(gallery, axis=0)
         return self.emb
 
     def apply_affine_correction(self, affine):
@@ -345,12 +360,17 @@ def recovery_combined_cost(iou_left, det_embs_left, trk_embs_left,
     try:
         det_embs_left = np.asarray(det_embs_left)
         trk_embs_left = np.asarray(trk_embs_left)
-        if det_embs_left.ndim != 2 or trk_embs_left.ndim != 2:
+        if det_embs_left.ndim != 2 or trk_embs_left.ndim not in (2, 3):
             return iou_left
         if det_embs_left.size == 0 or trk_embs_left.size == 0:
             return iou_left
         if grid_off:
-            emb_sim = det_embs_left @ trk_embs_left.T
+            if trk_embs_left.ndim == 3:
+                emb_sim = np.max(
+                    np.einsum("nd,tkd->ntk", det_embs_left, trk_embs_left), axis=2
+                )
+            else:
+                emb_sim = det_embs_left @ trk_embs_left.T
         else:
             emb_sim = split_cosine_dist(det_embs_left, trk_embs_left)
         if emb_sim.shape != iou_left.shape:
@@ -414,13 +434,35 @@ class OCSort(object):
         self.aw_param = aw_param
         KalmanBoxTracker.count = 0
 
-        self.embedder = EmbeddingComputer(kwargs["args"].dataset, kwargs["args"].test_dataset, grid_off)
+        args = kwargs.get("args")
+        self.selective_emb = bool(getattr(args, "selective_emb", False))
+        self.selective_margin = float(getattr(args, "selective_margin", 0.15))
+        self.selective_log_dir = getattr(args, "log_selective", None)
+        self._last_embedding_counts = (0, 0)
+        self.embedding_records = []
+        if self.selective_emb and embedding_off:
+            raise ValueError("selective embedding requires appearance embeddings")
+        if self.selective_emb and not grid_off:
+            raise ValueError("selective embedding currently requires --grid_off")
+        if self.selective_emb and not getattr(args, "emb_cache_off", False):
+            raise ValueError("selective embedding requires --emb_cache_off")
+        self.embedder = EmbeddingComputer(
+            args.dataset, args.test_dataset, grid_off,
+            max_batch=getattr(args, "embedding_batch_size", 128),
+            cache_enabled=not getattr(args, "emb_cache_off", False),
+        )
         self.cmc = CMCComputer()
         self.embedding_off = embedding_off
         self.cmc_off = cmc_off
         self.aw_off = aw_off
         self.new_kf_off = new_kf_off
         self.grid_off = grid_off
+        self.template_mode = getattr(kwargs.get("args"), "template_mode", "ema")
+        self.gallery_size = getattr(kwargs.get("args"), "gallery_size", 10)
+        if self.template_mode == "gallery" and not self.grid_off:
+            raise ValueError("gallery templates require --grid_off")
+        if self.gallery_size < 1:
+            raise ValueError("gallery_size must be at least 1")
 
         self.update_mode = update_mode
         self.occ_mode = occ_mode
@@ -433,6 +475,82 @@ class OCSort(object):
         self._comp = None
         if self.log_alpha_dir:
             os.makedirs(self.log_alpha_dir, exist_ok=True)
+        if self.selective_log_dir:
+            os.makedirs(self.selective_log_dir, exist_ok=True)
+
+    def _selective_embedding_indices(self, dets):
+        """Return detections needing appearance to resolve an uncertain match.
+
+        A detection skips extraction only when exactly one track and exactly one
+        detection are above the IoU gate, and its best IoU beats the runner-up
+        by the configured margin. New, unmatched and contested detections keep
+        their appearance feature for association or future template updates.
+        """
+        count = len(dets)
+        selected = np.ones(count, dtype=bool)
+        if not self.trackers or count == 0:
+            return np.flatnonzero(selected)
+        boxes = []
+        for trk in self.trackers:
+            box = np.asarray(trk.get_state()[0]).reshape(-1)[:4]
+            if np.isfinite(box).all():
+                boxes.append(box)
+        if not boxes:
+            return np.flatnonzero(selected)
+        similarities = iou_batch(dets[:, :4], np.asarray(boxes))
+        for det_idx, row in enumerate(similarities):
+            eligible = np.flatnonzero(row > self.iou_threshold)
+            if len(eligible) != 1:
+                continue
+            best_track = int(eligible[0])
+            if np.count_nonzero(similarities[:, best_track] > self.iou_threshold) != 1:
+                continue
+            ordered = np.sort(row)
+            second = ordered[-2] if len(ordered) > 1 else 0.0
+            if row[best_track] - second >= self.selective_margin:
+                selected[det_idx] = False
+        return np.flatnonzero(selected)
+
+    def _compute_embeddings(self, img_numpy, dets, tag):
+        count = len(dets)
+        if self.embedding_off or count == 0:
+            self._last_embedding_counts = (count, 0)
+            return np.ones((count, 1)), np.zeros(count, dtype=bool)
+        if not self.selective_emb:
+            embs = self.embedder.compute_embedding(img_numpy, dets[:, :4], tag)
+            self._last_embedding_counts = (count, count)
+            return embs, np.ones(count, dtype=bool)
+        selected = self._selective_embedding_indices(dets)
+        dimension = 512
+        embs = np.zeros((count, dimension), dtype=np.float32)
+        embedded = np.zeros(count, dtype=bool)
+        if len(selected):
+            embs[selected] = self.embedder.compute_embedding(
+                img_numpy, dets[selected, :4], tag
+            )
+            embedded[selected] = True
+        return embs, embedded
+
+    def record_embedding_frame(self, tag, seconds):
+        if not self.selective_log_dir:
+            return
+        video, frame = tag.split(":", 1)
+        detections, extracted = self._last_embedding_counts
+        self.embedding_records.append(
+            (video, int(frame), detections, extracted, float(seconds))
+        )
+
+    def dump_selective_log(self):
+        if not self.selective_log_dir or not self.embedding_records:
+            return
+        path = os.path.join(self.selective_log_dir, "embedding_profile.csv")
+        write_header = not os.path.exists(path)
+        with open(path, "a", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            if write_header:
+                writer.writerow(["video", "frame", "detections", "embeddings_extracted", "seconds"])
+            writer.writerows(self.embedding_records)
+        self.embedding_records = []
 
     def _occlusion_ratio(self, dets, occ_mode=None):
         mode = occ_mode or self.occ_mode
@@ -562,12 +680,6 @@ class OCSort(object):
         scale = min(img_tensor.shape[2] / img_numpy.shape[0], img_tensor.shape[3] / img_numpy.shape[1])
         dets[:, :4] /= scale
 
-        # Generate embeddings
-        dets_embs = np.ones((dets.shape[0], 1))
-        if not self.embedding_off and dets.shape[0] != 0:
-            # Shape = (num detections, 3, 512) if grid
-            dets_embs = self.embedder.compute_embedding(img_numpy, dets[:, :4], tag)
-
         # CMC
         if not self.cmc_off:
             transform = self.cmc.compute_affine(img_numpy, dets[:, :4], tag)
@@ -627,12 +739,18 @@ class OCSort(object):
             if np.any(np.isnan(pos)):
                 to_del.append(t)
             else:
-                trk_embs.append(self.trackers[t].get_emb())
+                trk_embs.append(
+                    self.trackers[t].get_emb(self.template_mode, self.gallery_size)
+                )
         trks = np.ma.compress_rows(np.ma.masked_invalid(trks))
         # Shape = (num_trackers, 3, 512) if grid
         trk_embs = np.array(trk_embs)
         for t in reversed(to_del):
             self.trackers.pop(t)
+
+        # Gate against camera-corrected, current Kalman predictions so the
+        # geometric ambiguity test matches the boxes used by association.
+        dets_embs, embedded_mask = self._compute_embeddings(img_numpy, dets, tag)
 
         velocities = np.array([trk.velocity if trk.velocity is not None else np.array((0, 0)) for trk in self.trackers])
         last_boxes = np.array([trk.last_observation for trk in self.trackers])
@@ -663,7 +781,11 @@ class OCSort(object):
                 int(m[0]), self.trackers[m[1]], dets_alpha
             )
             self.trackers[m[1]].update(dets[m[0], :])
-            self.trackers[m[1]].update_emb(dets_embs[m[0]], alpha=alpha)
+            if embedded_mask[m[0]]:
+                self.trackers[m[1]].update_emb(
+                    dets_embs[m[0]], alpha=alpha, template_mode=self.template_mode,
+                    gallery_size=self.gallery_size
+                )
             applied_alpha[int(m[0])] = float(alpha)
             if occ_use is not None:
                 applied_occ[int(m[0])] = float(occ_use)
@@ -707,7 +829,12 @@ class OCSort(object):
                         int(det_ind), self.trackers[trk_ind], dets_alpha
                     )
                     self.trackers[trk_ind].update(dets[det_ind, :])
-                    self.trackers[trk_ind].update_emb(dets_embs[det_ind], alpha=alpha)
+                    if embedded_mask[det_ind]:
+                        self.trackers[trk_ind].update_emb(
+                            dets_embs[det_ind], alpha=alpha,
+                            template_mode=self.template_mode,
+                            gallery_size=self.gallery_size
+                        )
                     applied_alpha[int(det_ind)] = float(alpha)
                     if occ_use is not None:
                         applied_occ[int(det_ind)] = float(occ_use)
@@ -730,6 +857,7 @@ class OCSort(object):
             if self._comp is not None:
                 trk.occ_smooth = float(self._comp["occ_applied"][i])
             self.trackers.append(trk)
+        self._last_embedding_counts = (len(dets), int(embedded_mask.sum()))
         i = len(self.trackers)
         for trk in reversed(self.trackers):
             if trk.last_observation.sum() < 0:
