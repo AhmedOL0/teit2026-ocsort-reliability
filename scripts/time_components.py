@@ -45,7 +45,9 @@ def main():
             (tensor, _img), _target, info, _id = next(it)
         except StopIteration:
             break
-        frame_id, file_name = int(info[2]), info[4]
+        _fid = info[2][0] if isinstance(info[2], (list, tuple)) else info[2]
+        _fn = info[4][0] if isinstance(info[4], (list, tuple)) else info[4]
+        frame_id, file_name = int(_fid), str(_fn)
         seq = file_name.split("/")[0]
         tag = f"{seq}:{frame_id}"
         t = tensor.to(device) if device == "cuda" else tensor
