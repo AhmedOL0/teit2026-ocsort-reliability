@@ -1,0 +1,67 @@
+"""Prepare a TrackEval copy whose MOT20-train GT matches a chosen split.
+
+Modes:
+  first_half: MOT20-01/02 first halves (frames 1..215 / 1..1391).
+  full: all four sequences at full length.
+
+GT lines are filtered/reindexed from the source dataset GT; seqinfo.ini
+seqLength is rewritten accordingly. The source TrackEval tree is copied
+(excluding previous tracker outputs) so the original half-split GT used by
+the main experiment stays untouched.
+
+Usage:
+    python scripts/prepare_split_gt.py --trackeval-src ../TrackEval \
+        --dest %TEMP%/TrackEval_val --source-gt-root ../datasets/MOT20/train \
+        --mode first_half
+"""
+
+import argparse
+import re
+import shutil
+from pathlib import Path
+
+SEQS = ["MOT20-01", "MOT20-02", "MOT20-03", "MOT20-05"]
+FIRST_HALF_LEN = {"MOT20-01": 215, "MOT20-02": 1391}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--trackeval-src", required=True)
+    ap.add_argument("--dest", required=True)
+    ap.add_argument("--source-gt-root", required=True)
+    ap.add_argument("--mode", choices=["first_half", "full"], required=True)
+    args = ap.parse_args()
+    src = Path(args.trackeval_src)
+    dest = Path(args.dest)
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(
+        src, dest,
+        ignore=shutil.ignore_patterns("data", "__pycache__"),
+    )
+    # Recreate only the GT tree we need (data/ was excluded above).
+    gt_root = dest / "data" / "gt" / "mot_challenge" / "MOT20-train"
+    gt_root.mkdir(parents=True, exist_ok=True)
+    wanted = ["MOT20-01", "MOT20-02"] if args.mode == "first_half" else SEQS
+    for seq in wanted:
+        src_gt = Path(args.source_gt_root) / seq / "gt" / "gt.txt"
+        limit = FIRST_HALF_LEN.get(seq) if args.mode == "first_half" else None
+        out_lines = []
+        for line in open(src_gt):
+            frame = int(float(line.split(",")[0]))
+            if limit is not None and frame > limit:
+                continue
+            out_lines.append(line.rstrip("\n"))
+        seq_dir = gt_root / seq / "gt"
+        seq_dir.mkdir(parents=True, exist_ok=True)
+        (seq_dir / "gt.txt").write_text("\n".join(out_lines) + "\n")
+        info = open(Path(args.source_gt_root) / seq / "seqinfo.ini").read()
+        if limit is not None:
+            info = re.sub(r"seqLength=\d+", f"seqLength={limit}", info)
+        (gt_root / seq / "seqinfo.ini").write_text(info)
+        print(seq, "mode", args.mode, "lines", len(out_lines))
+    print("prepared", dest)
+
+
+if __name__ == "__main__":
+    main()
