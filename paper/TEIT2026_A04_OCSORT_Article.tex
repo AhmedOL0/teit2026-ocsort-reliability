@@ -311,51 +311,53 @@ Figure~\ref{fig:pipeline} summarises the pipeline.
 \centering
 \begin{tikzpicture}[
   x=1cm, y=1cm,
-  stage/.style={draw=blue!48!black, fill=blue!5, rounded corners=2pt,
-    align=center, text width=3.45cm, minimum height=1.18cm,
-    inner sep=7pt, font=\normalsize, line width=0.8pt},
-  assoc/.style={draw=blue!58!black, fill=blue!12, rounded corners=2pt,
-    align=center, text width=4.55cm, minimum height=1.25cm,
-    inner sep=7pt, font=\normalsize\bfseries, line width=0.9pt},
-  output/.style={draw=gray!65!black, fill=gray!8, rounded corners=2pt,
-    align=center, text width=3.45cm, minimum height=1.18cm,
-    inner sep=7pt, font=\normalsize, line width=0.8pt},
-  update/.style={draw=orange!70!black, fill=orange!10, rounded corners=2pt,
-    align=center, text width=4.15cm, minimum height=1.2cm,
-    inner sep=7pt, font=\normalsize, line width=0.9pt},
-  note/.style={draw=gray!55, fill=gray!4, rounded corners=2pt,
-    align=center, text width=3.45cm, minimum height=0.9cm,
-    inner sep=5pt, font=\small, dashed},
-  flow/.style={-{Latex[length=2.5mm]}, semithick, draw=blue!55!black},
-  feedback/.style={-{Latex[length=2.5mm]}, semithick, dashed,
-    draw=orange!80!black},
-  lab/.style={font=\small, fill=white, inner sep=2pt,
+  core/.style={draw=blue!55!black, fill=blue!4, rounded corners=3pt,
+    align=center, text width=3.2cm, minimum height=1.0cm,
+    inner sep=7pt, font=\small, line width=0.8pt},
+  assoc/.style={draw=blue!60!black, fill=blue!10, rounded corners=3pt,
+    align=center, text width=4.35cm, minimum height=1.08cm,
+    inner sep=7pt, font=\small, line width=1pt},
+  output/.style={draw=gray!70!black, fill=gray!5, rounded corners=3pt,
+    align=center, text width=3.2cm, minimum height=1.0cm,
+    inner sep=7pt, font=\small, line width=0.8pt},
+  appearance/.style={draw=teal!60!black, fill=teal!5, rounded corners=3pt,
+    align=center, text width=3.55cm, minimum height=0.95cm,
+    inner sep=7pt, font=\small, line width=0.8pt},
+  update/.style={draw=orange!72!black, fill=orange!9, rounded corners=3pt,
+    align=center, text width=3.55cm, minimum height=0.95cm,
+    inner sep=7pt, font=\small, line width=0.9pt},
+  baseline/.style={draw=gray!55, fill=gray!3, rounded corners=3pt,
+    align=center, text width=13.2cm, minimum height=0.62cm,
+    inner sep=5pt, font=\small, dashed, line width=0.7pt},
+  flow/.style={-{Latex[length=2.3mm]}, semithick, draw=blue!55!black},
+  branch/.style={-{Latex[length=2.3mm]}, semithick, draw=teal!60!black},
+  feedback/.style={-{Latex[length=2.3mm]}, semithick, dashed,
+    draw=orange!75!black},
+  lab/.style={font=\footnotesize, fill=white, inner sep=2.5pt,
     text=black!80}
 ]
-\node[stage]  (det)    at (0,1.25)  {Fixed detections\\YOLOX-X boxes};
-\node[assoc]  (assoc)  at (6,1.25)  {First-stage association at $t$\\motion + IoU + appearance similarity};
-\node[output] (tracks) at (12,1.25) {Track assignments\\and matched detections};
-\node[note]   (base)   at (0,-1.35) {Baseline: motion + IoU only\\no ReID descriptors or template};
-\node[stage]  (cues)   at (5,-1.35) {Matched detection cues\\score $s_t$, occlusion $a_t$, descriptor $f_t$};
-\node[update] (update) at (10.8,-1.35) {Post-match EMA update\\set $\alpha_t$ from $s_t,a_t$; store $m_t$};
+\node[core]   (det)    at (0,1.35)   {Fixed detections\\YOLOX-X boxes};
+\node[assoc]  (assoc)  at (6.3,1.35) {Association at frame $t$\\motion + IoU\\appearance variants: $m_{t-1}^{\top}f_t$};
+\node[output] (tracks) at (12.6,1.35) {Track matches\\IDs + matched detections};
+\node[appearance] (feat) at (1.3,-0.25) {Appearance features\\OSNet descriptor $f_t$};
+\node[appearance] (cues) at (8.0,-0.25) {Matched detection cues\\score $s_t$ and occlusion $a_t$};
+\node[update] (update) at (12.6,-0.25) {Post-match EMA update\\$\alpha_t(s_t,a_t) \rightarrow m_t$};
+\node[baseline] (base) at (6.3,-1.65)
+  {Baseline control: ReID is off; association uses motion and IoU only.};
 
 \draw[flow] (det.east) -- (assoc.west);
 \draw[flow] (assoc.east) -- (tracks.west);
-\draw[flow] (tracks.south west) to[out=225,in=45] (cues.north east);
-\draw[flow] (cues.east) -- (update.west);
-\draw[feedback] (update.north east) -- ++(1.25,0) -- ++(0,3.05)
-  -- node[lab,above] {$m_t$ first used at frame $t+1$} (assoc.north);
-\node[font=\scriptsize, text=teal!55!black, align=center]
-  at (6,0.1) {Appearance variants\\extract $f_t$ with OSNet};
-\draw[-{Latex[length=2mm]}, semithick, draw=teal!55!black]
-  (6,0.35) -- (assoc.south);
+\draw[branch] (det.south) -- (feat.north);
+\draw[branch] (feat.east) -- (assoc.south west);
+\draw[flow] (tracks.south) to[out=270,in=25] (cues.north east);
+\draw[branch] (cues.east) -- (update.west);
+\draw[feedback] (update.east) -- ++(0.55,0) -- ++(0,3.1)
+  -- node[lab,above] {$m_t$ becomes prior template at frame $t+1$} (assoc.north);
 \end{tikzpicture}
-\caption{Controlled pipeline. The detector and association settings are fixed
-across the appearance variants, which differ only in the template update.
-Frame-$t$ association uses descriptor $f_t$ and the prior template $m_{t-1}$.
-After matching, score $s_t$ and geometric occlusion $a_t$ set the EMA gain;
-the resulting $m_t$ is first used at frame $t+1$. The baseline omits the ReID
-and template-update branch.}
+\caption{Controlled pipeline. Detector output and association settings are
+fixed across appearance variants, which differ only in the post-match EMA
+update; the baseline disables ReID. A frame-$t$ update first affects
+association at frame $t+1$.}
 \label{fig:pipeline}
 \end{figure*}
 
