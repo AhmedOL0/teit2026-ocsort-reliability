@@ -31,6 +31,11 @@ def main():
                     help="label=experiment-folder (repeatable)")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    # TrackEval resolves the seqmap as <SEQMAP_FOLDER>/<BENCHMARK>-<SPLIT>.txt;
+    # stage our val seqmap under that name.
+    seqmap_dir = args.out / "seqmaps"
+    seqmap_dir.mkdir(parents=True, exist_ok=True)
+    (seqmap_dir / "MOT20-val.txt").write_text(args.seqmap.read_text(encoding="utf-8"))
 
     for spec in args.variant:
         label, exp = spec.split("=", 1)
@@ -47,10 +52,11 @@ def main():
         command = [
             sys.executable,
             str(args.trackeval / "scripts" / "run_mot_challenge.py"),
+            "--BENCHMARK", "MOT20",
             "--SPLIT_TO_EVAL", "val",
             "--METRICS", "HOTA", "CLEAR", "Identity",
             "--GT_FOLDER", str(args.gt_val.resolve()),
-            "--SEQMAP_FILE", str(args.seqmap.resolve()),
+            "--SEQMAP_FOLDER", str(seqmap_dir.resolve()),
             "--SKIP_SPLIT_FOL", "True",
             "--TRACKERS_TO_EVAL", "",
             "--TRACKER_SUB_FOLDER", "",
