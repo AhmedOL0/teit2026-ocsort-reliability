@@ -2,6 +2,7 @@
 
 Modes:
   first_half: MOT20-01/02 first halves (frames 1..215 / 1..1391).
+  first_half_all: all four sequences' first halves (215/1392/1203/1658).
   full: all four sequences at full length.
 
 GT lines are filtered/reindexed from the source dataset GT; seqinfo.ini
@@ -29,6 +30,7 @@ def _on_rm_error(func, path, _exc_info):
 
 SEQS = ["MOT20-01", "MOT20-02", "MOT20-03", "MOT20-05"]
 FIRST_HALF_LEN = {"MOT20-01": 215, "MOT20-02": 1391}
+FIRST_HALF_ALL_LEN = {"MOT20-01": 215, "MOT20-02": 1392, "MOT20-03": 1203, "MOT20-05": 1658}
 
 
 def main():
@@ -36,7 +38,7 @@ def main():
     ap.add_argument("--trackeval-src", required=True)
     ap.add_argument("--dest", required=True)
     ap.add_argument("--source-gt-root", required=True)
-    ap.add_argument("--mode", choices=["first_half", "full"], required=True)
+    ap.add_argument("--mode", choices=["first_half", "first_half_all", "full"], required=True)
     args = ap.parse_args()
     src = Path(args.trackeval_src)
     dest = Path(args.dest)
@@ -52,7 +54,12 @@ def main():
     wanted = ["MOT20-01", "MOT20-02"] if args.mode == "first_half" else SEQS
     for seq in wanted:
         src_gt = Path(args.source_gt_root) / seq / "gt" / "gt.txt"
-        limit = FIRST_HALF_LEN.get(seq) if args.mode == "first_half" else None
+        if args.mode == "first_half":
+            limit = FIRST_HALF_LEN.get(seq)
+        elif args.mode == "first_half_all":
+            limit = FIRST_HALF_ALL_LEN.get(seq)
+        else:
+            limit = None
         out_lines = []
         for line in open(src_gt):
             frame = int(float(line.split(",")[0]))
