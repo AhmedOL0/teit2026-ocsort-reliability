@@ -1,0 +1,6 @@
+variant,n_detections,mean_occlusion,pct_nonzero,mean_abs_change_vs_tracker_rule,p95_abs_change_vs_tracker_rule,pct_change_gt_0.01,corr_with_tracker_rule
+bottom_r0.50,439709,0.2651,74.19,0.0,0.0,0.0,1.0
+bottom_r0.25,439709,0.2654,74.3,0.0002,0.0,0.24,0.9997
+bottom_r0.75,439709,0.2585,72.71,0.0067,0.0,4.45,0.9874
+bottom_r1.00,439709,0.2005,59.68,0.0646,0.3861,29.02,0.8501
+centre_r0.50,439709,0.2632,73.99,0.0114,0.0848,7.01,0.9775

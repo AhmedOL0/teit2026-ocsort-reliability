@@ -20,6 +20,9 @@
 | DanceTrack full-precision per-sequence metrics, paired bootstrap for six metrics, and leave-one-sequence-out sensitivity | `evidence/dance_metrics_full_precision.csv`, `evidence/dance_sequence_deltas.csv`, `evidence/dance_sequence_bootstrap.csv`, `scripts/build_dance_metrics_full_precision.py`, `scripts/analyze_dance_sequences.py`, `results/figures/dance_sequence_deltas.pdf` |
 | Exploratory DanceTrack overlap-exposure moderator analysis | `evidence/dance_overlap_exposure.csv`, `evidence/dance_overlap_moderation.csv`, `scripts/analyze_dance_overlap_moderation.py` |
 | Occlusion coefficient audit | `evidence/coefficient_audit.csv`, `results/logs/matched/` (full component logs in the `v1.1.0` release asset) |
+| Score-occlusion dependence and gain-change stratification | `evidence/score_occlusion_analysis.csv`, `scripts/score_occlusion_analysis.py` |
+| Occlusion-estimate sensitivity to front-box ordering and area ratio | `evidence/occlusion_sensitivity.csv`, `scripts/occlusion_sensitivity.py` |
+| Citation and bibliography mapping audit | `scripts/reference_audit.py` |
 | MOT20 and DanceTrack overlap-event boundary-consistency denominators and rates | `evidence/recovery_metric.csv`, `evidence/dance_recovery_event_denominators.csv`, `scripts/recovery_metric.py` |
 | Qualitative examples | `results/figures/qualitative_examples.pdf`, `results/figures/qualitative_examples_cases.json`, `results/figures/qualitative_examples_labeled.pdf`, `scripts/label_qualitative.py` |
 | Per-sequence values | `scripts/per_sequence_metrics.csv`, `paper/TEIT2026_A04_OCSORT_Article.tex` |
