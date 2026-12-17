@@ -12,6 +12,7 @@
 \usepackage{balance}
 \usepackage{cuted}
 \usepackage{capt-of}
+\usepackage[hidelinks]{hyperref}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 
@@ -804,7 +805,7 @@ indicator rather than a complete measure of trajectory recovery.
 \setlength{\tabcolsep}{4pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcrrrcc@{}}
 \toprule
-Dataset & Tracker & Duration & Candidates & Eligible & Recovered & Conditional & All-candidate \\
+Dataset & Tracker & Duration & Candidates & Eligible & \shortstack{Boundary-consistent\\events} & \shortstack{Conditional\\consistency rate} & \shortstack{All-candidate\\rate} \\
  & & & & & & rate & rate \\
 \midrule
 MOT20 & Baseline & Short & 3124 & 1915 & 1894 & 98.9\% & 60.6\% \\
@@ -834,7 +835,8 @@ DanceTrack & Full & Short & 4677 & 3269 & 2937 & 89.8\% & 62.8\% \\
 \end{tabular*}
 \par\vspace{4pt}
 \caption{Exploratory overlap-event boundary identity consistency by duration. Short events last 3--29
-frames; long events last at least 30 frames. Conditional rate is recovered/
+frames; long events last at least 30 frames. Conditional consistency rate is
+boundary-consistent events/
 eligible; all-candidate rate is recovered/GT candidates. Eligibility requires
 valid matches on both sides of an event and varies by tracker.}
 \label{tab:recovery}
@@ -1050,11 +1052,9 @@ the same \texttt{matched-range-experiment} branch and are recorded in committed
 evidence tables. The earlier main-branch experiment
 remains preserved unchanged at tag \texttt{v1.0.0} with its own release.
 
-{\footnotesize Current article PDF (matched-range branch):
-\url{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/matched-range-experiment/paper/TEIT2026_A04_OCSORT_Article.pdf}\\
-Repository: \url{https://github.com/AhmedOL0/teit2026-ocsort-reliability/tree/matched-range-experiment}\\
-Release (raw outputs, tag v1.2.0):
-\path{github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0}\par}
+{\footnotesize Online resources: \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/matched-range-experiment/paper/TEIT2026_A04_OCSORT_Article.pdf}{current article PDF};
+\href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/tree/matched-range-experiment}{repository branch};
+\href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0}{v1.2.0 release assets}.\par}
 
 \section{Conclusion}
 
