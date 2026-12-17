@@ -1231,12 +1231,13 @@ as the \texttt{v1.2.0} release asset.}
 
 \twocolumn[{%
 \section{Run Configurations}
+}]
+\begin{minipage}{\columnwidth}
 \noindent MOT20 runs use \texttt{--dataset mot20}; appearance variants also
 use \texttt{--grid\_off}. DanceTrack uses separate detector and ReID caches.
 The flag \texttt{reliability} implements the score and current-frame
 occlusion rule in Section~III. Appearance runs use base weight 0.75 with
 adaptive weighting, except E1 and Control A.\par\vspace{6pt}
-}]
 
 \begingroup
 \small
@@ -1261,6 +1262,7 @@ Broader & E1/E2/E3/E4/E6 on full MOT20 use \texttt{--split full --cmc\_off}; Dan
 \captionof{table}{Run configurations and evaluation scope.}
 \label{tab:configurations}
 \endgroup
+\end{minipage}
 
 \newpage
 \section{Additional Reproducibility Details}
