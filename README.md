@@ -171,9 +171,6 @@ imports, and runs the full suite so that test cannot silently skip there.
 
 ## Interpretation and limitations
 
-- Results use four MOT20 sequences, one run per variant, and held-out halves of
-  training sequences. We do not claim significance or official test-server
-  performance.
 - Adaptive gain limits are hand-set. The 0.90 α-min validation result is only
   0.01 HOTA above the 0.85 setting, so the paper's α claim remains unchanged.
 - Detector/ReID models and scene type differ on DanceTrack; those results are

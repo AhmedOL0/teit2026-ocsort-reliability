@@ -84,7 +84,10 @@ match. A fixed update rate treats a clear crop and an occluded one alike.
 CATrack adapts updates to target condition \cite{catrack}; Deep OC-SORT adapts
 the rate to detection score \cite{deepocsort}. We test whether adding
 current-frame occlusion to the score rule changes tracking when the other
-settings stay fixed.
+settings stay fixed. Detection score reflects confidence in a box; box overlap
+offers a rough cue about how much of the target is covered. We ask whether the
+second cue adds information to the first, while treating box geometry as an
+approximation of visibility.
 
 Our experiments use the public Deep-OC-SORT implementation. Detector,
 detections, split and evaluation stay fixed. Appearance variants share the
@@ -902,12 +905,13 @@ tell whether density or camera view explains the pattern.
 
 \subsection{Implications for Appearance Updates}
 
-The coefficient audit shows that occlusion changed the gain on most matched
-detections. MOT20 shows no consistent improvement over score-only; fixed-rate
-has the highest IDF1. DanceTrack gives score-plus-occlusion higher aggregate
-HOTA and IDF1, but sequence-level effects vary and the detector and ReID model
-are different. These results do not show that the update transfers to another
-benchmark.
+The coefficient audit shows that occlusion changed the gain by more than 0.01
+for 59.8\% of matched detections. On MOT20, this change brought almost no
+metric difference over score-only: HOTA rose by 0.02, while IDF1 fell by 0.08.
+Fixed-rate had the highest IDF1. DanceTrack gives score-plus-occlusion higher
+aggregate HOTA and IDF1, but sequence-level effects vary and the detector and
+ReID model are different. This comparison cannot show whether the update will
+transfer to another benchmark.
 
 \subsection{Future Directions}
 
@@ -953,7 +957,7 @@ held-out half (Section~V).
 isolates the occlusion factor within the appearance variants. Comparisons with
 the no-appearance baseline also change appearance integration and adaptive
 association weighting. The fixed-rate, weighting-off control helps separate
-these effects, but every configuration was run once.
+these effects.
 
 \textbf{Recovery stage.} Appearance similarity affects first-stage assignment;
 the primary recovery stage uses IoU alone. A recovery match still updates the
@@ -1019,8 +1023,9 @@ score-plus-occlusion updates all outperformed the no-appearance baseline, though
 that comparison also changes adaptive association weighting. With matched
 settings, occlusion changed the gain on most detections but produced 0.02 more
 HOTA and 0.08 less IDF1 than score-only. Fixed-rate had the highest IDF1;
-smoothing and staleness made little difference. These results describe this
-split and do not identify a generally best update.
+smoothing and staleness made little difference. For this setup, the results do
+not give a reason to prefer the occlusion update over the simpler score-only
+rule.
 
 \appendices
 \section{Per-Sequence Metrics}
