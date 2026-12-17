@@ -9,7 +9,7 @@
 \usepackage{url}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
-%\usepackage{balance}
+\usepackage{balance}
 \usepackage{cuted}
 \usepackage{capt-of}
 \usepackage[hidelinks,hypertexnames=false]{hyperref}
@@ -1187,7 +1187,7 @@ visible. HOTA, AssA, MOTA and IDF1 are percentages; IDSW and Frag are counts.
 
 \begin{table*}[t]
 \centering
-\small
+\footnotesize
 \renewcommand{\arraystretch}{1.12}
 \setlength{\tabcolsep}{6pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccccc@{}}
@@ -1238,8 +1238,8 @@ denominators for overlap recovery are described in Section~IV.
 
 \begin{table*}[t]
 \centering
-\small
-\renewcommand{\arraystretch}{1.14}
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
 \setlength{\tabcolsep}{7pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
@@ -1281,8 +1281,8 @@ commit \texttt{262a350fc974b0717e183125b5bf1e4c21e39252}.
 
 \begin{table*}[t]
 \centering
-\small
-\renewcommand{\arraystretch}{1.14}
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
 \setlength{\tabcolsep}{7pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
@@ -1321,7 +1321,7 @@ All values are percentages except IDSW and Frag, which are counts.}
 \label{tab:fullcmc}
 \par\vspace{8pt}\hrule\vspace{8pt}
 \begingroup
-\renewcommand{\arraystretch}{1.32}
+\renewcommand{\arraystretch}{1.20}
 \setlength{\tabcolsep}{8pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.31\textwidth}p{0.62\textwidth}@{}}
 \toprule
@@ -1377,6 +1377,7 @@ Broader & Full MOT20; DanceTrack & E1/E2/E3/E4/E6 on full MOT20 use \texttt{--sp
 \caption{Run configurations and evaluation scope.}
 \label{tab:configurations}
 \end{table*}
+\clearpage
 
 \section{Additional Reproducibility Details}
 
