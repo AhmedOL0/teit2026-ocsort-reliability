@@ -12,7 +12,7 @@
 \usepackage{balance}
 \usepackage{cuted}
 \usepackage{capt-of}
-\usepackage[hidelinks]{hyperref}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 
@@ -744,12 +744,45 @@ bootstrap resamples the full-precision per-sequence TrackEval metrics 50,000
 times with a fixed seed. We recomputed those metrics from the released v1.2.0
 outputs and saved them in \path{evidence/dance_metrics_full_precision.csv}.
 These intervals describe variation across sequences, not across repeated
-runs. All variants beat the baseline in aggregate, but DanceTrack uses a
+runs. Table~\ref{tab:dance-bootstrap} extends the paired summary to all six
+reported metrics and shows the leave-one-sequence-out range for each mean.
+All bootstrap intervals include zero; the point estimates therefore do not
+show a consistent per-sequence gain. All variants beat the baseline in
+aggregate, but DanceTrack uses a
 different detector, embedder and scene distribution from MOT20. The contrast
 is descriptive; differences may reflect the update rule, detector, ReID model
 or dataset, so this comparison cannot isolate cross-dataset transfer.
 Table~\ref{tab:dance} gives the full metrics, and
 Figure~\ref{fig:dance-sequence-delta} shows the sequence-level differences.
+
+\begin{table*}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrcr@{}}
+\toprule
+Metric & Mean difference [95\% CI] & Median & Positive / negative / tie & Leave-one-out mean range \\
+\midrule
+HOTA (points) & $+0.63\;[-0.50,\;1.93]$ & 0.00 & 11 / 12 / 2 & $[0.23,\;0.87]$ \\
+AssA (points) & $+0.74\;[-0.91,\;2.51]$ & 0.00 & 11 / 12 / 2 & $[0.20,\;1.17]$ \\
+MOTA (points) & $-0.04\;[-0.08,\;0.00]$ & $-0.04$ & 8 / 15 / 2 & $[-0.05,\;-0.02]$ \\
+IDF1 (points) & $+0.84\;[-0.74,\;2.57]$ & $+0.03$ & 14 / 9 / 2 & $[0.34,\;1.18]$ \\
+IDSW (count) & $+0.08\;[-1.56,\;1.68]$ & 0 & 10 / 8 / 7 & $[-0.25,\;0.46]$ \\
+Frag (count) & $-0.88\;[-2.00,\;0.16]$ & 0 & 7 / 11 / 7 & $[-1.08,\;-0.58]$ \\
+\bottomrule
+\end{tabular*}
+\par\vspace{6pt}
+\caption{Paired per-sequence differences for DanceTrack score+occlusion
+minus score-only ($n=25$). The mean and percentile interval come from 50,000
+paired bootstrap resamples of sequences; the final column gives the range of
+the mean after omitting one sequence at a time. Positive values indicate a
+larger metric or count for score+occlusion. These sequence-level summaries
+are distinct from the combined TrackEval values and do not measure
+run-to-run variation. The intervals are descriptive; the six rows are not
+separate significance tests.}
+\label{tab:dance-bootstrap}
+\end{table*}
 
 \begin{figure*}[t]
 \centering

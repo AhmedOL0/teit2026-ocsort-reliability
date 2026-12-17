@@ -28,6 +28,10 @@ not establish that the method improves tracking in general.
   as an additional signal in a confidence-based EMA.
 - Kept the new literature comparisons distinct from direct baselines: these
   methods use different trackers, datasets or association changes.
+- Extended the paired DanceTrack sequence bootstrap from HOTA and IDF1 to all
+  six reported metrics. Added leave-one-sequence-out ranges for each macro
+  mean and a paper table that distinguishes sequence variation from
+  run-to-run uncertainty. The intervals include zero for all six metrics.
 
 ## Proposed experiments
 
@@ -68,9 +72,19 @@ hashes, evaluation commands and generated tables. Distinguish results that can
 be regenerated from the committed evidence from runs that still require
 external data or model files.
 
-## Current execution blockers
+## Current execution constraints
 
-The MOT20 training images and detector/ReID checkpoints are external and are
-not present at the repository's default paths in this checkout. The broader
-experiments therefore need those files and a configured upstream tracker
-environment before they can run. No new benchmark result is claimed here.
+The workstation has MOT20 and DanceTrack images, detector/ReID checkpoints,
+and caches in an adjacent Deep-OC-SORT checkout, but these files are not part
+of this repository. They support local reruns when mounted or copied into the
+expected paths; they are not reproducible from a clean clone without separate
+asset setup. MOT17 images are also present locally, but the available detector
+was trained on MOT17, so that split is not an independent held-out evaluation.
+
+The current benchmarks still provide only four MOT20 training sequences and
+one run per configuration. DanceTrack adds 25 validation sequences, but its
+detector and ReID model differ from the MOT20 setup. Stronger journal evidence
+requires a genuinely independent test protocol, repeated or stochastic-run
+variation where applicable, and comparisons with current trackers under
+matched detector and data settings. The new bootstrap table is an analysis of
+existing outputs, not a new tracker run or a substitute for those experiments.

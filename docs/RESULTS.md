@@ -117,7 +117,20 @@ intervals describe sequence variation, not repeated-run uncertainty. See
 `scripts/build_dance_metrics_full_precision.py` (run it with
 `--eval-dir evidence/dance_eval` after TrackEval evaluation). The detector,
 embedder and scene type differ on DanceTrack, so the contrast is descriptive,
-not causal. DanceTrack overlap-event boundary consistency (exploratory) is
+not causal.
+
+The paired sequence bootstrap also covers AssA, MOTA, IDSW and fragmentation.
+The percentile intervals include zero for all six metrics. Mean per-sequence
+differences are +0.740 AssA points (95% interval [-0.907, 2.509]), -0.038
+MOTA points ([-0.085, 0.005]), +0.08 IDSW ([-1.56, 1.68]) and -0.88
+fragmentations ([-2.00, 0.16]). Leave-one-sequence-out mean ranges are
+[+0.203, +1.175] AssA, [-0.047, -0.024] MOTA, [-0.25, +0.46] IDSW and
+[-1.083, -0.583] fragmentations. These are equal-weight sequence summaries;
+they complement, rather than replace, the combined TrackEval values and do not
+estimate run-to-run variation. `scripts/analyze_dance_sequences.py`
+regenerates the summary.
+
+DanceTrack overlap-event boundary consistency (exploratory) is
 87.9% conditional overall for score+occlusion/full vs 87.7% score-only and
 84.2% baseline. For long events,
 the conditional rates are 76.4%, 74.3%, and 67.6%, respectively; all-candidate

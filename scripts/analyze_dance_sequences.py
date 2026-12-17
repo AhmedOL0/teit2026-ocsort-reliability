@@ -1,8 +1,11 @@
 """Compare DanceTrack score-only and score+occlusion by validation sequence.
 
 Writes per-sequence metric deltas, a deterministic paired sequence bootstrap
-summary (unweighted over sequences), and a HOTA/IDF1 dot plot. This describes
-between-sequence variation, not repeated-run uncertainty.
+summary (unweighted over sequences), and a HOTA/IDF1 dot plot. The bootstrap
+describes between-sequence variation, not repeated-run uncertainty. The
+leave-one-sequence-out range shows how much the macro mean changes when one
+validation sequence is omitted; it is a sensitivity check, not a confidence
+interval.
 """
 import csv
 from pathlib import Path
@@ -25,7 +28,7 @@ def main():
     variants = {v: {r["seq"]: r for r in rows if r["variant"] == v}
                 for v in ("score", "scoreocc")}
     seqs = sorted(set(variants["score"]) - {"COMBINED"})
-    metrics = ("HOTA", "IDF1", "MOTA", "IDSW", "Frag")
+    metrics = ("HOTA", "IDF1", "AssA", "MOTA", "IDSW", "Frag")
     deltas = []
     for seq in seqs:
         row = {"seq": seq}
@@ -43,10 +46,13 @@ def main():
 
     rng = np.random.default_rng(SEED)
     summary = []
-    for metric in ("HOTA", "IDF1"):
+    for metric in metrics:
         values = np.array([r[f"{metric}_delta_scoreocc_minus_score"] for r in deltas])
         samples = rng.choice(values, (REPLICATES, len(values)), replace=True).mean(axis=1)
         low, high = np.quantile(samples, [0.025, 0.975])
+        leave_one_out = np.array([
+            np.delete(values, index).mean() for index in range(len(values))
+        ])
         summary.append({
             "metric": metric, "n_sequences": len(values),
             "mean_delta": values.mean(), "median_delta": np.median(values),
@@ -54,6 +60,8 @@ def main():
             "positive": int((values > 0).sum()), "negative": int((values < 0).sum()),
             "ties": int((values == 0).sum()), "bootstrap_replicates": REPLICATES,
             "seed": SEED,
+            "leave_one_out_mean_min": leave_one_out.min(),
+            "leave_one_out_mean_max": leave_one_out.max(),
         })
     with (ROOT / "evidence" / "dance_sequence_bootstrap.csv").open(
         "w", newline="", encoding="utf-8"
