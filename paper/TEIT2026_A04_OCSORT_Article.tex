@@ -347,7 +347,7 @@ frame-level estimate. We also test a staleness factor,
 $\exp(-u_t/30)$, where $u_t$ is the time since the last matched update,
 measured before the Kalman update resets the counter. The full variant uses
 both mechanisms; ablations test each separately and neither (Section~IV).
-The temporal validation search found no measurable difference between
+The first-half validation search found no measurable difference between
 $\beta=0$ and $0.5$ at the reported precision (Section~V). Staleness is
 intended to limit the effect of a possibly unreliable crop after a long gap.
 Its ablation was nearly neutral here, so this experiment does not validate
@@ -563,7 +563,7 @@ Base appearance weight & 0.75, adaptive weighting on \\
 \end{tabular*}
 \par\vspace{5pt}
 \caption{Primary comparison settings. The gain bounds were hand-set for the
-main comparison; a separate temporal validation search and held-out tuned test
+main comparison; a separate first-half validation search and held-out tuned test
 are reported in Section~V. Thresholds and gains are dimensionless; input and
 crop sizes are pixels.}
 \label{tab:hyper}
@@ -725,7 +725,7 @@ at any tested range. We then evaluated the highest-scoring setting
 69.92 IDF1, below both untuned matched variants (53.43/70.19 and 53.45/70.11).
 The setting did not transfer, so the primary comparison retains the hand-set
 0.85 minimum. This difference alone does not show that the selected setting is
-overfit; the two temporal halves may differ. Appearance in the recovery round
+overfit; the two halves may differ. Appearance in the recovery round
 was also neutral (+0.003 HOTA). The reported HOTA values and settings are
 recorded in \path{evidence/validation_search_metrics.csv}; other TrackEval
 metrics for this two-sequence search were not reported.
@@ -748,7 +748,7 @@ Score + occlusion & 0.85 & 0.99 & 0 & 61.37 \\
 Score + occlusion & 0.90 & 0.99 & 0 & 61.57 \\
 \bottomrule
 \end{tabular*}
-\caption{MOT20-01/02 temporal validation search. The selected score+occlusion
+\caption{MOT20-01/02 first-half validation search. The selected score+occlusion
 setting ($\alpha_{\min}=0.90$, $\beta=0$) reaches 53.38 HOTA and 69.92 IDF1
 on the complete four-sequence second-half evaluation split (4,463 frames).
 The validation and evaluation portions use different frames from the same two
@@ -1058,8 +1058,8 @@ fixed.
 \textbf{Protocol.} We evaluate on held-out halves of MOT20 training sequences;
 we did not run the official MOT20 test server. The detector was trained on
 MOT17, so these results include a domain shift and should not be compared
-directly with leaderboard scores. The split is temporal rather than
-sequence-disjoint: a temporal split controls frame overlap but not
+directly with leaderboard scores. The split is time-based rather than
+sequence-disjoint: it controls frame overlap but not
 scene-specific dependence, because validation and evaluation frames come from
 the same two sequences. No hyperparameter was selected using second-half
 results; the single tuned setting was evaluated once on the held-out half and
@@ -1091,7 +1091,7 @@ changes it by 0.065 (29.0\% of boxes by more than 0.01). Tracking was not
 rerun for these variants, so their downstream effect is untested. A
 segmentation- or mask-based visibility estimate
 would be a different measurement; we did not implement one. We chose the
-primary gain range by hand. A separate temporal search
+primary gain range by hand. A separate first-half search
 selected a 0.90--0.99 minimum-gain setting, but it did not transfer to the
 held-out half (Section~V).
 
@@ -1316,7 +1316,7 @@ Score + occlusion + recovery appearance & 52.85 & 52.19 & 64.91 & 68.96 & 1946 &
 \end{tabular*}
 \par\vspace{9pt}
 \captionof{table}{Exploratory CMC-on MOT20 evaluation over all 8,931 training frames.
-This includes both temporal halves used elsewhere, so it is not independent.
+This includes both halves used elsewhere, so it is not independent.
 All values are percentages except IDSW and Frag, which are counts.}
 \label{tab:fullcmc}
 \par\vspace{8pt}\hrule\vspace{8pt}
