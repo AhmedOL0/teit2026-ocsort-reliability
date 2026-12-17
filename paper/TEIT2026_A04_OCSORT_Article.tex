@@ -1178,19 +1178,26 @@ Score + occlusion + recovery appearance & 52.85 & 52.19 & 64.91 & 68.96 & 1946 &
 This includes both temporal halves used elsewhere, so it is not independent.}
 \label{tab:fullcmc}
 \par\vspace{8pt}\hrule\vspace{8pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.26\textwidth}p{0.67\textwidth}@{}}
+\begingroup
+\renewcommand{\arraystretch}{1.32}
+\setlength{\tabcolsep}{8pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.31\textwidth}p{0.62\textwidth}@{}}
 \toprule
-Artifact & Location \\
+Evidence item & Repository location \\
 \midrule
-Source patch and modified source & \texttt{patches/}, \texttt{src/} \\
-Half-split GT and seqmap & \texttt{protocol/} \\
-Run and activation logs & \texttt{results/logs/matched/} \\
-Raw outputs and key component logs & \texttt{v1.2.0} release asset \\
-Metrics, audit, recovery and hash evidence & \texttt{evidence/} \\
-Article source & \texttt{paper/} \\
+Tracker patch and implementation & \texttt{patches/}, \texttt{src/} \\
+Split protocol, GT and sequence map & \texttt{protocol/} \\
+Run and coefficient logs & \texttt{results/logs/matched/} \\
+Raw tracker outputs and component logs & \texttt{v1.2.0} release asset \\
+Metrics, audits, recovery and checksums & \texttt{evidence/} \\
+Article source and compiled PDF & \texttt{paper/} \\
 \bottomrule
 \end{tabular*}
-\captionof{table}{Evidence map.}
+\endgroup
+\par\vspace{10pt}
+\captionof{table}{Evidence map for the matched-range study. Paths are relative
+to the repository root; raw tracker outputs and component logs are distributed
+as the \texttt{v1.2.0} release asset.}
 \label{tab:evidence}
 \end{table*}
 
