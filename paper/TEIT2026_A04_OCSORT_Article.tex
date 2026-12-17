@@ -764,7 +764,7 @@ per-sequence TrackEval metrics and describes between-sequence variation.}
 \label{fig:dance-sequence-delta}
 \end{figure*}
 
-\subsection{Overlap-Event Recovery (Exploratory)}
+\subsection{Overlap-Event Boundary Identity Consistency}
 
 Table~\ref{tab:recovery} reports an exploratory overlap-event boundary
 identity measure. For each GT identity $g$ and frame $t$, define an overlap
@@ -792,7 +792,10 @@ The short-event conditional rate is higher than the long-event rate on both
 datasets; the all-candidate rates also reflect event coverage. The separate
 recovery assignment uses IoU only, although its matched descriptors update
 templates as described in Section~III. This exploratory measure shows little
-difference between update rules on MOT20.
+difference between update rules on MOT20. It evaluates identity agreement at
+the event boundaries, not uninterrupted identity preservation throughout the
+overlap; it should therefore be interpreted as a boundary-consistency
+indicator rather than a complete measure of trajectory recovery.
 
 \begin{table*}[t]
 \centering
@@ -830,7 +833,7 @@ DanceTrack & Full & Short & 4677 & 3269 & 2937 & 89.8\% & 62.8\% \\
 \bottomrule
 \end{tabular*}
 \par\vspace{4pt}
-\caption{Exploratory overlap-event recovery by duration. Short events last 3--29
+\caption{Exploratory overlap-event boundary identity consistency by duration. Short events last 3--29
 frames; long events last at least 30 frames. Conditional rate is recovered/
 eligible; all-candidate rate is recovered/GT candidates. Eligibility requires
 valid matches on both sides of an event and varies by tracker.}
@@ -1226,44 +1229,40 @@ as the \texttt{v1.2.0} release asset.}
 \label{tab:evidence}
 \end{table*}
 
-\clearpage
+\twocolumn[{%
 \section{Run Configurations}
+\noindent MOT20 runs use \texttt{--dataset mot20}; appearance variants also
+use \texttt{--grid\_off}. DanceTrack uses separate detector and ReID caches.
+The flag \texttt{reliability} implements the score and current-frame
+occlusion rule in Section~III. Appearance runs use base weight 0.75 with
+adaptive weighting, except E1 and Control A.\par\vspace{6pt}
+}]
 
-The primary MOT20 configurations use \texttt{--dataset mot20}; their appearance
-runs also use \texttt{--grid\_off}. The broader DanceTrack runs use
-\texttt{--dataset dance} and the separate DanceTrack detector/ReID caches.
-The flag name \texttt{reliability} is historical; it implements the score and
-current-frame occlusion rule of Section~III. Appearance runs use base weight
-0.75 with adaptive weighting enabled, except the baseline and Control A.
-
-\begin{table*}[t]
-\centering
+\begingroup
 \small
-\renewcommand{\arraystretch}{1.32}
-\setlength{\tabcolsep}{6pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.12\textwidth}p{0.22\textwidth}p{0.58\textwidth}@{}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}p{0.17\columnwidth}p{0.78\columnwidth}@{}}
 \toprule
-ID & Configuration & Distinguishing settings and evaluation scope \\
+Experiment & Configuration and scope \\
 \midrule
-E1 & Baseline & \texttt{--emb\_off --aw\_off}. \\
-E2 & Fixed-rate & \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95}. \\
-E3 & Score matched & \texttt{--update\_mode score}; $\alpha_{\min}=0.85$, $\alpha_{\max}=0.99$. \\
-E4 & Score plus occlusion & \texttt{--update\_mode reliability --occ\_mode union}; same gain limits as E3. \\
-E5--E8 & Component ablations & E5 uses summed occlusion. E6 adds smoothing ($\beta=0.5$) and staleness; E7 uses staleness only ($\beta=0$); E8 uses smoothing with \texttt{--staleness\_off}. \\
-E9; Control A & Occlusion-only; fixed control & E9 uses \texttt{--update\_mode occlusion} with E4 gain limits. Control A uses E2 with \texttt{--aw\_off}. \\
-E10--E11; tuned E4 & Recovery and tuned gain & E10 adds \texttt{--recovery\_emb} to E4; E11 adds it to E6, enabling appearance in the IoU recovery round. Tuned E4 uses $\alpha_{\min}=0.90$. \\
-Broader & Full MOT20; DanceTrack & E1/E2/E3/E4/E6 on full MOT20 use \texttt{--split full --cmc\_off}; DanceTrack validation uses \texttt{--dataset dance}. \\
+E1 & Baseline: \texttt{--emb\_off --aw\_off}. \\
+E2 & Fixed-rate: \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95}. \\
+E3 & Score matched: \texttt{--update\_mode score}; $\alpha_{\min}=0.85$, $\alpha_{\max}=0.99$. \\
+E4 & Score plus occlusion: \texttt{--update\_mode reliability --occ\_mode union}; same limits as E3. \\
+E5--E8 & Component ablations: E5 uses summed occlusion; E6 adds smoothing ($\beta=0.5$) and staleness; E7 uses staleness only ($\beta=0$); E8 uses smoothing with \texttt{--staleness\_off}. \\
+E9; Control A & E9 uses \texttt{--update\_mode occlusion} with E4 limits; Control A uses E2 with \texttt{--aw\_off}. \\
+E10/E11 & Add \texttt{--recovery\_emb} to E4/E6, respectively, enabling appearance in the IoU recovery round. \\
+Tuned E4 & Set $\alpha_{\min}=0.90$. \\
+Broader & E1/E2/E3/E4/E6 on full MOT20 use \texttt{--split full --cmc\_off}; DanceTrack uses \texttt{--dataset dance}. \\
 \bottomrule
 \end{tabular*}
-\par\vspace{7pt}
-\caption{Run configurations and evaluation scope. Appearance runs use base
-weight 0.75 with adaptive weighting enabled, except the baseline and Control A.
-The primary MOT20 runs use \texttt{--dataset mot20}; appearance runs also use
-\texttt{--grid\_off}. DanceTrack uses separate detector and ReID caches.}
+\par\vspace{4pt}
+\captionof{table}{Run configurations and evaluation scope.}
 \label{tab:configurations}
-\end{table*}
+\endgroup
 
-\clearpage
+\newpage
 \section{Additional Reproducibility Details}
 
 \textbf{Split and leakage check.} The half split is the second half of each
@@ -1320,7 +1319,7 @@ are listed in \path{evidence/checksums.txt}.
 
 \bibitem{catrack} Y. Wang, R. Li, D. Zhang, M. Li, J. Cao, and Z. Zheng, ``CATrack: Condition-Aware Multi-Object Tracking with Temporally Enhanced Appearance Features,'' \emph{Knowledge-Based Systems}, vol. 308, art. 112760, 2025.
 
-\bibitem{p07} M. Li, Y. Zhang, Y. Jia, and Y. Yang, ``Advancing Multi-Object Tracking Through Occlusion Awareness and Trajectory Optimization,'' \emph{Knowledge-Based Systems}, vol. 310, art. 112930, 2025.
+\bibitem{p07} M. Li, Y. Zhang, Y. Jia, and Y. Yang, ``Advancing multi-object tracking through occlusion-awareness and trajectory optimization,'' \emph{Knowledge-Based Systems}, vol. 310, art. 112930, 2025, doi: 10.1016/j.knosys.2024.112930.
 
 \bibitem{lrfs} L. Van Ma, T. T. D. Nguyen, C. Shim, D. Y. Kim, N. Ha, and M. Jeon, ``Visual Multi-Object Tracking with Re-Identification and Occlusion Handling using Labeled Random Finite Sets,'' \emph{Pattern Recognition}, vol. 156, art. 110785, 2024.
 
