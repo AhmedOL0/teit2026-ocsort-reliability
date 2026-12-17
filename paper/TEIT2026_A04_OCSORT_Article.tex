@@ -416,13 +416,14 @@ alpha and the occlusion-induced change $\Delta\alpha$. The current-frame
 occlusion contribution is therefore isolated directly: before smoothing and
 staleness, $\Delta\alpha_t = (\alpha_{\max}-\alpha_{\min})\sigma_t a_t$.
 
-\textbf{Implementation note.} Our earlier main-branch experiment (tag
+\textbf{Implementation note.} The earlier experiment (tag
 \texttt{v1.0.0}) evaluated score plus summed current-frame occlusion with
 unmatched ranges; its smoothing was absent and its staleness factor was
-neutralised by the update order. This branch fixes the capture order, adds
-per-track smoothing state, uses matched ranges and the union estimate, and
-logs every applied coefficient. The two experiments are reported separately
-and their numbers must not be mixed.
+neutralised by the update order. The corrected implementation captures
+staleness before the track update, stores per-track smoothing state, uses
+matched gain ranges and the union estimate, and logs each applied coefficient.
+The two experiments are reported separately and their metrics should not be
+combined.
 
 \section{Experimental Setup}
 
@@ -533,8 +534,8 @@ specified in Section~V-G. DanceTrack metric evaluation instead reuses its
 DanceTrack YOLOX detection and SBS-S50 embedding caches. The reported FPS
 values cover the scopes stated in Section~V-G, not a single common deployment
 protocol. As a sanity
-check, the branch baseline and fixed-rate runs reproduce the original
-main-branch metrics exactly (53.01 HOTA for the baseline, 53.52 for fixed),
+check, the baseline and fixed-rate runs reproduce the earlier metrics exactly
+(53.01 HOTA for the baseline, 53.52 for fixed),
 as expected for unchanged code paths under the same caches.
 
 \subsection{Metrics}
@@ -1037,11 +1038,11 @@ The primary matched-range experiment is preserved at tag \texttt{v1.1.0}; the
 broader evaluation and supplementary outputs are preserved at tag
 \texttt{v1.2.0}. Later CMC-on, GMC, gallery, selective-extraction and recovery
 runs are recorded in committed evidence tables on the
-\texttt{matched-range-experiment} branch. The earlier main-branch experiment
+\texttt{main} branch. The earlier experiment
 remains at tag \texttt{v1.0.0} with its own release.
 
-{\footnotesize Online resources: \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/matched-range-experiment/paper/TEIT2026_A04_OCSORT_Article.pdf}{current article PDF};
-\href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/tree/matched-range-experiment}{repository branch};
+{\footnotesize Online resources: \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/main/paper/TEIT2026_A04_OCSORT_Article.pdf}{current article PDF};
+\href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/tree/main}{repository};
 \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0}{v1.2.0 release assets}.\par}
 
 \section{Conclusion}
@@ -1153,9 +1154,7 @@ results. Table~\ref{tab:evidence} maps the public artifacts. The repository
 is not a standalone rerun package: detector and ReID checkpoints, MOT20
 images, and upstream third-party folders are external. The post-v1.2.0
 supplementary experiments are recorded at commit
-\texttt{262a350fc974b0717e183125b5bf1e4c21e39252} on the
-\texttt{matched-range-experiment} branch; this manuscript revision is tracked
-separately in Git history.
+\texttt{262a350fc974b0717e183125b5bf1e4c21e39252}.
 
 \begin{table*}[t]
 \centering

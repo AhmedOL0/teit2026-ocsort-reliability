@@ -97,20 +97,20 @@ measurement. Full timing details are in `evidence/timing_summary.csv` and
 ## Historical v1.0.0 activation log
 
 The original `v1.0.0` log stores the per-detection gain from score and
-current-frame occlusion but did not separate their effects. In that version,
+current-frame occlusion but does not separate their effects. In that version,
 the staleness helper ran after the track update reset `time_since_update`, so
-it evaluated to 1 and had no effect. The matched-range branch captures
+it evaluated to 1 and had no effect. The matched-range implementation captures
 staleness before the update and records the applied and counterfactual gains;
 see `docs/IMPLEMENTATION_AUDIT.md` and `evidence/coefficient_audit.csv`.
 
-## Matched-range experiment (branch `matched-range-experiment`)
+## Matched-range experiment
 
-This branch reruns the comparison with the confound removed: score-only and
+The matched-range study controls the gain-range confound: score-only and
 score-plus-occlusion share the same gain limits (0.85-0.99), occlusion uses
 the union of front-box intersections, and every matched detection logs its
 score components so the occlusion contribution can be measured directly
-(`delta_alpha = 0.14 * sigma * a`). The `main` branch and tag `v1.0.0` keep
-the original experiment unchanged.
+(`delta_alpha = 0.14 * sigma * a`). Tag `v1.0.0` preserves the earlier
+experiment; the current implementation and results are on `main`.
 
 | Run | Flags | Role |
 |---|---|---|
@@ -138,7 +138,7 @@ sigma, occlusion (union and sum), both hypothetical alphas, the applied
 alpha and `delta_alpha`. Summarize with `scripts/coefficient_audit.py`.
 Evaluate with `scripts/eval_matched.py`.
 
-## Follow-up phases at current branch HEAD
+## Follow-up evaluations in `main`
 
 These runs supplement the primary second-half comparison. Their results are
 kept in separate evidence tables because the split or execution mode differs.

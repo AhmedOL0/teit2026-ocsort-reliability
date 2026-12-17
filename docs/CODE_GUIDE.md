@@ -11,8 +11,9 @@ runs. The full upstream diff is `patches/ocsort_changes.diff`.
   and post-update staleness issues are documented in
   `IMPLEMENTATION_AUDIT.md` as historical findings.
 - `v1.1.0` contains the matched-range core study. `v1.2.0` adds the broader
-  full-sequence, DanceTrack, tuning and recovery evaluations. Current branch
-  HEAD adds CMC-on, GMC, first-half and selective-extraction evidence.
+  full-sequence, DanceTrack, tuning and recovery evaluations. The current
+  `main` branch also includes CMC-on, GMC, first-half and selective-extraction
+  evidence.
 - `--update_mode reliability` is a historical flag name. It computes the
   score-plus-occlusion gain; optional smoothing and pre-update staleness are
   implemented in the current patch.
@@ -69,6 +70,6 @@ logic, so attribution remains on the template-update rule.
   `scripts/stage_gmc_prefix.py`, and `scripts/verify_gmc.py`: generate and
   verify CMC candidates.
 
-The old audit describes the original implementation defect and results; it
-does not describe the current branch behavior. Current results and limitations
+The audit describes the original implementation defect and its results; it
+does not describe the current implementation. Current results and limitations
 are summarized in `docs/RESULTS.md` and `docs/LIMITATIONS.md`.

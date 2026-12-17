@@ -1,13 +1,12 @@
 # Results (primary matched-range study and follow-up evaluations)
 
-Combined metrics on the MOT20 half split (4,463 frames). Both adaptive
+Combined metrics on the MOT20 second-half split (4,463 frames). Both adaptive
 variants use the matched gain range 0.85-0.99, so score-only against
-score-plus-occlusion isolates the occlusion factor. The earlier
-main-branch experiment (tag `v1.0.0`) is preserved unchanged with its own
-results; its score-only row (53.57 HOTA, 70.22 IDF1) used the unmatched
-0.95-1.00 range and must not be mixed with this table. As a sanity check,
-the branch baseline, fixed-rate and summed-occlusion runs reproduce the
-original metrics exactly.
+score-plus-occlusion isolates the occlusion factor. The earlier experiment,
+preserved at tag `v1.0.0`, has its own results; its score-only row (53.57 HOTA,
+70.22 IDF1) used the unmatched
+0.95-1.00 range and is reported separately. The baseline, fixed-rate and
+summed-occlusion runs reproduce their original metrics exactly.
 
 | Variant | HOTA | AssA | MOTA | IDF1 | IDSW | Frag |
 |---|---:|---:|---:|---:|---:|---:|
@@ -219,8 +218,8 @@ after the run.
 On the held-out MOT20 first-half split, fixed-rate is the comparison baseline
 for the lightweight gallery, α and GMC checks. The score+occlusion runs use
 the matched 0.85–0.99 α range. All values are from a single split and seed;
-differences under 0.3 HOTA are descriptive rather than evidence of a robust
-ranking.
+differences under 0.3 HOTA are descriptive and do not establish a stable
+ranking across sequences.
 
 | First-half variant | HOTA | AssA | MOTA | IDF1 | IDSW | Frag |
 |---|---:|---:|---:|---:|---:|---:|

@@ -33,8 +33,8 @@ python scripts/run_mot_challenge.py `
 The historical `v1.0.0` release contains raw outputs for the earlier
 unmatched-range experiment. Matched-range outputs and component logs are
 distributed with `v1.1.0`; `v1.2.0` contains supplementary full-sequence,
-DanceTrack, tuning and recovery outputs. The compact summary tables for this
-branch are in `docs/RESULTS.md` and `evidence/`.
+DanceTrack, tuning and recovery outputs. The compact summary tables for the
+current study are in `docs/RESULTS.md` and `evidence/`.
 
 ## Split boundary
 
@@ -50,8 +50,8 @@ training sequences, not the hidden test set.
 
 ## Follow-up evaluation protocols
 
-The commit after the core matched-range release adds supplementary runs. They
-do not replace or pool with the second-half primary table above.
+Later follow-up runs add supplementary evaluations. They do not replace or
+pool with the second-half primary table above.
 
 - **First-half validation:** evaluates 4,468 frames (the first half of each
   sequence, including the midpoint frame). It uses the matching first-half GT

@@ -51,7 +51,7 @@ where `a_t` is the current-frame occlusion ratio.
 
 ## Follow-up implementation and evaluation
 
-The matched-range branch implemented the planned correction: it captures
+The matched-range implementation corrected the update order: it captures
 `time_since_update` before the track update, keeps per-track temporal
 occlusion state and logs the applied coefficient for matched tracks. The
 matched-range results and follow-up ablations are separate from the historical

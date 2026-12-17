@@ -2,14 +2,14 @@
 
 TEIT 2026, Group G09: Ahmed Ouarrali, Mehdi Kadiri, Harib Achraf.
 
-This repository contains the protocol, tracker patch, evaluation scripts,
-evidence and paper for our MOT20 appearance-template update study. The main
-question is whether a score-plus-occlusion rule improves the update over a
-fixed-rate or score-only EMA when the gain range is matched. The completed
-follow-up phases add CMC checks, a feature-gallery ablation, selective embedding
-extraction and a DanceTrack recovery-appearance evaluation.
+This repository documents our MOT20 study of appearance-template updates in
+OC-SORT. We test whether adding occlusion to a score-based EMA improves on
+fixed-rate and score-only updates when the gain range is held constant. The
+follow-up evaluations cover camera-motion compensation, gallery templates,
+selective embedding extraction and recovery appearance on DanceTrack.
 
-The updated branch release and raw outputs are available at
+The tagged releases preserve the experiment snapshots. The v1.2.0 release and
+its raw outputs are available at
 [v1.2.0](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0).
 The [latest article PDF](https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/main/paper/TEIT2026_A04_OCSORT_Article.pdf)
 and this README describe the current `main` branch; older releases
@@ -21,7 +21,7 @@ preserve earlier experiment snapshots.
 | `v1.1.0` | Primary matched-range half-split study and component logs |
 | `v1.2.0` | Supplementary full-sequence, DanceTrack, tuning and recovery runs with raw outputs |
 | Commit `262a350` | Supplementary CMC-on, first-half, selective-extraction and recovery evidence; raw outputs are not bundled in a tagged release |
-| Branch HEAD | Current article, evidence tables and paper source; see the linked PDF |
+| `main` | Current article, evidence tables and paper source; see the linked PDF |
 
 ## Main matched-range result
 
@@ -61,8 +61,8 @@ rather than run-to-run uncertainty. See
 [`evidence/dance_sequence_bootstrap.csv`](evidence/dance_sequence_bootstrap.csv),
 and [`results/figures/dance_sequence_deltas.pdf`](results/figures/dance_sequence_deltas.pdf).
 
-The supplementary evidence and paper snapshot from before this review revision
-are at commit `262a350fc974b0717e183125b5bf1e4c21e39252` on this branch.
+The supplementary evidence and paper snapshot from before the latest review
+revision are preserved at commit `262a350fc974b0717e183125b5bf1e4c21e39252`.
 
 ## Completed follow-up phases
 

@@ -1,8 +1,8 @@
 # Limitations
 
-We list these because they affect how far the conclusion can be pushed.
-This branch fixes the implementation defects of the earlier main-branch
-experiment (tag `v1.0.0`); the bullets below describe this branch.
+These limits define how far the results can be generalized. Tag `v1.0.0`
+preserves the earlier implementation; the notes below describe the corrected
+matched-range study and its follow-up evaluations.
 
 - **Small evaluation set.** Four sequences and one run per variant. We do not
   claim statistical significance.
