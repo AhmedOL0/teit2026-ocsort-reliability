@@ -78,29 +78,21 @@ lost tracks. These components reduce drift, but the tracker has no appearance
 model. After a long absence, motion and overlap may not distinguish people
 with similar appearance.
 
-Appearance re-identification adds another cue. A common design stores an
-exponential moving average (EMA) template per track and updates it whenever a
-detection is matched. A fixed update rate gives the same weight to a clean
-crop and to one that is blurred or heavily occluded. CATrack adapts the update
-to the target condition
-\cite{catrack}. Deep OC-SORT uses a score-based adaptive rate
-\cite{deepocsort}. It remains unclear whether current-frame occlusion geometry,
-combined with detection score, improves on the score-only rule.
+Appearance re-identification adds another cue. Many trackers keep an
+exponential moving average (EMA) template for each track and update it after a
+match. A fixed update rate treats a clear crop and an occluded one alike.
+CATrack adapts updates to target condition \cite{catrack}; Deep OC-SORT adapts
+the rate to detection score \cite{deepocsort}. We test whether adding
+current-frame occlusion to the score rule changes tracking when the other
+settings stay fixed.
 
-When a person disappears in a crowded scene, motion alone may not locate the
-same person on return. An appearance descriptor can help, provided the track's
-template has not absorbed a neighbour's appearance during an occlusion. This
-trade-off motivates our comparison of template updates.
-
-We compare several appearance updates on OC-SORT, using the public
-Deep-OC-SORT implementation. The detector, detections, data split and
-evaluation are fixed. The appearance variants share one association setup and
-differ only in how they update the template; the baseline has no appearance
-branch. We test fixed-rate, matched-range score-only and score-plus-occlusion
-updates, along with ablations of the occlusion estimate, smoothing, staleness,
-occlusion alone and adaptive association weighting. For each matched detection,
-we log the gain components so the occlusion contribution can be measured
-directly.
+Our experiments use the public Deep-OC-SORT implementation. Detector,
+detections, split and evaluation stay fixed. Appearance variants share the
+same association settings and differ in their template update; the baseline
+disables appearance. We compare fixed-rate, matched-range score-only and
+score-plus-occlusion updates, then ablate occlusion estimation, smoothing,
+staleness, occlusion alone and adaptive association weighting. We log each
+gain component for every matched detection to show how the update changes.
 
 An initial ByteTrack pilot suggested a small gain, but it could not answer the
 question we study here. Features were computed only above the tracker
@@ -109,13 +101,11 @@ had seen the evaluation sequences during training. We treat those pilot
 results as diagnostic. The experiments below use OC-SORT, continuous score
 normalisation and a detector not trained on MOT20.
 
-Our question is whether adding a current-frame geometric occlusion estimate
-to a score-based EMA changes later first-stage associations when detections
-and association settings are held fixed. We compare this update with the
-matched-range score-only rule and report HOTA, AssA, MOTA, IDF1, IDSW and Frag.
-Because the template is updated after matching, a frame-$t$ update can first
-affect association at frame $t+1$; we do not count assignment changes as a
-separate outcome.
+The primary question is whether a geometric occlusion estimate improves the
+score-based EMA over the matched score-only rule. We report HOTA, AssA, MOTA,
+IDF1, IDSW and Frag. Since the template is updated after matching, a change
+made at frame $t$ can affect association from frame $t+1$ onward. We evaluate
+the resulting tracks rather than count assignment changes separately.
 
 \section{Related Work}
 
@@ -711,9 +701,9 @@ halves, so it reuses the same sequences and frames. CMC was disabled because
 the affine cache did not cover every frame. In that run, fixed-rate has the
 highest IDF1 (69.08). Matched score-only and
 score-plus-occlusion differ by 0.03 HOTA (52.90/69.02 and 52.87/69.00); the
-full variant rounds to the same values as score-plus-occlusion. We report the
-corrected CMC-on results are reported separately in Table~\ref{tab:fullcmc};
-they cover all 8,931 frames from the same four sequences.
+full variant rounds to the same values as score-plus-occlusion. Table~\ref{tab:fullcmc}
+reports the corrected CMC-on run over all 8,931 frames from the same four
+sequences.
 
 \subsection{DanceTrack Validation}
 
@@ -898,14 +888,12 @@ supplementary; protocol distinctions are in \path{docs/RESULTS.md}.
 
 \subsection{Why the Occlusion Term Did Not Improve the MOT20 Result}
 
-We expected current-frame occlusion to help in crowded scenes, but the matched
-score-plus-occlusion run did not consistently beat score-only. Detection
-confidence may already reflect some crop-quality variation, while the tracker
-threshold removes the lowest-confidence boxes. Occlusion changes the template
-gain, not the current assignment, so any effect can only appear in later
-appearance comparisons. If motion and IoU already determine a match, changing
-the template may make no difference. We did not test these explanations
-directly.
+We expected current-frame occlusion to help in crowded scenes. On MOT20, the
+matched score-plus-occlusion run did not consistently beat score-only. One
+possible explanation is that detection confidence already captures some crop
+quality, while the tracker threshold excludes the lowest-confidence boxes.
+Occlusion changes the template after a match, so its effect appears only in
+later appearance comparisons. We did not test these explanations directly.
 
 The sequence-level ranking is mixed. Score-plus-occlusion has higher HOTA than
 fixed-rate on MOT20-02 and -03, but lower HOTA on MOT20-01 and -05. Smoothing
@@ -914,23 +902,20 @@ tell whether density or camera view explains the pattern.
 
 \subsection{Implications for Appearance Updates}
 
-The coefficient audit confirms that occlusion changed the update for most
-matched detections. Still, on MOT20 it did not produce a consistent metric
-gain over score-only, and fixed-rate had the highest IDF1. DanceTrack shows a
-larger aggregate HOTA and IDF1 for score-plus-occlusion, but score-only has
-slightly higher MOTA and fewer identity switches. Results also vary across
-sequences, and DanceTrack uses different detector and ReID models. We treat
-that comparison as supplementary evidence, not proof that the update transfers
-unchanged to another benchmark.
+The coefficient audit shows that occlusion changed the gain on most matched
+detections. MOT20 shows no consistent improvement over score-only; fixed-rate
+has the highest IDF1. DanceTrack gives score-plus-occlusion higher aggregate
+HOTA and IDF1, but sequence-level effects vary and the detector and ReID model
+are different. These results do not show that the update transfers to another
+benchmark.
 
 \subsection{Future Directions}
 
-Adding appearance to the IoU recovery round had little effect on HOTA. A
-separate experiment could use occlusion reliability to decide which recovery
-matches to accept. That would test match selection, rather than appearance
-updates after a match. Repeated seeds, an independent sequence split and a
-test-server evaluation without the MOT17 domain shift would also strengthen
-the evidence.
+Adding appearance to the IoU recovery round had little effect on HOTA. A next
+step is to test whether occlusion reliability can help select recovery matches.
+That would study assignment directly. Repeated runs, unseen sequences and an
+official test-set evaluation would show whether the results hold beyond this
+split and detector.
 
 Changing association or motion is a separate direction. BoT-SORT combines
 motion and appearance with camera-motion compensation and a revised Kalman
@@ -1029,15 +1014,13 @@ remains at tag \texttt{v1.0.0} with its own release.
 
 \section{Conclusion}
 
-We compared fixed-rate, score-only and score-plus-occlusion template updates
-for OC-SORT on the held-out halves of four MOT20 training sequences. Appearance
-variants outperform the no-appearance baseline, although that comparison also
-changes adaptive association weighting. In the matched comparison, occlusion
-changes the gain on most detections but does not consistently improve tracking:
-it adds 0.02 HOTA and lowers IDF1 by 0.08 points relative to score-only.
-Fixed-rate has the highest IDF1. Smoothing and staleness make little difference
-on this split. These results describe the tested sequences and configurations;
-they do not establish a general ranking.
+On four held-out MOT20 training sequences, fixed-rate, score-only and
+score-plus-occlusion updates all outperformed the no-appearance baseline, though
+that comparison also changes adaptive association weighting. With matched
+settings, occlusion changed the gain on most detections but produced 0.02 more
+HOTA and 0.08 less IDF1 than score-only. Fixed-rate had the highest IDF1;
+smoothing and staleness made little difference. These results describe this
+split and do not identify a generally best update.
 
 \appendices
 \section{Per-Sequence Metrics}
