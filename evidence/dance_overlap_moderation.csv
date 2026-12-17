@@ -1,0 +1,2 @@
+outcome,overlap_definition,n_sequences,mean_overlap_person_frame_fraction,min_overlap_person_frame_fraction,max_overlap_person_frame_fraction,spearman_rho,bootstrap_ci95_low,bootstrap_ci95_high,permutation_p_two_sided,bootstrap_replicates,permutation_replicates,seed
+HOTA_delta_scoreocc_minus_score,GT box IoU >= 0.25 with another GT box,25,0.4599152474209239,0.18744650499286733,0.8216056670602125,-0.3162146625141575,-0.6613838422883648,0.13310116522560259,0.12325753484930302,50000,50000,20261217

@@ -17,6 +17,7 @@
 | Selective extraction and warm FPS | `evidence/embedding_efficiency.csv`, `evidence/embedding_profile_full.csv`, `evidence/embedding_profile_selective.csv` |
 | DanceTrack recovery appearance rerun | `evidence/dance_recovery_appearance.csv` |
 | DanceTrack full-precision per-sequence metrics, paired bootstrap for six metrics, and leave-one-sequence-out sensitivity | `evidence/dance_metrics_full_precision.csv`, `evidence/dance_sequence_deltas.csv`, `evidence/dance_sequence_bootstrap.csv`, `scripts/build_dance_metrics_full_precision.py`, `scripts/analyze_dance_sequences.py`, `results/figures/dance_sequence_deltas.pdf` |
+| Exploratory DanceTrack overlap-exposure moderator analysis | `evidence/dance_overlap_exposure.csv`, `evidence/dance_overlap_moderation.csv`, `scripts/analyze_dance_overlap_moderation.py` |
 | Occlusion coefficient audit | `evidence/coefficient_audit.csv`, `results/logs/matched/` (full component logs in the `v1.1.0` release asset) |
 | MOT20 and DanceTrack overlap-event boundary-consistency denominators and rates | `evidence/recovery_metric.csv`, `evidence/dance_recovery_event_denominators.csv`, `scripts/recovery_metric.py` |
 | Qualitative examples | `results/figures/qualitative_examples.pdf`, `results/figures/qualitative_examples_cases.json`, `results/figures/qualitative_examples_labeled.pdf`, `scripts/label_qualitative.py` |

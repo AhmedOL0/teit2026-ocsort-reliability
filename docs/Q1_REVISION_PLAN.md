@@ -32,6 +32,11 @@ not establish that the method improves tracking in general.
   six reported metrics. Added leave-one-sequence-out ranges for each macro
   mean and a paper table that distinguishes sequence variation from
   run-to-run uncertainty. The intervals include zero for all six metrics.
+- Ran an exploratory sequence-level moderator check using ground-truth
+  overlap exposure. The HOTA-difference association was negative
+  ($\rho=-0.316$; bootstrap interval [-0.661, 0.133]; permutation $p=0.123$),
+  so the current evidence does not support larger gains in more-overlapped
+  sequences. This proxy is not the tracker input and is not causal evidence.
 
 ## Proposed experiments
 

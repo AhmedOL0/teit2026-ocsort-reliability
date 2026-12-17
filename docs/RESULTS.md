@@ -130,6 +130,19 @@ they complement, rather than replace, the combined TrackEval values and do not
 estimate run-to-run variation. `scripts/analyze_dance_sequences.py`
 regenerates the summary.
 
+A separate post-hoc moderator check asks whether the per-sequence HOTA change
+is larger when more people are in overlapping boxes. We define overlap
+exposure as the fraction of ground-truth person-frames with IoU at least 0.25
+against another ground-truth box. Spearman's rho is -0.316 (50,000-sequence
+bootstrap 95% interval [-0.661, 0.133]); a two-sided permutation test gives
+p=0.123. This does not support a positive overlap-benefit relationship. The
+interval is wide, and the ground-truth proxy is not the detector-box signal
+used by the tracker. Per-sequence inputs and outputs are in
+`evidence/dance_overlap_exposure.csv` and
+`evidence/dance_overlap_moderation.csv`; regenerate them with
+`scripts/analyze_dance_overlap_moderation.py` and the DanceTrack validation
+COCO annotations.
+
 DanceTrack overlap-event boundary consistency (exploratory) is
 87.9% conditional overall for score+occlusion/full vs 87.7% score-only and
 84.2% baseline. For long events,

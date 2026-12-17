@@ -752,6 +752,21 @@ aggregate, but DanceTrack uses a
 different detector, embedder and scene distribution from MOT20. The contrast
 is descriptive; differences may reflect the update rule, detector, ReID model
 or dataset, so this comparison cannot isolate cross-dataset transfer.
+We also checked whether the score+occlusion HOTA difference was larger in
+sequences with more geometric overlap. Overlap exposure was defined as the
+fraction of ground-truth person-frames whose box had IoU at least 0.25 with
+another ground-truth box. Across the 25 sequences, its Spearman association
+with the per-sequence HOTA difference was negative ($\rho=-0.32$), with a
+sequence-bootstrap 95\% interval of [-0.66, 0.13] and a two-sided permutation
+$p=0.123$ (50,000 resamples). This post-hoc result does not support a positive
+relationship, and its interval is wide. Ground-truth overlap is a scene-level
+proxy; it is not the detector-box occlusion estimate used by the tracker or
+an estimate of visible body area. The analysis is exploratory and cannot
+establish that overlap caused the sequence-level differences. The overlap
+counts and analysis script are in
+\path{evidence/dance_overlap_exposure.csv},
+\path{evidence/dance_overlap_moderation.csv}, and
+\path{scripts/analyze_dance_overlap_moderation.py}.
 Table~\ref{tab:dance} gives the full metrics, and
 Figure~\ref{fig:dance-sequence-delta} shows the sequence-level differences.
 
