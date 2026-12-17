@@ -30,9 +30,11 @@ python scripts/run_mot_challenge.py `
   --GT_FOLDER <half-split GT folder>
 ```
 
-Full TrackEval stdout is in the submission archive, and the raw tracker outputs
-are attached to release `v1.0.0` as `ocsort_raw_outputs.zip`. The summary values
-are in `docs/RESULTS.md`.
+The historical `v1.0.0` release contains raw outputs for the earlier
+unmatched-range experiment. Matched-range outputs and component logs are
+distributed with `v1.1.0`; `v1.2.0` contains supplementary full-sequence,
+DanceTrack, tuning and recovery outputs. The compact summary tables for this
+branch are in `docs/RESULTS.md` and `evidence/`.
 
 ## Split boundary
 

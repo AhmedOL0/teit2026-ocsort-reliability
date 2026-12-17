@@ -10,8 +10,9 @@ runs. The full upstream diff is `patches/ocsort_changes.diff`.
 - `v1.0.0` records the earlier Option A implementation. Its stale-occlusion
   and post-update staleness issues are documented in
   `IMPLEMENTATION_AUDIT.md` as historical findings.
-- `v1.2.0` contains the matched-range core study. Current branch HEAD adds the
-  CMC-on, first-half, selective-extraction and DanceTrack follow-up evidence.
+- `v1.1.0` contains the matched-range core study. `v1.2.0` adds the broader
+  full-sequence, DanceTrack, tuning and recovery evaluations. Current branch
+  HEAD adds CMC-on, GMC, first-half and selective-extraction evidence.
 - `--update_mode reliability` is a historical flag name. It computes the
   score-plus-occlusion gain; optional smoothing and pre-update staleness are
   implemented in the current patch.

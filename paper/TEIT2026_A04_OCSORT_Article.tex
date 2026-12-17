@@ -1019,17 +1019,21 @@ The repository includes the source patch
 GT and sequence map (\path{protocol/}), run and activation logs
 (\path{results/logs/matched/}), checkpoint and cache hashes
 (\path{evidence/}), figures (\path{results/figures/}) and the article source
-(\path{paper/}). Raw tracker outputs and key per-detection logs are attached
-to the \texttt{v1.2.0} release as \path{ocsort_raw_outputs.zip}; the repository
-evaluation script can rebuild the combined table from these files.
+(\path{paper/}). Raw outputs for the primary matched-range runs and their
+component logs are distributed with the \texttt{v1.1.0} release. The
+\texttt{v1.2.0} release adds outputs for the later full-sequence, DanceTrack,
+tuning and recovery runs. Repository scripts rebuild the corresponding metric
+tables from these files.
 
 The model checkpoints, MOT20 images and upstream third-party directories are
 not included. Reproducing the runs also requires the upstream checkout
 (\path{docs/SOURCE_AND_LICENSE.md}), the hashed checkpoints and MOT20 data.
-The primary experiment is preserved at tag \texttt{v1.2.0}. Later CMC-on, GMC,
-gallery, selective-extraction and recovery runs are recorded in committed
-evidence tables on the \texttt{matched-range-experiment} branch. The earlier
-main-branch experiment remains at tag \texttt{v1.0.0} with its own release.
+The primary matched-range experiment is preserved at tag \texttt{v1.1.0}; the
+broader evaluation and supplementary outputs are preserved at tag
+\texttt{v1.2.0}. Later CMC-on, GMC, gallery, selective-extraction and recovery
+runs are recorded in committed evidence tables on the
+\texttt{matched-range-experiment} branch. The earlier main-branch experiment
+remains at tag \texttt{v1.0.0} with its own release.
 
 {\footnotesize Online resources: \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/matched-range-experiment/paper/TEIT2026_A04_OCSORT_Article.pdf}{current article PDF};
 \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/tree/matched-range-experiment}{repository branch};
@@ -1196,7 +1200,8 @@ Evidence item & Repository location \\
 Tracker patch and implementation & \texttt{patches/}, \texttt{src/} \\
 Split protocol, GT and sequence map & \texttt{protocol/} \\
 Run and coefficient logs & \texttt{results/logs/matched/} \\
-Raw tracker outputs and component logs & \texttt{v1.2.0} release asset \\
+Primary matched-range outputs and component logs & \texttt{v1.1.0} release assets \\
+Supplementary tracker outputs & \texttt{v1.2.0} release assets \\
 Metrics, audits, recovery and checksums & \texttt{evidence/} \\
 Article source and compiled PDF & \texttt{paper/} \\
 \bottomrule
@@ -1204,8 +1209,8 @@ Article source and compiled PDF & \texttt{paper/} \\
 \endgroup
 \par\vspace{10pt}
 \captionof{table}{Evidence map for the matched-range study. Paths are relative
-to the repository root; raw tracker outputs and component logs are distributed
-as the \texttt{v1.2.0} release asset.}
+to the repository root. Release assets separate the primary matched-range
+outputs (\texttt{v1.1.0}) from later supplementary outputs (\texttt{v1.2.0}).}
 \label{tab:evidence}
 \end{table*}
 

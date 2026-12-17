@@ -5,3 +5,4 @@ cache/
 raw_outputs/
 *.aux
 *.out
+*.log

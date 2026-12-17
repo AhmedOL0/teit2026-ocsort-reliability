@@ -2,8 +2,8 @@
 
 ## Data and split
 
-We use the second half of the four MOT20 training sequences, reindexed to
-frames `1..N/2`. The evaluated frames are:
+The primary comparison uses the second half of four MOT20 training sequences,
+reindexed to frames `1..N/2` for TrackEval.
 
 | Sequence | Full length | Evaluated frames | Original frames |
 |---|---:|---:|---|
@@ -12,99 +12,87 @@ frames `1..N/2`. The evaluated frames are:
 | MOT20-03 | 2405 | 1202 | 001204-002405 |
 | MOT20-05 | 3315 | 1657 | 001659-003315 |
 
-Total: 4,463 frames. This is the `val_half` split from the upstream project.
-The first half contains the midpoint frame (215, 1392, 1203 and 1658); the
-evaluation half starts on the next frame. The two halves partition each
-sequence, so no frame is skipped.
+The primary split contains 4,463 frames. The first half includes each
+sequence's midpoint; the second half starts on the following frame. Together
+the halves cover every frame. Ground truth, sequence information and the
+TrackEval sequence map are in `protocol/`.
 
-The ground truth and `seqinfo.ini` in `protocol/gt/` match this half split.
-`protocol/seqmap/MOT20-train.txt` lists the four sequence names for TrackEval.
+## Models and fixed settings
 
-## Detector and ReID
+- Detector: YOLOX-X with `bytetrack_ablation.pth.tar`, trained on CrowdHuman
+  and the MOT17 half-training split. It was not trained on MOT20.
+- ReID: OSNet-x1.0 with MSMT17 weights; crops are resized to 128 x 256.
+- Detection threshold: 0.6. Appearance association weight: 0.75.
+- The detector and ReID checkpoints are external; their hashes are in
+  `evidence/checksums.txt`.
 
-- Detector: YOLOX-X, `bytetrack_ablation.pth.tar`, trained on CrowdHuman and
-  the MOT17 half-training split. It never saw MOT20.
-- ReID: OSNet-x1.0 with MSMT17 weights.
-- Detector threshold: 0.6.
-- ReID crop: 128 x 256.
-- Appearance association weight: 0.75 for all appearance variants.
+## Primary comparison
 
-The detector and ReID checkpoints are not included in this repository.
+The research comparison is matched score-only against matched
+score-plus-occlusion. Both use the same 0.85-0.99 gain range, detections and
+association settings. Fixed-rate appearance is a reference. The no-appearance
+baseline disables appearance and adaptive association weighting, so comparisons
+against that baseline also include an association change.
 
-## Variants
-
-| Role | Flags |
+| Variant | Configuration |
 |---|---|
 | Baseline | `--emb_off --aw_off` |
-| Fixed-rate control | `--update_mode fixed --alpha_fixed_emb 0.95 --grid_off` |
-| Score-only secondary | `--update_mode score --alpha_fixed_emb 0.95 --grid_off` |
-| Score + per-frame occlusion | `--update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --grid_off` |
+| Fixed-rate | `--update_mode fixed --alpha_fixed_emb 0.95 --grid_off` |
+| Score-only | `--update_mode score --alpha_min 0.85 --alpha_max 0.99 --grid_off` |
+| Score + union occlusion | `--update_mode reliability --occ_mode union --alpha_min 0.85 --alpha_max 0.99 --grid_off` |
+| Full | Score + union occlusion, `--occ_smooth_beta 0.5`; staleness enabled |
 
-The flag name `reliability` is historical. In the executed code it implements
-score plus current-frame occlusion only; temporal smoothing and track staleness
-were not active. See `IMPLEMENTATION_AUDIT.md`.
+The `reliability` flag name is historical: it means score plus current-frame
+occlusion. The full variant adds per-track temporal smoothing and a staleness
+factor. The primary recovery round uses IoU alone; E10/E11 are separate runs
+that add appearance to recovery assignment. Detailed ablations and commands
+are listed below and in `docs/RESULTS.md`.
 
-The fixed-rate control is the key comparison. If the score-plus-occlusion update
-does not beat it, the extra occlusion term is not adding value.
+## Association and validation
 
-The occlusion-only ablation removes the score term: `r_occ = 1 - a`, with
-`alpha_occ = alpha_max - (alpha_max - alpha_min) * (1 - a)`. It uses the
-union-based current-frame occlusion estimate and the same 0.85-0.99 bounds.
+Appearance variants share the Deep-OC-SORT association configuration, including
+adaptive appearance weighting (`--aw_param 0.5`). The template update is the
+controlled factor between the matched score-only and score-plus-occlusion
+runs. The first-half validation search uses MOT20-01 and MOT20-02 (1,607
+frames). Since those are the same sequences as the held-out evaluation but
+non-overlapping frames, this is a temporal holdout, not a sequence-independent
+test.
 
-The gain search uses the first halves of MOT20-01 and MOT20-02 (1,607 frames).
-The selected setting is evaluated on the full four-sequence second-half split
-(4,463 frames). Those two sequences therefore occur in both stages at disjoint
-frames; the evaluation is a temporal holdout, not a sequence-independent test.
+## Representative commands
 
-## Association setting
-
-All three appearance variants share the same association configuration: the
-base appearance weight is 0.75 (`--w_assoc_emb`, the default) and the adaptive
-weighting inherited from Deep-OC-SORT stays enabled, because the appearance
-runs do not pass `--aw_off` (`--aw_param` defaults to 0.5). The effective
-weight therefore varies by detection-track pair. The baseline passes
-`--emb_off --aw_off` and disables appearance and adaptive weighting. Among
-the appearance variants, only the template update rule differs.
-
-Appearance similarity contributes to the first association round. The second,
-recovery round uses IoU alone in the primary configurations. After a recovery
-match, its detection descriptor still updates the track template using the
-variant's gain and can affect a later first-round match. E10/E11 separately
-enable appearance similarity in the recovery assignment.
-
-## Commands
-
-Run from the root of the patched Deep-OC-SORT checkout:
+Run `main.py` from the patched Deep-OC-SORT checkout with its external model,
+dataset and cache paths configured. The default MOT20 split is `val_half`.
 
 ```powershell
-# Baseline: also builds the detector cache
-python main.py --dataset mot20 --exp_name ocsort_base --emb_off --aw_off
+# Baseline; also warms the detector cache
+python main.py --dataset mot20 --split val_half --exp_name ocsort_base --emb_off --aw_off
 
-# Fixed-rate appearance
-python main.py --dataset mot20 --exp_name ocsort_fixed --update_mode fixed --alpha_fixed_emb 0.95 --grid_off --log_alpha logs\ocsort_fixed
+# Fixed-rate reference
+python main.py --dataset mot20 --split val_half --exp_name ocsort_fixed_m --update_mode fixed --alpha_fixed_emb 0.95 --grid_off --log_alpha logs\ocsort_fixed_m
 
-# Score-only appearance
-python main.py --dataset mot20 --exp_name ocsort_score --update_mode score --alpha_fixed_emb 0.95 --grid_off --log_alpha logs\ocsort_score
+# Matched score-only
+python main.py --dataset mot20 --split val_half --exp_name ocsort_score_m --update_mode score --alpha_min 0.85 --alpha_max 0.99 --grid_off --log_alpha logs\ocsort_score_m
 
-# Score + per-frame occlusion (flag name is historical)
-python main.py --dataset mot20 --exp_name ocsort_reliability --update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --grid_off --log_alpha logs\ocsort_reliability
+# Matched score plus union occlusion
+python main.py --dataset mot20 --split val_half --exp_name ocsort_reliability_m --update_mode reliability --occ_mode union --alpha_min 0.85 --alpha_max 0.99 --grid_off --log_alpha logs\ocsort_reliability_m
 
-# TrackEval (the script is in src/ in this repo)
-python eval_ocsort_mot20.py
+# Full update: smoothing plus the enabled staleness factor
+python main.py --dataset mot20 --split val_half --exp_name ocsort_full_m --update_mode reliability --occ_mode union --alpha_min 0.85 --alpha_max 0.99 --occ_smooth_beta 0.5 --grid_off --log_alpha logs\ocsort_full_m
 ```
 
-If the script is not at the root of the patched checkout, run it from `src/`
-and pass `--deep-ocsort` and `--trackeval` if your folders are not siblings.
+The baseline replay from the detector cache was byte-identical to the original
+baseline on all four sequences. TrackEval commands and the half-split setup are
+documented in `docs/PROTOCOL.md`; follow-up run builders are listed in
+`scripts/README.md`.
 
-The detector cache is created by the baseline run and reused by the appearance
-runs. The baseline replay from the cache is byte-identical to the original
-baseline on all four sequences.
+## Runtime protocol
 
-## Runtime sample
-
-The timing runs use MOT20-01 with a warm detector cache and a cold OSNet
-embedding cache. They include feature extraction for the sampled sequence, but
-they are not a full end-to-end timing of the complete dataset.
+The original timing runs use MOT20-01 with a warm detector cache and a cold
+OSNet embedding cache. The selective-extraction speed experiment disables the
+embedding cache but keeps detector and SIFT CMC caches warm, and excludes the
+first 100 frames of each sequence. Neither protocol is a cold end-to-end
+measurement. Full timing details are in `evidence/timing_summary.csv` and
+`docs/RESULTS.md`.
 
 ## Historical v1.0.0 activation log
 

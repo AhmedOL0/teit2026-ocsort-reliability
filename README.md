@@ -18,8 +18,8 @@ preserve earlier experiment snapshots.
 | Release | Snapshot |
 |---|---|
 | `v1.0.0` | Earlier unmatched-range experiment and its raw outputs |
-| `v1.1.0` | Matched-range article and component-log release |
-| `v1.2.0` | Primary matched-range results and raw output archive |
+| `v1.1.0` | Primary matched-range half-split study and component logs |
+| `v1.2.0` | Supplementary full-sequence, DanceTrack, tuning and recovery runs with raw outputs |
 | Commit `262a350` | Supplementary CMC-on, first-half, selective-extraction and recovery evidence |
 | Branch HEAD | Current article, evidence tables and paper source; see the linked PDF |
 

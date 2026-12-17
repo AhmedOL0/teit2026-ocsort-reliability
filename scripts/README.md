@@ -6,10 +6,10 @@
   `--deep-ocsort` and `--trackeval` when those checkouts are not siblings.
 - `make_figures.py`: builds the results figure from activation logs.
 - `canonical_cache_hash.py`: computes a canonical detector-cache hash.
-- `verify_gmc.py`, `compare_gmc.py`: validate cached affine transforms and
-  compare candidate GMC methods against SIFT.
-- `eval_matched.py`, `eval_ocsort_mot20.py`: evaluate tracker outputs through
-  TrackEval; see `docs/PROTOCOL.md` for split and CMC settings.
+- `verify_gmc.py`, `compare_gmc_prefix.py`: validate cached affine transforms
+  and compare candidate GMC methods against SIFT.
+- `eval_matched.py`, `../src/eval_ocsort_mot20.py`: evaluate tracker outputs
+  through TrackEval; see `docs/PROTOCOL.md` for split and CMC settings.
 - `recovery_metric.py`: computes the exploratory overlap-event identity metric.
 - `time_components.py`: records detector, embedding and tracker timing.
 - `per_sequence_metrics.csv`: historical per-sequence metrics input. Current

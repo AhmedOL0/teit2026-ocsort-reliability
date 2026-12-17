@@ -26,11 +26,16 @@
 The folder name `results/logs/ocsort_reliability` and the flag name `reliability`
 are historical. The run used score and current-frame occlusion only.
 
-The primary raw tracker output archive remains attached to release `v1.0.0`
-as `ocsort_raw_outputs.zip`:
-https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.0.0
+The `v1.0.0` archive contains raw outputs for the earlier unmatched-range
+experiment. The matched-range study and component logs are in the `v1.1.0`
+release; `v1.2.0` adds raw outputs for supplementary full-sequence, DanceTrack,
+tuning and recovery runs. The compact CSVs above are the committed evidence
+for the current branch.
 
-Follow-up tracker outputs remain in the sibling Deep-OC-SORT checkout, while
-TrackEval workspaces and run logs remain in the local
-`chain6_eval_work_codex/` scratch directory; these large/raw artifacts are not
-committed. The compact CSVs above are the committed evidence for those runs.
+- [v1.0.0 historical outputs](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.0.0)
+- [v1.1.0 matched-range study](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.1.0)
+- [v1.2.0 supplementary outputs](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0)
+
+Some upstream tracker outputs and TrackEval workspaces remain in local
+checkouts and are not committed. Release assets provide the distributed raw
+outputs; the compact CSVs above provide the committed evidence tables.
