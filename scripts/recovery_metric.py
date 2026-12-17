@@ -189,6 +189,10 @@ def evaluate_variant(label, gt_per_id, events, gt_per_frame, pred):
                     "recovered": rec,
                     "conditional_rate": round(rec / eligible, 6) if eligible else "",
                     "all_candidate_rate": round(rec / candidate_count, 6),
+                    # Backward-compatible aliases: the old schema's event
+                    # count and rate were conditional on eligibility.
+                    "n_events": eligible,
+                    "recovery_rate": round(rec / eligible, 4) if eligible else "",
                 }
             )
     return rows
@@ -216,7 +220,7 @@ def main():
         w = csv.DictWriter(
             f, fieldnames=["variant", "event_length", "candidate_events",
                            "eligible_events", "recovered", "conditional_rate",
-                           "all_candidate_rate"]
+                           "all_candidate_rate", "n_events", "recovery_rate"]
         )
         w.writeheader()
         w.writerows(rows)
