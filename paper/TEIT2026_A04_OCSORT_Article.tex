@@ -397,10 +397,11 @@ detections per frame, negligible next to association and feature extraction.
 
 The main comparison is matched score-only against matched
 score-plus-occlusion, with fixed-rate appearance as control and the
-no-appearance tracker as reference. Ablations add the summed occlusion
-estimate, temporal smoothing alone, staleness alone, both together (the full
-variant), occlusion without score, and a fixed-rate control with adaptive
-association weighting switched off. Every appearance variant uses the same
+no-appearance tracker as reference. Ablations test the summed occlusion
+estimate, add temporal smoothing or staleness individually to the
+score-plus-occlusion update, enable both together (the full variant), remove
+the score term, and switch off adaptive association weighting for the
+fixed-rate control. Every appearance variant uses the same
 OSNet checkpoint, detector and embedding caches and association
 configuration (base weight 0.75 with adaptive weighting enabled), except the
 aw-off control, which disables adaptive weighting on purpose. The baseline
@@ -587,8 +588,9 @@ No variant leads on every metric. Fixed-rate has the highest IDF1. The three
 adaptive variants are close: their HOTA scores differ by at most 0.03 and
 their IDF1 scores by at most 0.08. The ablations show similarly small changes.
 Summed occlusion is slightly below the union estimate (53.44 HOTA, 70.10 IDF1,
-1,089 switches). Smoothing alone and staleness alone are each within 0.01 HOTA
-of the union variant. Occlusion without score has the lowest IDF1 among the
+1,089 switches). Adding smoothing or staleness individually to the
+score-plus-occlusion update changes HOTA by no more than 0.01. Occlusion
+without score has the lowest IDF1 among the
 appearance variants (69.99), despite having the fewest switches (1,072). The
 fixed-rate control with adaptive weighting off reaches 53.32 HOTA and 70.01
 IDF1. Since the baseline disables both appearance and adaptive association
@@ -674,7 +676,9 @@ at any tested range. We then evaluated the highest-scoring setting
 The setting did not transfer, so the primary comparison retains the hand-set
 0.85 minimum. This difference alone does not show that the selected setting is
 overfit; the two temporal halves may differ. Appearance in the recovery round
-was also neutral (+0.003 HOTA).
+was also neutral (+0.003 HOTA). The reported HOTA values and settings are
+recorded in \path{evidence/validation_search_metrics.csv}; other TrackEval
+metrics for this two-sequence search were not reported.
 
 \begin{table*}[t]
 \centering
@@ -1005,8 +1009,9 @@ isolates the occlusion contribution (mean $|\Delta\alpha|=0.019$). It confirms
 that the signal was active, not that it improved tracking.
 
 \textbf{Ablation scope.} The primary study includes occlusion-only,
-summed-estimate, smoothing-only, staleness-only and adaptive-weighting-off
-controls. Follow-up runs test recovery appearance on full MOT20 and DanceTrack,
+summed-estimate, and score-plus-occlusion configurations with smoothing or
+staleness added individually, as well as both together and an
+adaptive-weighting-off control. Follow-up runs test recovery appearance on full MOT20 and DanceTrack,
 gallery templates, alternate GMC and selective extraction. Each uses a
 separate configuration; recovery results are not pooled with the primary
 comparison. The exploratory overlap-event measure is defined in the Results.
@@ -1123,8 +1128,8 @@ Score-only & 53.43 & 53.86 & 64.11 & 70.19 & 1084 & 7771 \\
 Score + union occlusion & 53.45 & 53.89 & 64.12 & 70.11 & 1076 & 7761 \\
 Score + summed occlusion & 53.44 & 53.86 & 64.11 & 70.10 & 1089 & 7772 \\
 Occlusion-only & 53.32 & 53.64 & 64.12 & 69.99 & 1072 & 7760 \\
-Staleness-only & 53.45 & 53.89 & 64.12 & 70.11 & 1076 & 7760 \\
-Smoothing-only & 53.46 & 53.90 & 64.12 & 70.13 & 1077 & 7761 \\
+Score + occ. + staleness (no smoothing) & 53.45 & 53.89 & 64.12 & 70.11 & 1076 & 7760 \\
+Score + occ. + smoothing (staleness off) & 53.46 & 53.90 & 64.12 & 70.13 & 1077 & 7761 \\
 Full (smoothing + staleness) & 53.46 & 53.90 & 64.12 & 70.13 & 1077 & 7761 \\
 Fixed, adaptive weighting off & 53.32 & 53.65 & 64.10 & 70.01 & 1098 & 7779 \\
 Tuned $\alpha_{\min}=0.90$ & 53.38 & 53.75 & 64.11 & 69.92 & 1078 & 7767 \\
@@ -1135,7 +1140,8 @@ Full + recovery appearance (E11) & 53.46 & 53.91 & 64.12 & 70.13 & 1075 & 7761 \
 \par\vspace{5pt}
 \caption{Primary matched-range MOT20 results and component ablations.
 Each configuration is a single run on the four-sequence second-half split
-(4,463 frames); differences are descriptive.}
+(4,463 frames); differences are descriptive. E7 and E8 each add one component
+to the score-plus-occlusion configuration.}
 \label{tab:ablations}
 \end{table*}
 
@@ -1203,6 +1209,7 @@ Run and coefficient logs & \texttt{results/logs/matched/} \\
 Primary matched-range outputs and component logs & \texttt{v1.1.0} release assets \\
 Supplementary tracker outputs & \texttt{v1.2.0} release assets \\
 Metrics, audits, recovery and checksums & \texttt{evidence/} \\
+Two-sequence validation search HOTA & \texttt{evidence/validation\_search\_metrics.csv} \\
 Article source and compiled PDF & \texttt{paper/} \\
 \bottomrule
 \end{tabular*}
@@ -1237,8 +1244,8 @@ Experiment & Variant & Configuration and scope \\
 E1 & Baseline & \texttt{--emb\_off --aw\_off}. \\
 E2 & Fixed-rate & \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95}. \\
 E3 & Score matched & \texttt{--update\_mode score}; $\alpha_{\min}=0.85$, $\alpha_{\max}=0.99$. \\
-E4 & Score plus occlusion & \texttt{--update\_mode reliability --occ\_mode union}; same gain limits as E3. \\
-E5--E8 & Component ablations & E5 uses summed occlusion; E6 adds smoothing ($\beta=0.5$) and staleness; E7 uses staleness only ($\beta=0$); E8 uses smoothing with \texttt{--staleness\_off}. \\
+E4 & Score plus occlusion & \texttt{--update\_mode reliability --occ\_mode union --staleness\_off}; same gain limits as E3. \\
+E5--E8 & Component ablations & E5 uses summed occlusion with staleness off; E6 adds smoothing ($\beta=0.5$) and staleness; E7 adds staleness without smoothing; E8 adds smoothing with \texttt{--staleness\_off}. \\
 E9; Control A & Occlusion-only; fixed control & E9 uses \texttt{--update\_mode occlusion} with E4 gain limits. Control A uses E2 with \texttt{--aw\_off}. \\
 E10/E11 & Recovery appearance & Adds \texttt{--recovery\_emb} to E4/E6, respectively, enabling appearance in the IoU recovery round. \\
 Tuned E4 & Lower minimum gain & $\alpha_{\min}=0.90$. \\

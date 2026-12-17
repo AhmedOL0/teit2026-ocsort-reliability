@@ -4,13 +4,15 @@
 |---|---|
 | Protocol is the MOT20 half split | `docs/PROTOCOL.md`, `protocol/gt/`, `evidence/gt_frame_ranges.csv` |
 | Fixed, score-only and score+occlusion variants exist | `src/main.py`, `src/trackers/integrated_ocsort_embedding/ocsort.py`, `patches/ocsort_changes.diff` |
-| Score-plus-occlusion rule was active | `results/logs/ocsort_reliability/alpha_log.csv`, `evidence/activation_summary.csv` |
-| Fixed control stayed at 0.95 | `results/logs/ocsort_fixed/alpha_log.csv`, `evidence/activation_summary.csv` |
+| Historical Option A activation summary | `evidence/activation_summary_option_a.csv`, `results/logs/ocsort_reliability/alpha_log.csv` |
+| Matched-range component audit | `evidence/coefficient_audit.csv`, `results/logs/matched/` |
+| Fixed-rate matched-range control | `results/logs/matched/ocsort_fixed_m/alpha_log.csv`, `evidence/coefficient_audit.csv` |
 | Detector cache and replay are valid | `evidence/checksums.txt`, `evidence/canonical_cache_hash.txt`, `evidence/baseline_replay_hashes.csv`, `results/logs/ocsort_base_replay.log` |
 | Main metrics | `docs/RESULTS.md`, `paper/TEIT2026_A04_OCSORT_Article.tex` |
 | Matched-range metrics (branch) | `evidence/matched_metrics.csv`, `docs/RESULTS.md` |
 | Corrected full-sequence CMC-on metrics | `evidence/fullcmc_metrics.csv` |
 | First-half α, gallery, ORB and sparse CMC ablations | `evidence/firsthalf_metrics.csv` |
+| Two-sequence validation search (HOTA only) | `evidence/validation_search_metrics.csv`, Article Table V |
 | GMC affine comparison and restored SIFT cache verification | `evidence/gmc_candidate_affine_deviation.csv`, `evidence/gmc_sift_verification.csv` |
 | Selective extraction and warm FPS | `evidence/embedding_efficiency.csv`, `evidence/embedding_profile_full.csv`, `evidence/embedding_profile_selective.csv` |
 | DanceTrack recovery appearance rerun | `evidence/dance_recovery_appearance.csv` |
@@ -37,5 +39,8 @@ for the current branch.
 - [v1.2.0 supplementary outputs](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0)
 
 Some upstream tracker outputs and TrackEval workspaces remain in local
-checkouts and are not committed. Release assets provide the distributed raw
-outputs; the compact CSVs above provide the committed evidence tables.
+checkouts and are not committed. Existing releases provide raw outputs for
+their tagged snapshots. The newer branch-head CMC-on, GMC, first-half and
+selective-extraction runs have committed summary evidence, but their raw
+tracker outputs are not included in those release archives. A separate release
+would be needed to distribute those outputs.

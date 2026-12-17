@@ -20,7 +20,7 @@ preserve earlier experiment snapshots.
 | `v1.0.0` | Earlier unmatched-range experiment and its raw outputs |
 | `v1.1.0` | Primary matched-range half-split study and component logs |
 | `v1.2.0` | Supplementary full-sequence, DanceTrack, tuning and recovery runs with raw outputs |
-| Commit `262a350` | Supplementary CMC-on, first-half, selective-extraction and recovery evidence |
+| Commit `262a350` | Supplementary CMC-on, first-half, selective-extraction and recovery evidence; raw outputs are not bundled in a tagged release |
 | Branch HEAD | Current article, evidence tables and paper source; see the linked PDF |
 
 ## Main matched-range result
@@ -141,6 +141,7 @@ row, so the comparison is descriptive.
 | `evidence/matched_metrics.csv` | Primary matched-range combined and per-sequence metrics |
 | `evidence/fullcmc_metrics.csv` | Corrected full MOT20 CMC-on evaluation |
 | `evidence/firsthalf_metrics.csv` | First-half ablations, combined and per sequence |
+| `evidence/validation_search_metrics.csv` | Reported HOTA rows for the two-sequence α search |
 | `evidence/embedding_efficiency.csv` | PDE, warm FPS and selective-run metrics |
 | `evidence/embedding_profile_*.csv` | Per-frame timing and extraction counts |
 | `evidence/dance_recovery_appearance.csv` | DanceTrack recovery metrics, combined and per sequence |
@@ -159,6 +160,14 @@ included. Raw tracker outputs are available from the project release assets.
 The α study keeps association changes out of scope. BoT-SORT and Hybrid-SORT
 are cited as future comparison points; adopting their association or motion
 changes here would confound attribution to the template update.
+
+## Tests
+
+Run `python -m pytest -q` for the local suite. The tracker integration test
+requires PyTorch, Torchvision and OpenCV; it skips when those imports are
+unavailable. GitHub Actions has a separate CPU integration job that installs
+the pinned dependencies in `requirements-integration.txt`, verifies the
+imports, and runs the full suite so that test cannot silently skip there.
 
 ## Interpretation and limitations
 

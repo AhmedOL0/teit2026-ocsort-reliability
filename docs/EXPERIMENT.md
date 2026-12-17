@@ -39,7 +39,7 @@ against that baseline also include an association change.
 | Baseline | `--emb_off --aw_off` |
 | Fixed-rate | `--update_mode fixed --alpha_fixed_emb 0.95 --grid_off` |
 | Score-only | `--update_mode score --alpha_min 0.85 --alpha_max 0.99 --grid_off` |
-| Score + union occlusion | `--update_mode reliability --occ_mode union --alpha_min 0.85 --alpha_max 0.99 --grid_off` |
+| Score + union occlusion | `--update_mode reliability --occ_mode union --alpha_min 0.85 --alpha_max 0.99 --staleness_off --grid_off` |
 | Full | Score + union occlusion, `--occ_smooth_beta 0.5`; staleness enabled |
 
 The `reliability` flag name is historical: it means score plus current-frame
@@ -74,7 +74,7 @@ python main.py --dataset mot20 --split val_half --exp_name ocsort_fixed_m --upda
 python main.py --dataset mot20 --split val_half --exp_name ocsort_score_m --update_mode score --alpha_min 0.85 --alpha_max 0.99 --grid_off --log_alpha logs\ocsort_score_m
 
 # Matched score plus union occlusion
-python main.py --dataset mot20 --split val_half --exp_name ocsort_reliability_m --update_mode reliability --occ_mode union --alpha_min 0.85 --alpha_max 0.99 --grid_off --log_alpha logs\ocsort_reliability_m
+python main.py --dataset mot20 --split val_half --exp_name ocsort_reliability_m --update_mode reliability --occ_mode union --alpha_min 0.85 --alpha_max 0.99 --staleness_off --grid_off --log_alpha logs\ocsort_reliability_m
 
 # Full update: smoothing plus the enabled staleness factor
 python main.py --dataset mot20 --split val_half --exp_name ocsort_full_m --update_mode reliability --occ_mode union --alpha_min 0.85 --alpha_max 0.99 --occ_smooth_beta 0.5 --grid_off --log_alpha logs\ocsort_full_m
@@ -117,12 +117,12 @@ the original experiment unchanged.
 | E1 baseline | `--emb_off --aw_off` | motion-only reference |
 | E2 fixed | `--update_mode fixed --alpha_fixed_emb 0.95 --grid_off --log_alpha logs2/ocsort_fixed_m` | fixed-rate control |
 | E3 score matched | `--update_mode score --alpha_min 0.85 --alpha_max 0.99 --grid_off --log_alpha logs2/ocsort_score_m` | score-only, matched range |
-| E4 score+occ union | `--update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --occ_mode union --grid_off --log_alpha logs2/ocsort_reliability_m` | score + occlusion (union) |
-| E5 score+occ sum | same as E4 with `--occ_mode sum` | ablation: original summed estimate |
+| E4 score+occ union | `--update_mode reliability --alpha_min 0.85 --alpha_max 0.99 --occ_mode union --staleness_off --grid_off --log_alpha logs2/ocsort_reliability_m` | score + occlusion (union), smoothing and staleness off |
+| E5 score+occ sum | E4 with `--occ_mode sum` | summed occlusion, smoothing and staleness off |
 | Control A | E2 plus `--aw_off` | appearance on, adaptive weighting off |
-| E6 full | E4 plus `--occ_smooth_beta 0.5` (staleness on) | score + occlusion + temporal smoothing + staleness |
-| E7 staleness only | E4 plus `--staleness_off` removed (beta 0, staleness captured pre-update) | isolates the staleness factor |
-| E8 smoothing only | E4 plus `--occ_smooth_beta 0.5 --staleness_off` | isolates temporal smoothing |
+| E6 full | E4 with `--staleness_off` removed plus `--occ_smooth_beta 0.5` | score + occlusion + temporal smoothing + staleness |
+| E7 score+occ+staleness | E4 without `--staleness_off` (beta 0; pre-update staleness) | adds staleness to the score+occlusion base |
+| E8 score+occ+smoothing | E4 plus `--occ_smooth_beta 0.5 --staleness_off` | adds smoothing to the score+occlusion base; staleness off |
 | E9 occlusion only | `--update_mode occlusion --alpha_min 0.85 --alpha_max 0.99 --occ_mode union --grid_off` | ablation: no score term |
 
 Staleness is captured before the track update resets `time_since_update`

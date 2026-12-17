@@ -7,8 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_activation_summary():
-    path = ROOT / "evidence" / "activation_summary.csv"
+def test_option_a_activation_summary_is_preserved():
+    path = ROOT / "evidence" / "activation_summary_option_a.csv"
     rows = {}
     with path.open(newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
@@ -18,6 +18,30 @@ def test_activation_summary():
     assert rows["score"]["adaptive_detections"] == "501808"
     assert rows["score_occlusion"]["adaptive_detections"] == "500895"
     assert rows["score_occlusion"]["activation_rate"] == "0.9982"
+
+
+def test_validation_search_summary():
+    path = ROOT / "evidence" / "validation_search_metrics.csv"
+    with path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+
+    assert len(rows) == 7
+    assert {row["sequence_1"] for row in rows} == {"MOT20-01"}
+    assert {row["sequence_2"] for row in rows} == {"MOT20-02"}
+    assert {row["frames"] for row in rows} == {"1607"}
+    values = {
+        (row["variant"], row["alpha_min"]): float(row["value"])
+        for row in rows
+    }
+    assert values == {
+        ("fixed_rate", ""): 61.41,
+        ("score_only", "0.80"): 61.15,
+        ("score_only", "0.85"): 61.42,
+        ("score_only", "0.90"): 61.41,
+        ("score_occlusion", "0.80"): 61.43,
+        ("score_occlusion", "0.85"): 61.37,
+        ("score_occlusion", "0.90"): 61.57,
+    }
 
 
 def test_per_sequence_rows():

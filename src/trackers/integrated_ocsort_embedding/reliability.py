@@ -12,9 +12,8 @@ Matched-range experiment (branch ``matched-range-experiment``):
   front-box intersections, so overlapping front boxes cannot double-count
   shared pixels. ``occlusion_ratio_sum`` keeps the original summed-area
   estimate for ablation and logging comparisons.
-- ``match_alpha`` is kept for provenance: the tracker calls it after
-  ``time_since_update`` has been reset, so its staleness factor is always
-  one in the executed runs.
+- ``match_alpha`` applies the staleness factor when enabled. The tracker
+  passes ``time_since_update`` captured before updating the matched track.
 """
 
 import numpy as np
@@ -160,10 +159,12 @@ def occlusion_only_alpha(occlusion, alpha_min, alpha_max):
 
 
 def match_alpha(reliability, time_since_update, alpha_min, alpha_max):
-    """Historical staleness helper.
+    """Apply staleness to a match's reliability before converting it to alpha.
 
-    The tracker calls this after resetting time_since_update, so the exponent
-    is zero in the executed run and this returns the base alpha.
+    The tracker passes the matched track's pre-update ``time_since_update``.
+    A stale track therefore receives a smaller reliability and a larger,
+    slower-update alpha. The effect is absent when the caller disables
+    staleness or passes a counter of zero.
     """
     r = reliability * np.exp(-float(time_since_update) / STALENESS_SCALE)
     return float(clip_alpha(alpha_from_reliability(r, alpha_min, alpha_max)))

@@ -27,15 +27,16 @@ differences among adaptive variants are tiny and not claimed significant.
 | Variant | HOTA | AssA | MOTA | IDF1 | IDSW | Frag |
 |---|---:|---:|---:|---:|---:|---:|
 | Score+occlusion, summed estimate (E5) | 53.44 | 53.86 | 64.11 | 70.10 | 1089 | 7772 |
-| Staleness only (E7) | 53.45 | 53.89 | 64.12 | 70.11 | 1076 | 7760 |
-| Smoothing only (E8) | 53.46 | 53.90 | 64.12 | 70.13 | 1077 | 7761 |
+| Score + occlusion + staleness (E7; no smoothing) | 53.45 | 53.89 | 64.12 | 70.11 | 1076 | 7760 |
+| Score + occlusion + smoothing (E8; staleness off) | 53.46 | 53.90 | 64.12 | 70.13 | 1077 | 7761 |
 | Occlusion only (E9) | 53.32 | 53.64 | 64.12 | 69.99 | 1072 | 7760 |
 | Fixed, adaptive weighting off (Control A) | 53.32 | 53.65 | 64.10 | 70.01 | 1098 | 7779 |
 
 The union estimate is marginally above the summed estimate (+0.02 HOTA,
--13 switches). Staleness and smoothing alone are within 0.01 HOTA of the
-union variant. Occlusion without score is the weakest appearance variant on
-IDF1. Control A shows adaptive association weighting contributes roughly
+-13 switches). Adding staleness or smoothing individually to the
+score-plus-occlusion configuration changes HOTA by no more than 0.01.
+Occlusion without score is the weakest appearance variant on IDF1. Control A
+shows adaptive association weighting contributes roughly
 +0.20 HOTA / +0.27 IDF1 to the fixed-rate row over the same template with
 weighting off.
 
@@ -149,6 +150,16 @@ half reaches only 53.38 HOTA / 69.92 IDF1, below both untuned matched
 variants (53.43/70.19 and 53.45/70.11): the validation winner does not
 transfer. Appearance in the recovery round (E10/E11) changes HOTA by at
 most +0.003 over the corresponding non-recovery variants.
+
+The directly reported search rows, their gain settings, evaluated sequences
+and frame count are recorded in
+[`evidence/validation_search_metrics.csv`](../evidence/validation_search_metrics.csv).
+The source table reports HOTA to two decimal places; it does not provide the
+other TrackEval metrics for this two-sequence search. The
+`beta_0_5_value_at_reported_precision` column records the paper's statement
+that the tested adaptive settings had the same HOTA at the reported precision
+with smoothing beta 0.5. Staleness settings were not reported for these
+search rows.
 
 ## Timing (single-run measurements; protocols differ)
 
