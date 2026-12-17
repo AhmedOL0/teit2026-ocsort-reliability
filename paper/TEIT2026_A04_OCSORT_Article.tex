@@ -155,7 +155,7 @@ global relational embedding \cite{relationtrack}. Both are complete tracking
 architectures, so their reported performance cannot be attributed to the
 template update alone. Here, we hold the detector and detections fixed. Among
 appearance variants, association settings also stay the same, leaving the
-template update as the only change.
+update rule as the only change.
 
 \subsection{Appearance and Template Updates}
 
@@ -369,7 +369,7 @@ contributes to first-round association only. The subsequent observation-centric
 recovery round uses IoU alone and the same thresholds. However, after a
 recovery match, the matched detection descriptor also updates the track's
 appearance template with that variant's gain, just as it does after a
-first-round match. The updated template can therefore affect later first-round
+first-round match. The refreshed vector can therefore affect later first-round
 associations. E10/E11 separately add appearance similarity to the recovery-
 round assignment cost; those are distinct from the primary configuration. The
 study compares update rules in the first-stage appearance pipeline while
@@ -645,7 +645,7 @@ appearance variants (69.99), despite having the fewest switches (1,072). The
 fixed-rate control with adaptive weighting off reaches 53.32 HOTA and 70.01
 IDF1. Since the baseline disables both appearance and adaptive association
 weighting, its difference from an appearance variant cannot be assigned to
-the template update alone. The weighting-off control is a closer reference;
+the update rule alone. The weighting-off control is a closer reference;
 comparing it with fixed-rate appearance suggests that adaptive weighting also
 contributes. Each configuration was run once, so these differences are
 descriptive.
@@ -712,7 +712,7 @@ does not improve identity preservation over the simpler appearance variants.
 Table~\ref{tab:fullperseq} shows how results vary by sequence. Fixed-rate gains
 are concentrated on MOT20-01 and MOT20-05; score-plus-occlusion beats fixed
 on MOT20-02 and MOT20-03. Four sequences are not enough to tell whether scene
-density or camera view explains this pattern. Fixed-rate has the highest IDF1,
+density or camera view explains this pattern. Fixed-rate leads on IDF1,
 while the adaptive variants are within 0.03 HOTA of one another. We report all
 metrics rather than rank the methods by one score.
 
@@ -1119,7 +1119,7 @@ warm detector and SIFT CMC caches, disables the embedding cache and excludes
 the first 100 frames of each sequence. It is not a cold end-to-end
 measurement.
 
-\textbf{Component audit.} For each matched detection, the logs record the
+\textbf{Component audit.} The logs record, for every matched detection, the
 score, normalised score, union and summed occlusion, smoothed occlusion,
 hypothetical and applied gains, and the occlusion-induced change. The audit
 isolates the occlusion contribution (mean $|\Delta\alpha|=0.019$). It confirms
@@ -1159,7 +1159,7 @@ The primary matched-range experiment is preserved at tag \texttt{v1.1.0}; the
 broader evaluation and supplementary outputs are preserved at tag
 \texttt{v1.2.0}. Later CMC-on, GMC, gallery, selective-extraction and recovery
 runs are recorded in committed evidence tables on the
-\texttt{main} branch. The earlier experiment
+\texttt{main} branch. The original experiment
 remains at tag \texttt{v1.0.0} with its own release.
 
 {\footnotesize Online resources: \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/q1-improvements/paper/TEIT2026_A04_OCSORT_Article.pdf}{current article PDF};
