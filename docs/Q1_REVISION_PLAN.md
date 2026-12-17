@@ -37,45 +37,52 @@ not establish that the method improves tracking in general.
   ($\rho=-0.316$; bootstrap interval [-0.661, 0.133]; permutation $p=0.123$),
   so the current evidence does not support larger gains in more-overlapped
   sequences. This proxy is not the tracker input and is not causal evidence.
+- Completed the available first-half gain-range and smoothing search. The
+  highest-scoring setting did not transfer to the second-half evaluation, so
+  the search remains exploratory and the primary hand-set range is unchanged.
+- Re-evaluated the preserved primary score-only and score-plus-occlusion MOT20
+  outputs with TrackEval. The combined metrics reproduce the committed table.
+  Full-precision per-sequence values, paired deltas, a four-sequence bootstrap
+  summary and raw-output hashes are now committed. This adds a sequence-level
+  view, not run-to-run uncertainty.
 
-## Proposed experiments
+## Remaining research gaps
 
-### 1. Matched implementation comparison
-
-Compare the score-only and score-plus-occlusion updates under identical
-detections, feature vectors, association settings and gain bounds. Add the
-original Deep-OC-SORT update as a clearly named reference, and retain the
-fixed-rate and no-appearance controls. Report every configuration, including
-negative results.
-
-### 2. Sensitivity on validation data
-
-Vary the geometric area threshold, gain bounds, score floor and smoothing
-setting on validation sequences only. Freeze the selected settings before
-evaluating on held-out sequences. Treat any searched values as exploratory
-until confirmed on an untouched evaluation split.
-
-### 3. Association-level audit
+### 1. Association-level audit
 
 For each pair of matched configurations, record assignments that changed,
 then classify whether each change corrected or introduced an identity error.
 Stratify by measured box overlap and detection score. This would test the
-mechanism linking a changed template coefficient to tracking outcomes.
+mechanism linking a changed template coefficient to tracking outcomes. Current
+alpha logs contain the detection index and coefficient, but not the assigned
+track ID. A post-hoc comparison of result boxes cannot reliably recover the
+association decision. Instrumentation and a rerun from the original matched
+cache are needed before reporting correction or error counts.
 
-### 4. Broader evaluation and uncertainty
+### 2. Independent evaluation and run variation
 
-Evaluate on additional sequences with the same tracker and protocol where
-possible. Report paired per-sequence differences and uncertainty with the
-sequence as the sampling unit. If the implementation or feature extraction is
-stochastic, repeat runs to estimate run-to-run variation as a separate source
-of uncertainty. Do not treat repeated frames as independent samples.
+The local MOT20 and DanceTrack evaluations and their paired sequence analyses
+are complete for the supplied assets. MOT20 covers four training sequences;
+DanceTrack uses a separate detector and ReID model on validation sequences.
+Neither supplies an independent official test result. Repeated tracker runs
+are also absent. Independent benchmark sequences and repeated seeds are still
+needed to assess transfer and run-to-run variation.
 
-### 5. Artifact release
+### 3. Matched external baseline
 
-Preserve exact configurations, per-sequence outputs, checkpoints and cache
-hashes, evaluation commands and generated tables. Distinguish results that can
-be regenerated from the committed evidence from runs that still require
-external data or model files.
+The local ByteTrack trial was discarded because its detector-cache contents do
+not match the canonical study cache. A valid direct comparison requires
+rerunning the baseline and both study variants from one identical detector
+cache, with the same split and TrackEval setup.
+
+### 4. Artifact availability
+
+The repository now records hashes for the primary tracker output files and
+provides scripts for the sequence analyses. Raw sequences, checkpoints,
+detector/ReID caches and full logs remain external or release assets. A clean
+clone therefore needs those assets to regenerate the experiments; the compact
+metrics and analysis outputs are committed evidence, not a replacement for
+the data and models.
 
 ## Current execution constraints
 
@@ -91,14 +98,18 @@ available in the adjacent checkout had SHA-256
 `70e614193414f5c740de19e8abd88efe84f844f9f53e19c574b97abb47a3b49a`, whereas
 `evidence/checksums.txt` records
 `a7fe24b81dc4ea5a1d727f2456624be549fcbdcda7b01f24d753446095214671` for the
-study cache. Results from that different cache would not be a paired tracker
-comparison, so they were discarded. A future comparison must regenerate the
-OC-SORT and ByteTrack rows from one detector cache and one split protocol.
+study cache. The canonical array hashes differed as well: the available cache
+was `7c63155acac3e8e8fc81f77786af423abc5cf43434d80439d6a7ea199348899d`,
+versus `25783692d4690f24f68097bdbc80fd005eb4faf21df92ee8223a1a8e4ed4b18e`
+recorded for the study. Results from that different cache would not be a
+paired tracker comparison, so they were discarded. A future comparison must
+regenerate the OC-SORT and ByteTrack rows from one detector cache and one split
+protocol.
 
 The current benchmarks still provide only four MOT20 training sequences and
 one run per configuration. DanceTrack adds 25 validation sequences, but its
 detector and ReID model differ from the MOT20 setup. Stronger journal evidence
 requires a genuinely independent test protocol, repeated or stochastic-run
 variation where applicable, and comparisons with current trackers under
-matched detector and data settings. The new bootstrap table is an analysis of
-existing outputs, not a new tracker run or a substitute for those experiments.
+matched detector and data settings. The bootstrap tables are analyses of
+existing outputs, not new tracker runs or substitutes for those experiments.

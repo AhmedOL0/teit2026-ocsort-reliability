@@ -554,7 +554,11 @@ measures identity consistency over trajectories, IDSW counts identity
 switches, and Frag counts trajectory fragmentations. We report all six metrics
 because no single score captures these error types \cite{motreview}. Per-
 sequence values are in the appendix. The single-run design is discussed in
-Section~VII.
+Section~VII. For the primary score-only versus score-plus-occlusion comparison,
+we also summarize the paired difference across the four MOT20 sequences and
+bootstrap those sequences 50,000 times. With only four units, these percentile
+intervals are descriptive; they do not measure run-to-run variation or support
+a broad population claim.
 
 \section{Results}
 
@@ -674,6 +678,43 @@ on MOT20-02 and MOT20-03. Four sequences are not enough to tell whether scene
 density or camera view explains this pattern. Fixed-rate has the highest IDF1,
 while the adaptive variants are within 0.03 HOTA of one another. We report all
 metrics rather than rank the methods by one score.
+
+Table~\ref{tab:mot20-sequence-bootstrap} summarizes the unweighted paired
+sequence differences for the two matched variants. The mean HOTA difference is
+near zero, and the per-sequence HOTA direction is split evenly. IDF1 is also
+split, while score-plus-occlusion has fewer identity switches on three
+sequences and fewer fragments on three, with one tie. The bootstrap intervals
+are wide relative to these small differences. They add a view of sequence
+variation but do not alter the combined TrackEval results above.
+
+\begin{table*}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}
+\toprule
+Metric & Mean difference [95\% interval] & Sequences (+ / $-$ / tie) & Leave-one-out mean range \\
+\midrule
+HOTA (points) & $+0.006\;[-0.037,\;0.058]$ & 2 / 2 / 0 & $[-0.020,\;0.026]$ \\
+AssA (points) & $-0.021\;[-0.124,\;0.096]$ & 1 / 3 / 0 & $[-0.084,\;0.017]$ \\
+MOTA (points) & $+0.014\;[-0.001,\;0.036]$ & 3 / 1 / 0 & $[+0.003,\;+0.020]$ \\
+IDF1 (points) & $-0.138\;[-0.382,\;0.048]$ & 2 / 2 / 0 & $[-0.209,\;-0.012]$ \\
+IDSW (count) & $-2.0\;[-3.5,\;0.0]$ & 1 / 3 / 0 & $[-3.0,\;-1.3]$ \\
+Frag (count) & $-2.5\;[-5.5,\;-0.5]$ & 0 / 3 / 1 & $[-3.3,\;-1.0]$ \\
+\bottomrule
+\end{tabular*}
+\par\vspace{6pt}
+\caption{Paired per-sequence differences for score-plus-occlusion minus
+score-only on the four MOT20 second-half sequences. The mean is unweighted over
+sequences; the percentile interval uses 50,000 paired sequence-bootstrap
+resamples with seed 20261217. Positive values mean a larger metric or count for
+score-plus-occlusion. Leave-one-out ranges show the mean after omitting each
+sequence in turn. These summaries use full-precision TrackEval outputs and are
+descriptive with $n=4$; they are neither independent-run uncertainty nor
+significance tests.}
+\label{tab:mot20-sequence-bootstrap}
+\end{table*}
 
 \subsection{Validation Tuning and Tuned Test}
 
@@ -1076,7 +1117,7 @@ The primary matched-range experiment is preserved at tag \texttt{v1.1.0}; the
 broader evaluation and supplementary outputs are preserved at tag
 \texttt{v1.2.0}. Later CMC-on, GMC, gallery, selective-extraction and recovery
 runs are recorded in committed evidence tables on the
-\texttt{main} branch. The earlier experiment
+\texttt{q1-improvements} branch. The earlier experiment
 remains at tag \texttt{v1.0.0} with its own release.
 
 {\footnotesize Online resources: \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/q1-improvements/paper/TEIT2026_A04_OCSORT_Article.pdf}{current article PDF};
@@ -1246,6 +1287,7 @@ Primary matched-range outputs and component logs & \texttt{v1.1.0} release asset
 Supplementary tracker outputs & \texttt{v1.2.0} release assets \\
 Metrics, audits, recovery and checksums & \texttt{evidence/} \\
 Two-sequence validation search HOTA & \texttt{evidence/validation\_search\_metrics.csv} \\
+MOT20 sequence uncertainty & \shortstack[l]{\texttt{evidence/mot20\_sequence\_bootstrap.csv}\\\texttt{evidence/mot20\_matched\_output\_hashes.csv}} \\
 Article source and compiled PDF & \texttt{paper/} \\
 \bottomrule
 \end{tabular*}

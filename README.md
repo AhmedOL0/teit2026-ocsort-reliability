@@ -14,7 +14,8 @@ its raw outputs are available at
 The [current article PDF](https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/q1-improvements/paper/TEIT2026_A04_OCSORT_Article.pdf)
 and this README reflect the `q1-improvements` development branch. The student
 project version remains on `main`; this branch adds literature context and a
-research-development plan, with further experiments still to be completed.
+research-development plan, plus a paired per-sequence uncertainty analysis of
+the preserved MOT20 results. No new tracker benchmark run was added here.
 
 | Release | Snapshot |
 |---|---|
@@ -22,8 +23,8 @@ research-development plan, with further experiments still to be completed.
 | `v1.1.0` | Primary matched-range half-split study and component logs |
 | `v1.2.0` | Supplementary full-sequence, DanceTrack, tuning and recovery runs with raw outputs |
 | Commit `262a350` | Supplementary CMC-on, first-half, selective-extraction and recovery evidence; raw outputs are not bundled in a tagged release |
-| `main` | Current article, evidence tables and paper source; see the linked PDF |
-| `q1-improvements` | Journal-development draft and research plan; no new benchmark results yet |
+| `main` | Student-project snapshot; the Q1 development work is kept separate |
+| `q1-improvements` | Current article draft, expanded uncertainty analysis and research plan |
 
 ## Main matched-range result
 
@@ -45,6 +46,15 @@ score-only. These small differences are descriptive; we do not claim statistical
 significance from four sequences and one run. The component audit shows that
 occlusion changed the coefficient on the evaluated detections, so the small
 result is not explained by an inactive condition.
+
+The full-precision paired sequence analysis gives a macro HOTA difference of
++0.006 points for score-plus-occlusion over score-only (95% sequence-bootstrap
+interval [-0.037, +0.058]). With four sequences, this is descriptive and does
+not estimate run-to-run variation. Full metrics, per-sequence deltas and source
+output hashes are in
+[`evidence/mot20_sequence_bootstrap.csv`](evidence/mot20_sequence_bootstrap.csv),
+[`evidence/mot20_sequence_deltas.csv`](evidence/mot20_sequence_deltas.csv) and
+[`evidence/mot20_matched_output_hashes.csv`](evidence/mot20_matched_output_hashes.csv).
 
 DanceTrack is a supplementary evaluation with its own YOLOX detector and
 DanceTrack-trained SBS-S50 FastReID model. Score+occlusion is +0.85 aggregate
@@ -141,6 +151,9 @@ row, so the comparison is descriptive.
 |---|---|
 | `docs/RESULTS.md` | Full results, ablations, audit, timing and limitations |
 | `evidence/matched_metrics.csv` | Primary matched-range combined and per-sequence metrics |
+| `evidence/mot20_sequence_bootstrap.csv` | Paired four-sequence MOT20 bootstrap summary |
+| `evidence/mot20_matched_metrics_full_precision.csv` | Full-precision primary per-sequence TrackEval metrics |
+| `evidence/mot20_matched_output_hashes.csv` | SHA-256 hashes for the primary raw tracker outputs |
 | `evidence/fullcmc_metrics.csv` | Corrected full MOT20 CMC-on evaluation |
 | `evidence/firsthalf_metrics.csv` | First-half ablations, combined and per sequence |
 | `evidence/validation_search_metrics.csv` | Reported HOTA rows for the two-sequence α search |

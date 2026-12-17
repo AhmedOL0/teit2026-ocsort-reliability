@@ -21,6 +21,34 @@ IDF1 (+0.70 over baseline). Matched score-plus-occlusion is +0.02 HOTA and
 -0.08 IDF1 against matched score-only, with 8 fewer identity switches. The
 differences among adaptive variants are tiny and not claimed significant.
 
+### Paired sequence uncertainty on the primary MOT20 comparison
+
+TrackEval was rerun on the preserved score-only and score-plus-occlusion
+outputs. The combined metrics reproduced the committed primary values to the
+reported precision. The paired sequence bootstrap below uses the full-
+precision per-sequence exports and treats each of the four sequences as one
+unit. It is descriptive: four sequences are too few to support a strong
+population-level uncertainty claim, and resampling sequences does not estimate
+run-to-run variation.
+
+| Metric | Macro mean difference (score+occlusion − score-only) | 95% sequence-bootstrap interval | Positive / negative / tie |
+|---|---:|---:|---:|
+| HOTA (points) | +0.006 | [-0.037, +0.058] | 2 / 2 / 0 |
+| AssA (points) | -0.021 | [-0.124, +0.096] | 1 / 3 / 0 |
+| MOTA (points) | +0.014 | [-0.001, +0.036] | 3 / 1 / 0 |
+| IDF1 (points) | -0.138 | [-0.382, +0.048] | 2 / 2 / 0 |
+| IDSW (count) | -2.0 | [-3.5, 0.0] | 1 / 3 / 0 |
+| Frag (count) | -2.5 | [-5.5, -0.5] | 0 / 3 / 1 |
+
+The macro mean is an unweighted mean of the four per-sequence differences; it
+is distinct from the combined TrackEval result. The bootstrap used 50,000
+paired resamples (seed 20261217). For IDSW and Frag, negative differences mean
+fewer errors. Full-precision values and per-sequence deltas are in
+`evidence/mot20_matched_metrics_full_precision.csv` and
+`evidence/mot20_sequence_deltas.csv`; `scripts/analyze_mot20_sequence_uncertainty.py`
+recreates them from TrackEval detailed exports and checks the combined metrics
+against `evidence/matched_metrics.csv`.
+
 ## Ablations
 
 | Variant | HOTA | AssA | MOTA | IDF1 | IDSW | Frag |

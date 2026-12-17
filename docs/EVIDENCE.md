@@ -10,9 +10,10 @@
 | Detector cache and replay are valid | `evidence/checksums.txt`, `evidence/canonical_cache_hash.txt`, `evidence/baseline_replay_hashes.csv`, `results/logs/ocsort_base_replay.log` |
 | Main metrics | `docs/RESULTS.md`, `paper/TEIT2026_A04_OCSORT_Article.tex` |
 | Matched-range metrics | `evidence/matched_metrics.csv`, `docs/RESULTS.md` |
+| Full-precision per-sequence MOT20 metrics, paired sequence bootstrap, and raw-output hashes | `evidence/mot20_matched_metrics_full_precision.csv`, `evidence/mot20_sequence_deltas.csv`, `evidence/mot20_sequence_bootstrap.csv`, `evidence/mot20_matched_output_hashes.csv`, `scripts/analyze_mot20_sequence_uncertainty.py` |
 | Corrected full-sequence CMC-on metrics | `evidence/fullcmc_metrics.csv` |
 | First-half α, gallery, ORB and sparse CMC ablations | `evidence/firsthalf_metrics.csv` |
-| Two-sequence validation search (HOTA only) | `evidence/validation_search_metrics.csv`, Article Table V |
+| Two-sequence temporal validation search (HOTA only) | `evidence/validation_search_metrics.csv`, Article Table V |
 | GMC affine comparison and restored SIFT cache verification | `evidence/gmc_candidate_affine_deviation.csv`, `evidence/gmc_sift_verification.csv` |
 | Selective extraction and warm FPS | `evidence/embedding_efficiency.csv`, `evidence/embedding_profile_full.csv`, `evidence/embedding_profile_selective.csv` |
 | DanceTrack recovery appearance rerun | `evidence/dance_recovery_appearance.csv` |
