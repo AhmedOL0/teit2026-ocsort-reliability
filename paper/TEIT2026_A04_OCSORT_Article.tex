@@ -111,12 +111,14 @@ score normalisation and a detector that was never trained on MOT20.
 
 
 
-Our research question: with detections and association settings fixed, does
-adding a current-frame geometric occlusion estimate to a score-based EMA
-template update improve subsequent first-stage association decisions compared
-with using the detection score alone? The frame-$t$ assignment uses the
-pre-update template; the gain changes the template after that assignment and
-can therefore affect association from frame $t+1$ onward.
+Our research question is whether, with detections and association settings
+fixed, adding a current-frame geometric occlusion estimate to a score-based
+EMA template update changes tracking outcomes after subsequent first-stage
+associations, compared with using the detection score alone. We evaluate final
+tracker outputs with HOTA, AssA, MOTA, IDF1, IDSW and Frag; we do not directly
+count first-stage assignments changed by a template update. The frame-$t$
+assignment uses the pre-update template; the gain changes the template after
+that assignment and can therefore affect association from frame $t+1$ onward.
 
 \section{Related Work}
 
@@ -204,6 +206,10 @@ weight discounts them.
 \subsection{Score and Occlusion Signals}
 
 For each matched detection, the method computes two signals.
+
+The occlusion estimate uses the detections that remain after the tracker's
+strict confidence filter ($score>0.6$); lower-scoring detector boxes do not
+contribute to the estimate.
 
 \textbf{Occlusion ratio.} For each box $i$ in the current frame, the code
 computes the pairwise intersection areas with all other boxes. No IoU is
@@ -429,7 +435,9 @@ and their numbers must not be mixed.
 
 \subsection{Dataset and Split}
 
-The evaluation uses the second half of the four MOT20 training sequences,
+The MOT20 training sequence map contains four sequences, MOT20-01, -02, -03
+and -05; all four are included, rather than selecting a subset after inspecting
+results. The evaluation uses the second half of these training sequences,
 reindexed to frames $1\ldots N/2$. Table~\ref{tab:split} lists the frame counts.
 The ground-truth files and sequence metadata are preserved under
 \texttt{protocol/gt/} and correspond to the same held-out half split used by
@@ -614,8 +622,8 @@ slower template updating.}
 Table~\ref{tab:activation} audits the adaptive variants per matched
 detection. Occlusion is nonzero for 77.1\% of matched detections (mean union
 ratio 0.283), and adding it changes the coefficient by more than 0.01 on
-59.8\% of them (mean change 0.019). So the occlusion signal itself, not just
-the score, is active on most matches. The summed estimate inflates that
+59.8\% of them (mean change 0.019). These component ablations identify the
+contribution of each part of the update rule. The summed estimate inflates that
 change (mean 0.022, 60.5\% above 0.01) by double-counting, which is why the
 union estimate is used for the main comparison. Smoothing preserves the
 mean applied gain (0.934 with smoothing only, same as without), while
@@ -627,14 +635,14 @@ $\exp(-1/30)\approx0.97$.
 \centering
 \small
 \renewcommand{\arraystretch}{1.14}
-\setlength{\tabcolsep}{7pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
 \toprule
-Variant & Matched & Mean $\alpha$ & Occ. & Occ $>0$ & Mean $|\Delta\alpha_{\rm occ}|$ \\
+Variant & Matched & Mean $\alpha$ & Occ. & Occ $>0$ & Mean $|\Delta\alpha_{\rm occ}|$ & $|\Delta\alpha_{\rm occ}|>0.01$ \\
 \midrule
-Score (matched) & 499557 & 0.915 & 0.283 & 77.1\% & 0.019 \\
-Score+occ. (union) & 499558 & 0.934 & 0.283 & 77.1\% & 0.019 \\
-Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 \\
+Score (matched) & 499557 & 0.915 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
+Score+occ. (union) & 499558 & 0.934 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
+Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
 \bottomrule
 \end{tabular*}
 \par\vspace{5pt}
@@ -656,8 +664,8 @@ preservation over the simpler appearance strategies.
 
 \subsection{Per-Sequence Analysis}
 
-Table~\ref{tab:fullperseq} gives the sequence-level results. The ordering is
-not uniform: fixed-rate gains concentrate on MOT20-01 and
+Table~\ref{tab:fullperseq} gives the sequence-level results. The ordering
+varies across sequences: fixed-rate gains concentrate on MOT20-01 and
 MOT20-05, while score-plus-occlusion gains over fixed only on MOT20-02 and
 MOT20-03. Four sequences cannot test whether density or camera view explains
 that. No single metric ranks all variants the same way here (fixed-rate is
@@ -730,11 +738,12 @@ metrics. By contrast, the sequence analysis gives an unweighted mean of the
 bootstrap 95\% percentile interval [-0.50, 1.93]) and +0.84 IDF1 (median
 +0.03; interval [-0.74, 2.57]). The intervals include zero, so the positive
 aggregate differences do not imply a uniform improvement across sequences.
-The bootstrap resamples 50,000 times with a fixed seed and uses per-sequence
-values rounded to 0.01 points; full-precision per-sequence TrackEval values
-are not retained in the repository, so these intervals cannot be recomputed
-at greater precision. They describe between-sequence variation, not repeated-
-run uncertainty. HOTA is higher on 11 sequences, lower on 12 and tied on 2.
+The bootstrap resamples 50,000 times with a fixed seed using full-precision
+per-sequence TrackEval metrics, recomputed from the released v1.2.0 tracker
+outputs and preserved in
+\path{evidence/dance_metrics_full_precision.csv}. The intervals describe
+between-sequence variation, not repeated-run uncertainty.
+HOTA is higher on 11 sequences, lower on 12 and tied on 2.
 All variants exceed the baseline on aggregate, but detector, embedder and
 scene type differ from MOT20. DanceTrack was designed around similar appearance
 and diverse motion \cite{dancetrack}; this cross-dataset contrast is descriptive.
@@ -748,8 +757,8 @@ Figure~\ref{fig:dance-sequence-delta} shows the sequence-level differences.
 minus matched score-only. Each point is one of 25 sequences; blue indicates a
 positive difference and red a negative difference. The diamond and whisker
 show the unweighted mean and paired sequence-bootstrap 95\% interval (50,000
-resamples); both intervals cross zero. The bootstrap uses per-sequence values
-rounded to 0.01 points and describes between-sequence variation.}
+resamples); both intervals cross zero. The bootstrap uses full-precision
+per-sequence TrackEval metrics and describes between-sequence variation.}
 \label{fig:dance-sequence-delta}
 \end{figure*}
 
@@ -766,8 +775,9 @@ candidate events, including 1,419 lasting at least 30 frames.
 
 At each frame, GT-to-track matches are formed greedily, one-to-one, in
 descending IoU order with threshold 0.5. For an event spanning frames $s$ to
-$e$, the before identity is the match at the nearest frame in $[s-5,s-1]$;
-the after identity is the match at the nearest frame in $[e+1,e+5]$. The event
+$e$, the before identity is the closest valid (nearest-in-time) match to the
+start boundary among frames $[s-5,s-1]$; the after identity is the closest
+valid match to the end boundary among frames $[e+1,e+5]$. The event
 is eligible only if both matches exist. Events missing either boundary match
 remain in the candidate denominator but are excluded from the conditional
 recovery rate. Recovery is 1 when the selected before and after track IDs are
@@ -786,8 +796,9 @@ as described in Section~III. For DanceTrack, the conditional boundary measure
 yields 3214/3816 (84.2\%) for baseline, 3341/3821 (87.4\%) fixed,
 3346/3817 (87.7\%) score-only, 3350/3816 (87.8\%) score-plus-occlusion,
 and 3354/3815 (87.9\%) full. Long-event counts are 370/547, 401/546,
-405/545 and 417/546 for baseline, fixed, score-only and score-plus-occlusion/
-full, respectively. These are tracker-specific eligible counts.
+405/545, 417/546 and 417/546 for baseline, fixed, score-only,
+score-plus-occlusion and full, respectively. These are tracker-specific
+eligible counts.
 
 \begin{table*}[t]
 \centering
@@ -1210,28 +1221,25 @@ The flag name \texttt{reliability} is historical; it implements the score and
 current-frame occlusion rule of Section~III. Appearance runs use base weight
 0.75 with adaptive weighting enabled, except the baseline and Control A.
 
-\begin{center}
-\small
-\renewcommand{\arraystretch}{1.14}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{0.25\columnwidth}p{0.68\columnwidth}@{}}
-\toprule
-Configuration & Main flags / scope \\
-\midrule
-E1 Baseline & \texttt{--emb\_off --aw\_off} \\
-E2 Fixed & \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95} \\
-E3 Score matched & \texttt{--update\_mode score --alpha\_min 0.85 --alpha\_max 0.99} \\
-E4 Score + occlusion & \texttt{--update\_mode reliability --occ\_mode union}\newline\texttt{--alpha\_min 0.85 --alpha\_max 0.99} \\
-E5--E8 Ablations & E4 with summed occlusion (E5); smoothing beta 0.5 with staleness on (E6); staleness only, beta 0 (E7); smoothing beta 0.5 with \texttt{--staleness\_off} (E8). \\
-E9 and Control A & Occlusion-only uses \texttt{--update\_mode occlusion} with E4 bounds; Control A is E2 plus \texttt{--aw\_off}. \\
-E10/E11 and tuned & E4/E6 plus \texttt{--recovery\_emb}; tuned E4 uses \texttt{--alpha\_min 0.90}. \\
-Broad evaluations & E1/E2/E3/E4/E6 on full MOT20 (\texttt{--split full --cmc\_off}); DanceTrack validation uses \texttt{--dataset dance}. \\
-\bottomrule
-\end{tabular}
-\captionof{table}{Configuration labels and the flags that distinguish each run. Dataset-specific
-cache and split details are described in Section~IV.}
-\label{tab:configurations}
-\end{center}
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item \textbf{E1 Baseline.} \texttt{--emb\_off --aw\_off}.
+\item \textbf{E2 Fixed.} \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95}.
+\item \textbf{E3 Score matched.} \texttt{--update\_mode score}, with
+  $\alpha_{\min}=0.85$ and $\alpha_{\max}=0.99$.
+\item \textbf{E4 Score plus occlusion.} \texttt{--update\_mode reliability
+  --occ\_mode union}, with the same gain limits as E3.
+\item \textbf{E5--E8 Component ablations.} E5 uses summed occlusion. E6 adds smoothing
+  ($\beta=0.5$) and staleness; E7 uses staleness only ($\beta=0$); E8 uses
+  smoothing with \texttt{--staleness\_off}.
+\item \textbf{E9 and Control A.} E9 uses \texttt{--update\_mode occlusion} with E4
+  bounds. Control A is E2 with \texttt{--aw\_off}.
+\item \textbf{E10/E11 and tuned.} Add \texttt{--recovery\_emb} to E4/E6.
+  Tuned E4 uses $\alpha_{\min}=0.90$.
+\item \textbf{Broader evaluations.} E1/E2/E3/E4/E6 on full MOT20 use
+  \texttt{--split full --cmc\_off}; DanceTrack validation uses
+  \texttt{--dataset dance}.
+\end{enumerate}
 
 \section{Additional Reproducibility Details}
 
@@ -1256,6 +1264,10 @@ over whole trajectories), IDSW and Frag.
 (canonical) \texttt{25783692D4690F24}; baseline replay byte-identical. Full
 hashes are in \path{evidence/checksums.txt} and
 \path{evidence/canonical_cache_hash.txt}.
+
+The DanceTrack detector hash begins \texttt{B8D1AFBA08F801F3}; the SBS-S50
+checkpoint hash begins \texttt{004BEB12F0DD9DCF}. Their full SHA-256 values
+are listed in \path{evidence/checksums.txt}.
 
 \clearpage
 \balance

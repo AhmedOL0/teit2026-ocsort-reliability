@@ -12,7 +12,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
-METRICS = ROOT / "evidence" / "dance_metrics.csv"
+FULL_PRECISION_METRICS = ROOT / "evidence" / "dance_metrics_full_precision.csv"
+METRICS = (FULL_PRECISION_METRICS if FULL_PRECISION_METRICS.exists()
+           else ROOT / "evidence" / "dance_metrics.csv")
 OUT = ROOT / "results" / "figures" / "dance_sequence_deltas"
 SEED = 20261216
 REPLICATES = 50000
@@ -61,9 +63,9 @@ def main():
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9,
                          "axes.titlesize": 10, "axes.labelsize": 9,
-                         "xtick.labelsize": 8, "ytick.labelsize": 8,
+                         "xtick.labelsize": 8.5, "ytick.labelsize": 9,
                          "axes.spines.top": False, "axes.spines.right": False})
-    fig, axes = plt.subplots(1, 2, figsize=(8.7, 7.0), sharey=True,
+    fig, axes = plt.subplots(1, 2, figsize=(8.9, 7.2), sharey=True,
                              gridspec_kw={"wspace": 0.08})
     y = np.arange(len(seqs))
     summary_by_metric = {row["metric"]: row for row in summary}
@@ -72,7 +74,7 @@ def main():
         values = np.array([r[f"{metric}_delta_scoreocc_minus_score"] for r in deltas])
         ax.axvline(0, color="#222222", lw=1.35, zorder=1)
         ax.scatter(values, y, c=np.where(values >= 0, "#2878B5", "#C44E52"),
-                   s=30, edgecolors="white", linewidths=0.45, zorder=3)
+                   s=34, edgecolors="white", linewidths=0.5, zorder=3)
         estimate = summary_by_metric[metric]
         mean = estimate["mean_delta"]
         low = estimate["ci95_percentile_low"]
@@ -89,7 +91,7 @@ def main():
     axes[0].set_yticks(np.append(y, summary_y),
                        [s.replace("dancetrack", "") for s in seqs] + ["Mean (95% CI)"])
     axes[0].set_ylabel("DanceTrack validation sequence")
-    fig.subplots_adjust(left=0.15, right=0.99, top=0.96, bottom=0.10,
+    fig.subplots_adjust(left=0.17, right=0.99, top=0.96, bottom=0.10,
                         wspace=0.08)
     fig.savefig(OUT.with_suffix(".pdf"), bbox_inches="tight")
     fig.savefig(OUT.with_suffix(".png"), dpi=180, bbox_inches="tight")

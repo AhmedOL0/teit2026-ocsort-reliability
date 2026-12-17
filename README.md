@@ -51,8 +51,12 @@ sequences, declines on 12 and ties on 2. The paired, unweighted per-sequence
 bootstrap intervals span zero for both metrics. Aggregate TrackEval scores
 are computed over the combined sequences; the bootstrap uses the unweighted
 mean of the 25 per-sequence differences, so they are different summaries.
-The sequence metrics are rounded to 0.01 before bootstrapping, and these
-intervals describe sequence variation rather than run-to-run uncertainty. See
+The paired bootstrap uses full-precision per-sequence TrackEval metrics,
+recomputed from the v1.2.0 released tracker outputs and preserved in
+[`evidence/dance_metrics_full_precision.csv`](evidence/dance_metrics_full_precision.csv).
+Mean paired differences are +0.630 HOTA (95% interval [-0.499, 1.928]) and
++0.838 IDF1 ([-0.744, 2.573]). The intervals describe sequence variation
+rather than run-to-run uncertainty. See
 [`evidence/dance_sequence_deltas.csv`](evidence/dance_sequence_deltas.csv),
 [`evidence/dance_sequence_bootstrap.csv`](evidence/dance_sequence_bootstrap.csv),
 and [`results/figures/dance_sequence_deltas.pdf`](results/figures/dance_sequence_deltas.pdf).

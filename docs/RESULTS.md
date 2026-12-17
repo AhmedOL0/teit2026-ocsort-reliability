@@ -96,14 +96,18 @@ switches. The full variant has the highest aggregate HOTA and IDF1. The
 aggregate TrackEval difference is computed over the combined evaluation; the
 bootstrap instead takes the unweighted mean of 25 paired per-sequence
 differences, so the two quantities are not identical. Per-sequence HOTA
-improves on 11 sequences, declines on 12 and ties on 2. Paired unweighted
-bootstrap intervals span zero; the analysis uses per-sequence metrics rounded
-to 0.01 points and describes sequence variation, not repeated-run uncertainty.
-Full-precision sequence metrics are not retained in the committed evidence, so
-the intervals cannot be recomputed at greater precision. See
+improves on 11 sequences, declines on 12 and ties on 2. The paired, unweighted
+sequence bootstrap gives a mean difference of +0.630 HOTA (95% interval
+[-0.499, 1.928]) and +0.838 IDF1 ([-0.744, 2.573]). It uses full-precision
+per-sequence TrackEval metrics recomputed from the released v1.2.0 tracker
+outputs and preserved in `evidence/dance_metrics_full_precision.csv`. The
+intervals describe sequence variation, not repeated-run uncertainty. See
 `evidence/dance_sequence_deltas.csv`,
 `evidence/dance_sequence_bootstrap.csv` and
-`results/figures/dance_sequence_deltas.pdf`. The detector, embedder and scene
+`results/figures/dance_sequence_deltas.pdf`. The builder is
+`scripts/build_dance_metrics_full_precision.py` (run it with
+`--eval-dir evidence/dance_eval` after TrackEval evaluation). The detector,
+embedder and scene
 type differ on DanceTrack, so the contrast is descriptive, not causal. DanceTrack
 overlap-event recovery (exploratory, `evidence/dance_recovery.csv`) is
 87.9% overall for score+occlusion/full vs 87.7% score-only and 84.2%

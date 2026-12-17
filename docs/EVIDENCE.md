@@ -14,7 +14,7 @@
 | GMC affine comparison and restored SIFT cache verification | `evidence/gmc_candidate_affine_deviation.csv`, `evidence/gmc_sift_verification.csv` |
 | Selective extraction and warm FPS | `evidence/embedding_efficiency.csv`, `evidence/embedding_profile_full.csv`, `evidence/embedding_profile_selective.csv` |
 | DanceTrack recovery appearance rerun | `evidence/dance_recovery_appearance.csv` |
-| DanceTrack per-sequence paired differences and bootstrap | `evidence/dance_sequence_deltas.csv`, `evidence/dance_sequence_bootstrap.csv`, `scripts/analyze_dance_sequences.py`, `results/figures/dance_sequence_deltas.pdf` |
+| DanceTrack full-precision per-sequence metrics and paired bootstrap | `evidence/dance_metrics_full_precision.csv`, `evidence/dance_sequence_deltas.csv`, `evidence/dance_sequence_bootstrap.csv`, `scripts/build_dance_metrics_full_precision.py`, `scripts/analyze_dance_sequences.py`, `results/figures/dance_sequence_deltas.pdf` |
 | Occlusion coefficient audit (branch) | `evidence/coefficient_audit.csv`, `results/logs/matched/` (full component logs in the `v1.1.0` release asset) |
 | Overlap-event recovery (branch) | `evidence/recovery_metric.csv`, `scripts/recovery_metric.py` |
 | Qualitative examples (branch) | `results/figures/qualitative_examples.pdf`, `results/figures/qualitative_examples_cases.json`, `results/figures/qualitative_examples_labeled.pdf`, `scripts/label_qualitative.py` |
