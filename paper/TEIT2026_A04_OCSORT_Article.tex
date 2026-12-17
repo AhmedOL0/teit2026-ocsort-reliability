@@ -640,9 +640,9 @@ $\exp(-1/30)\approx0.97$.
 \toprule
 Variant & Matched & Mean $\alpha$ & Occ. & Occ $>0$ & Mean $|\Delta\alpha_{\rm occ}|$ & $|\Delta\alpha_{\rm occ}|>0.01$ \\
 \midrule
-Score (matched) & 499557 & 0.915 & 0.283 & 77.1\% & 0.019 & 59.7972\% \\
-Score+occ. (union) & 499558 & 0.934 & 0.283 & 77.1\% & 0.019 & 59.7973\% \\
-Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 & 59.7970\% \\
+Score (matched) & 499557 & 0.915 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
+Score+occ. (union) & 499558 & 0.934 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
+Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
 \bottomrule
 \end{tabular*}
 \par\vspace{5pt}
@@ -650,8 +650,8 @@ Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 & 59.7970\% \\
 current-frame occlusion contribution before smoothing and staleness. For
 score-only, this is counterfactual and is not applied; score-plus-occlusion
 and full runs apply the contribution (with smoothing/staleness as configured).
-Each percentage is computed independently from that run's component log; the
-unrounded values differ slightly across configurations.
+These percentages are rounded to one decimal place; full-precision values
+remain in each run's component log and differ slightly across configurations.
 Matched counts differ across runs, so these means are run-specific rather than
 a paired common-detection estimate. The summed-estimate ablation has mean
 $|\Delta\alpha_{\rm occ}|=0.022$.}
@@ -1226,6 +1226,7 @@ as the \texttt{v1.2.0} release asset.}
 \label{tab:evidence}
 \end{table*}
 
+\clearpage
 \section{Run Configurations}
 
 The primary MOT20 configurations use \texttt{--dataset mot20}; their appearance
@@ -1235,28 +1236,34 @@ The flag name \texttt{reliability} is historical; it implements the score and
 current-frame occlusion rule of Section~III. Appearance runs use base weight
 0.75 with adaptive weighting enabled, except the baseline and Control A.
 
-\begin{enumerate}
+\begin{table*}[t]
+\centering
 \small
-\setlength{\itemsep}{2pt}
-\item \textbf{E1 Baseline.} \texttt{--emb\_off --aw\_off}.
-\item \textbf{E2 Fixed.} \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95}.
-\item \textbf{E3 Score matched.} \texttt{--update\_mode score}, with
-  $\alpha_{\min}=0.85$ and $\alpha_{\max}=0.99$.
-\item \textbf{E4 Score plus occlusion.} \texttt{--update\_mode reliability
-  --occ\_mode union}, with the same gain limits as E3.
-\item \textbf{E5--E8 Component ablations.} E5 uses summed occlusion. E6 adds smoothing
-  ($\beta=0.5$) and staleness; E7 uses staleness only ($\beta=0$); E8 uses
-  smoothing with \texttt{--staleness\_off}.
-\item \textbf{E9 and Control A.} E9 uses \texttt{--update\_mode occlusion} with E4
-  bounds. Control A is E2 with \texttt{--aw\_off}.
-\item \textbf{E10/E11 and tuned.} E10 adds \texttt{--recovery\_emb} to E4;
-  E11 adds it to E6, enabling appearance in the IoU recovery round. Tuned E4
-  uses $\alpha_{\min}=0.90$.
-\item \textbf{Broader evaluations.} E1/E2/E3/E4/E6 on full MOT20 use
-  \texttt{--split full --cmc\_off}; DanceTrack validation uses
-  \texttt{--dataset dance}.
-\end{enumerate}
+\renewcommand{\arraystretch}{1.32}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.12\textwidth}p{0.22\textwidth}p{0.58\textwidth}@{}}
+\toprule
+ID & Configuration & Distinguishing settings and evaluation scope \\
+\midrule
+E1 & Baseline & \texttt{--emb\_off --aw\_off}. \\
+E2 & Fixed-rate & \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95}. \\
+E3 & Score matched & \texttt{--update\_mode score}; $\alpha_{\min}=0.85$, $\alpha_{\max}=0.99$. \\
+E4 & Score plus occlusion & \texttt{--update\_mode reliability --occ\_mode union}; same gain limits as E3. \\
+E5--E8 & Component ablations & E5 uses summed occlusion. E6 adds smoothing ($\beta=0.5$) and staleness; E7 uses staleness only ($\beta=0$); E8 uses smoothing with \texttt{--staleness\_off}. \\
+E9; Control A & Occlusion-only; fixed control & E9 uses \texttt{--update\_mode occlusion} with E4 gain limits. Control A uses E2 with \texttt{--aw\_off}. \\
+E10--E11; tuned E4 & Recovery and tuned gain & E10 adds \texttt{--recovery\_emb} to E4; E11 adds it to E6, enabling appearance in the IoU recovery round. Tuned E4 uses $\alpha_{\min}=0.90$. \\
+Broader & Full MOT20; DanceTrack & E1/E2/E3/E4/E6 on full MOT20 use \texttt{--split full --cmc\_off}; DanceTrack validation uses \texttt{--dataset dance}. \\
+\bottomrule
+\end{tabular*}
+\par\vspace{7pt}
+\caption{Run configurations and evaluation scope. Appearance runs use base
+weight 0.75 with adaptive weighting enabled, except the baseline and Control A.
+The primary MOT20 runs use \texttt{--dataset mot20}; appearance runs also use
+\texttt{--grid\_off}. DanceTrack uses separate detector and ReID caches.}
+\label{tab:configurations}
+\end{table*}
 
+\clearpage
 \section{Additional Reproducibility Details}
 
 \textbf{Split and leakage check.} The half split is the second half of each
