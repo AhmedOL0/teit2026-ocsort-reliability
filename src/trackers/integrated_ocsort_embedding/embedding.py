@@ -6,7 +6,6 @@ import pickle
 import torch
 import cv2
 import torchvision
-import torchreid
 import numpy as np
 
 
@@ -192,6 +191,8 @@ class EmbeddingComputer:
         because the same checkpoint is available locally. The classifier head is
         not used for embedding extraction.
         """
+        import torchreid
+
         model = torchreid.models.build_model(
             name="osnet_x1_0", num_classes=1000, loss="softmax", pretrained=False
         )
