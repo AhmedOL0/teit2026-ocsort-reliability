@@ -218,7 +218,8 @@ control adds the same appearance branch with a constant gain.
 
 For each detection above the tracker threshold ($0.6$), we crop the box from
 the network input, resize it to $128 \times 256$, and extract a 512-dimensional
-OSNet-x1.0 descriptor \cite{osnet}. We L2-normalise the descriptor and store
+descriptor from OSNet (Omni-Scale Network) \cite{osnet}, using its x1.0 width
+variant. We L2-normalise the descriptor and store
 a normalised template $m_t$ for each track. When a detection with descriptor
 $f_t$ is matched, the update is
 \begin{equation}
@@ -253,7 +254,15 @@ edge lies lower in the image ($y_{2j} > y_{2i}$) and its area is at least
 half the area of $i$. The occlusion ratio $a_t$ for box $i$ is the exact
 area of the union of the kept intersection rectangles, computed by
 coordinate compression, divided by the area of $i$ and clipped to $[0,1]$;
-overlapping front boxes therefore cannot double-count pixels. We also
+overlapping front boxes therefore cannot double-count pixels. All comparisons
+are exact floating-point comparisons on the stored coordinates, without a
+numerical tolerance, and a rectangle is kept only when its width and height
+are strictly positive. As an example, take box $i=[10,20,50,80]$ (area 2400
+px$^2$) and two front boxes $[20,30,40,60]$ and $[30,50,45,90]$. Their
+intersections with $i$ are $[20,30,40,60]$ and $[30,50,45,80]$, which share
+$100$ px$^2$; the union area is $600+450-100=950$ px$^2$, so $a_t=950/2400
+\approx 0.396$. Summing the intersections would instead give $1050$ px$^2$,
+counting the shared region twice. We also
 evaluate the summed-area estimate as an ablation; it can count the same
 pixel more than once. Both estimates use current-frame 2D boxes and
 approximate visibility from geometry alone.
@@ -348,7 +357,12 @@ $\exp(-u_t/30)$, where $u_t$ is the time since the last matched update,
 measured before the Kalman update resets the counter. The full variant uses
 both mechanisms; ablations test each separately and neither (Section~IV).
 The first-half validation search found no measurable difference between
-$\beta=0$ and $0.5$ at the reported precision (Section~V). Staleness is
+$\beta=0$ and $0.5$ at the reported precision (Section~V). This is not
+because smoothing is inert: in the full run, the smoothed and raw occlusion
+estimates differ by a mean of 0.019 (95th percentile 0.077; 44\% of detections
+by more than 0.01) and correlate at 0.989. The tracking metrics are
+nevertheless insensitive to it, which suggests that the changed gains rarely
+alter association outcomes. Staleness is
 intended to limit the effect of a possibly unreliable crop after a long gap.
 Its ablation was nearly neutral here, so this experiment does not validate
 that rationale.
@@ -357,24 +371,43 @@ that rationale.
 
 We measure appearance with cosine similarity, $m_{t-1}^{\top} f_t$
 (both vectors are L2-normalised; with \texttt{--grid\_off} each detection
-has one descriptor). The first-round Hungarian assignment maximises IoU
-plus the velocity-direction affinity plus the appearance similarity times
-an effective weight; matches below the IoU threshold are rejected, and
-already-unique IoU matches are accepted without using appearance. The base
-weight is $0.75$ in every appearance variant, and the adaptive weighting
-inherited from Deep-OC-SORT stays enabled (no \texttt{--aw\_off} is passed),
-so the effective weight varies by pair. The baseline passes
-\texttt{--emb\_off --aw\_off} and disables both. Appearance similarity
-contributes to first-round association only. The subsequent observation-centric
-recovery round uses IoU alone and the same thresholds. However, after a
+has one descriptor). Let $i$ index detections and $j$ predicted tracks. The
+first round solves a linear assignment on
+\begin{equation}
+C_{ij} = -\Bigl[\,\mathrm{IoU}_{ij} + \lambda_{\mathrm{vdc}}\, s_i\,
+\frac{\tfrac{\pi}{2} - \bigl|\arccos(\cos\theta_{ij})\bigr|}{\pi}
++ w_{ij}\, \tilde m_j^{\top} f_i \Bigr],
+\label{eq:cost}
+\end{equation}
+where $s_i\in[0,1]$ is the detection score, $\cos\theta_{ij}$ is the cosine
+between track $j$'s velocity direction and the track-to-detection centre
+direction, clipped to $[-1,1]$, $\tilde m_j$ is track $j$'s stored template,
+and the inertia weight is $\lambda_{\mathrm{vdc}}=0.2$. The velocity term is
+zero for tracks without a previous observation. The appearance weight
+$w_{ij}$ is $0.75$ by default. With adaptive weighting enabled it becomes
+$w_{ij}=0.75+\tfrac{1}{2}\min(\Delta^{\rm row}_i,0.5)+\tfrac{1}{2}\min(\Delta^{\rm col}_j,0.5)$,
+where $\Delta^{\rm row}_i$ is the margin between the best and second-best
+appearance similarity in row $i$ (zero when the row has one entry) and
+$\Delta^{\rm col}_j$ is the analogous column margin. Every pair is a
+candidate in the assignment; there is no pre-assignment gating. If the
+$\mathrm{IoU}>0.3$ mask has at most one entry in every row and column, those
+pairs are matched directly without the assignment and without appearance.
+After assignment, pairs with $\mathrm{IoU}_{ij}\le0.3$ are rejected and both
+sides become unmatched. The baseline passes \texttt{--emb\_off --aw\_off}
+and disables appearance and adaptive weighting.
+
+The second, observation-centric recovery round assigns the remaining
+detections to unmatched tracks from their last boxes, using IoU alone (IoU
+plus the same appearance term when \texttt{--recovery\_emb} is enabled for
+E10/E11), the same $0.3$ gate, and a Hungarian assignment only when the
+maximum cost exceeds $0.3$. Appearance similarity therefore contributes to
+first-round association only in the primary configuration. However, after a
 recovery match, the matched detection descriptor also updates the track's
 appearance template with that variant's gain, just as it does after a
 first-round match. The refreshed vector can therefore affect later first-round
-associations. E10/E11 separately add appearance similarity to the recovery-
-round assignment cost; those are distinct from the primary configuration. The
-study compares update rules in the first-stage appearance pipeline while
-retaining OC-SORT's IoU-based recovery and its resulting template updates.
-Figure~\ref{fig:pipeline} summarises the pipeline.
+associations. The study compares update rules in the first-stage appearance
+pipeline while retaining OC-SORT's IoU-based recovery and its resulting
+template updates. Figure~\ref{fig:pipeline} summarises the pipeline.
 
 \begin{figure*}[t]
 \centering
@@ -569,6 +602,33 @@ crop sizes are pixels.}
 \label{tab:hyper}
 \end{table}
 
+\begin{table}[t]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lp{0.70\columnwidth}@{}}
+\toprule
+Label & Meaning \\
+\midrule
+MOT & Multi-object tracking \\
+EMA & Exponential moving average \\
+ReID & Re-identification \\
+CMC, GMC & Camera / global motion compensation \\
+HOTA, AssA & Higher Order Tracking Accuracy; Association Accuracy \\
+MOTA, IDF1 & Multiple Object Tracking Accuracy; identity F1 score \\
+IDSW, Frag & Identity switches; trajectory fragmentations \\
+aw & Adaptive association weighting \\
+SBS & Strong Baseline (ReID model) \\
+E1--E11 & Experiment labels (Table~\ref{tab:configurations}) \\
+\bottomrule
+\end{tabular*}
+\par\vspace{4pt}
+\caption{Recurring abbreviations. Metric definitions are given in
+Section~IV-D.}
+\label{tab:nomenclature}
+\end{table}
+
 \subsection{Evaluation Protocol}
 
 For MOT20, the detector runs once and its cache is shared by every variant. The baseline is
@@ -637,6 +697,11 @@ Frag. Runtime is reported in the text.}
 No variant leads on every metric. Fixed-rate has the highest IDF1. The three
 adaptive variants are close: their HOTA scores differ by at most 0.03 and
 their IDF1 scores by at most 0.08. The ablations show similarly small changes.
+Paired against matched score-only, summed occlusion is +0.01 HOTA and -0.09
+IDF1; staleness-only +0.02 and -0.08; smoothing-only and the full variant
++0.03 and -0.06; occlusion-only -0.11 and -0.20; and the tuned 0.90 setting
+-0.05 and -0.27. Recovery appearance changes HOTA by at most 0.01 over its
+parent configuration.
 Summed occlusion is slightly below the union estimate (53.44 HOTA, 70.10 IDF1,
 1,089 switches). Adding smoothing or staleness individually to the
 score-plus-occlusion update changes HOTA by no more than 0.01. Occlusion
@@ -696,8 +761,12 @@ score-only, this is counterfactual and is not applied; score-plus-occlusion
 and full runs apply the contribution (with smoothing/staleness as configured).
 These percentages are rounded to one decimal place; full-precision values
 remain in each run's component log and differ slightly across configurations.
-Matched counts differ across runs, so these means are run-specific rather than
-a paired common-detection estimate. The summed-estimate ablation has mean
+Matched counts differ across runs because the template gain changes
+association outcomes and therefore later track states; every match in both
+rounds is logged, so a spread of three matches in about 500,000 reflects
+tracker-state divergence rather than a logging or filtering difference, and
+these means are run-specific rather than a paired common-detection estimate.
+The summed-estimate ablation has mean
 $|\Delta\alpha_{\rm occ}|=0.022$.}
 \label{tab:activation}
 \end{table*}
@@ -715,6 +784,43 @@ on MOT20-02 and MOT20-03. Four sequences are not enough to tell whether scene
 density or camera view explains this pattern. Fixed-rate leads on IDF1,
 while the adaptive variants are within 0.03 HOTA of one another. We report all
 metrics rather than rank the methods by one score.
+
+Table~\ref{tab:mot20-sequence-bootstrap} summarizes the unweighted paired
+sequence differences for the two matched variants. The mean HOTA difference is
+near zero, and the per-sequence HOTA direction is split evenly. IDF1 is also
+split, while score-plus-occlusion has fewer identity switches on three
+sequences and fewer fragments on three, with one tie. The bootstrap intervals
+are wide relative to these small differences. They add a view of sequence
+variation but do not alter the combined TrackEval results above.
+
+\begin{table*}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}
+\toprule
+Metric & Mean difference [95\% interval] & Sequences (+ / $-$ / tie) & Leave-one-out mean range \\
+\midrule
+HOTA (points) & $+0.006\;[-0.037,\;0.058]$ & 2 / 2 / 0 & $[-0.020,\;0.026]$ \\
+AssA (points) & $-0.021\;[-0.124,\;0.096]$ & 1 / 3 / 0 & $[-0.084,\;0.017]$ \\
+MOTA (points) & $+0.014\;[-0.001,\;0.036]$ & 3 / 1 / 0 & $[+0.003,\;+0.020]$ \\
+IDF1 (points) & $-0.138\;[-0.382,\;0.048]$ & 2 / 2 / 0 & $[-0.209,\;-0.012]$ \\
+IDSW (count) & $-2.0\;[-3.5,\;0.0]$ & 1 / 3 / 0 & $[-3.0,\;-1.3]$ \\
+Frag (count) & $-2.5\;[-5.5,\;-0.5]$ & 0 / 3 / 1 & $[-3.3,\;-1.0]$ \\
+\bottomrule
+\end{tabular*}
+\par\vspace{5pt}
+\caption{Paired per-sequence differences for score-plus-occlusion minus
+score-only on the four MOT20 second-half sequences. The mean is unweighted over
+sequences; the percentile interval uses 50,000 paired sequence-bootstrap
+resamples with seed 20261217. Positive values mean a larger metric or count for
+score-plus-occlusion. Leave-one-out ranges show the mean after omitting each
+sequence in turn. These summaries use full-precision TrackEval outputs and are
+descriptive with $n=4$; they are neither independent-run uncertainty nor
+significance tests.}
+\label{tab:mot20-sequence-bootstrap}
+\end{table*}
 
 \subsection{Validation Tuning and Tuned Test}
 
@@ -1070,8 +1176,11 @@ verified SIFT CMC is reported separately. First-half GMC and efficiency
 ablations use their own documented cache protocols.
 
 \textbf{Sample size.} The primary study covers four sequences, with one run per
-configuration. We cannot estimate run-to-run variation, so small metric
-differences are descriptive.
+configuration. The tracker adds no stochasticity of its own: given the same
+detector cache, the baseline replay reproduces the original outputs byte for
+byte. Variation from GPU nondeterminism across fresh runs was not measured;
+the paired sequence bootstrap describes between-sequence variation instead.
+With four sequences, small metric differences remain descriptive.
 
 \textbf{Implementation.} We use one detector checkpoint and one ReID model.
 The occlusion estimate is a 2D geometric proxy; it does not model depth or
@@ -1410,6 +1519,7 @@ checkpoint hash begins \texttt{004BEB12F0DD9DCF}. Their full SHA-256 values
 are listed in \path{evidence/checksums.txt}.
 
 {\scriptsize
+\balance
 \begin{thebibliography}{99}
 \setlength{\itemsep}{1pt}
 
