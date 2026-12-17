@@ -89,8 +89,8 @@ added to the detection score, improves beyond the score-only rule.
 Consider two similar pedestrians crossing behind a pillar. If the detector
 misses one for 40 frames, motion can drift and the reappearing box may have low
 IoU with its old track. Appearance can help recover the identity, but a
-contaminated template may instead reinforce the wrong match. This makes the
-template update rule an empirical question.
+contaminated template may instead reinforce the wrong match. It is therefore
+important to test whether an update rule improves tracking.
 
 We report a controlled comparison on OC-SORT from the public Deep-OC-SORT
 implementation. We keep the
@@ -640,9 +640,9 @@ $\exp(-1/30)\approx0.97$.
 \toprule
 Variant & Matched & Mean $\alpha$ & Occ. & Occ $>0$ & Mean $|\Delta\alpha_{\rm occ}|$ & $|\Delta\alpha_{\rm occ}|>0.01$ \\
 \midrule
-Score (matched) & 499557 & 0.915 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
-Score+occ. (union) & 499558 & 0.934 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
-Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
+Score (matched) & 499557 & 0.915 & 0.283 & 77.1\% & 0.019 & 59.7972\% \\
+Score+occ. (union) & 499558 & 0.934 & 0.283 & 77.1\% & 0.019 & 59.7973\% \\
+Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 & 59.7970\% \\
 \bottomrule
 \end{tabular*}
 \par\vspace{5pt}
@@ -650,6 +650,8 @@ Full & 499560 & 0.936 & 0.283 & 77.1\% & 0.019 & 59.8\% \\
 current-frame occlusion contribution before smoothing and staleness. For
 score-only, this is counterfactual and is not applied; score-plus-occlusion
 and full runs apply the contribution (with smoothing/staleness as configured).
+Each percentage is computed independently from that run's component log; the
+unrounded values differ slightly across configurations.
 Matched counts differ across runs, so these means are run-specific rather than
 a paired common-detection estimate. The summed-estimate ablation has mean
 $|\Delta\alpha_{\rm occ}|=0.022$.}
@@ -771,7 +773,8 @@ An event is a maximal run of at least three consecutive flagged frames for
 that identity. Events are grouped by target, not by target--occluder pair:
 if the overlapping person changes while the flag stays true, the run remains
 one event. An unflagged or missing GT frame ends the run. This yields 6,063
-candidate events, including 1,419 lasting at least 30 frames.
+candidate events: 3,124 short events (3--29 frames) and 2,939 long events
+(at least 30 frames).
 
 At each frame, GT-to-track matches are formed greedily, one-to-one, in
 descending IoU order with threshold 0.5. For an event spanning frames $s$ to
@@ -781,47 +784,56 @@ valid match to the end boundary among frames $[e+1,e+5]$. The event
 is eligible only if both matches exist. Events missing either boundary match
 remain in the candidate denominator but are excluded from the conditional
 recovery rate. Recovery is 1 when the selected before and after track IDs are
-equal; identity continuity within the event is not scored. Coverage and the
-overall recovered fraction use all candidate events, while the conditional
-rate uses tracker-specific eligible events. Long-event recovery uses all
-1,419 long candidates as denominator and the tracker-specific recovered count
-as numerator.
-
-Short eligible events are almost always recovered ($>$99\%); long events are
-harder (about 85\%). Fixed recovers 1217/1419 long candidates, the adaptive
-variants 1215/1419, occlusion-only 1207/1419 and baseline 1203/1419. This
-measure shows little difference between update rules. The separate recovery
-assignment uses IoU only, although its matched descriptors update templates
-as described in Section~III. For DanceTrack, the conditional boundary measure
-yields 3214/3816 (84.2\%) for baseline, 3341/3821 (87.4\%) fixed,
-3346/3817 (87.7\%) score-only, 3350/3816 (87.8\%) score-plus-occlusion,
-and 3354/3815 (87.9\%) full. Long-event counts are 370/547, 401/546,
-405/545, 417/546 and 417/546 for baseline, fixed, score-only,
-score-plus-occlusion and full, respectively. These are tracker-specific
-eligible counts.
+equal; identity continuity within the event is not scored. Table~\ref{tab:recovery}
+reports both the conditional rate (recovered/eligible) and the all-candidate
+rate (recovered/GT candidates) for short and long events on each dataset.
+Eligibility varies by tracker, while candidate counts are fixed by the GT.
+The short-event conditional rate is higher than the long-event rate on both
+datasets; the all-candidate rates also reflect event coverage. The separate
+recovery assignment uses IoU only, although its matched descriptors update
+templates as described in Section~III. This exploratory measure shows little
+difference between update rules on MOT20.
 
 \begin{table*}[t]
 \centering
-\small
-\renewcommand{\arraystretch}{1.16}
-\setlength{\tabcolsep}{7pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcrrrcc@{}}
 \toprule
-Variant & Eligible & Recovered & Conditional & Eligible & Recovered & Long recovered \\
- & events & events & rate & coverage & / all events & / all 30+ \\
+Dataset & Tracker & Duration & Candidates & Eligible & Recovered & Conditional & All-candidate \\
+ & & & & & & rate & rate \\
 \midrule
-Baseline & 3334 & 3097 & 92.9\% & 55.0\% & 51.1\% & 1203/1419 \\
-Fixed & 3335 & 3111 & 93.3\% & 55.0\% & 51.3\% & 1217/1419 \\
-Score (matched) & 3335 & 3109 & 93.2\% & 55.0\% & 51.3\% & 1215/1419 \\
-Score+occ (union) & 3335 & 3109 & 93.2\% & 55.0\% & 51.3\% & 1215/1419 \\
-Full & 3335 & 3109 & 93.2\% & 55.0\% & 51.3\% & 1215/1419 \\
-Occlusion-only & 3335 & 3100 & 93.0\% & 55.0\% & 51.1\% & 1207/1419 \\
+MOT20 & Baseline & Short & 3124 & 1915 & 1894 & 98.9\% & 60.6\% \\
+ & & Long & 2939 & 1419 & 1203 & 84.8\% & 40.9\% \\
+MOT20 & Fixed & Short & 3124 & 1916 & 1894 & 98.9\% & 60.6\% \\
+ & & Long & 2939 & 1419 & 1217 & 85.8\% & 41.4\% \\
+MOT20 & Score-only & Short & 3124 & 1916 & 1894 & 98.9\% & 60.6\% \\
+ & & Long & 2939 & 1419 & 1215 & 85.6\% & 41.3\% \\
+MOT20 & Score+occ. & Short & 3124 & 1916 & 1894 & 98.9\% & 60.6\% \\
+ & & Long & 2939 & 1419 & 1215 & 85.6\% & 41.3\% \\
+MOT20 & Full & Short & 3124 & 1916 & 1894 & 98.9\% & 60.6\% \\
+ & & Long & 2939 & 1419 & 1215 & 85.6\% & 41.3\% \\
+MOT20 & Occlusion-only & Short & 3124 & 1916 & 1893 & 98.8\% & 60.6\% \\
+ & & Long & 2939 & 1419 & 1207 & 85.1\% & 41.1\% \\
+\midrule
+DanceTrack & Baseline & Short & 4677 & 3269 & 2844 & 87.0\% & 60.8\% \\
+ & & Long & 871 & 547 & 370 & 67.6\% & 42.5\% \\
+DanceTrack & Fixed & Short & 4677 & 3275 & 2940 & 89.8\% & 62.9\% \\
+ & & Long & 871 & 546 & 401 & 73.4\% & 46.0\% \\
+DanceTrack & Score-only & Short & 4677 & 3272 & 2941 & 89.9\% & 62.9\% \\
+ & & Long & 871 & 545 & 405 & 74.3\% & 46.5\% \\
+DanceTrack & Score+occ. & Short & 4677 & 3270 & 2933 & 89.7\% & 62.7\% \\
+ & & Long & 871 & 546 & 417 & 76.4\% & 47.9\% \\
+DanceTrack & Full & Short & 4677 & 3269 & 2937 & 89.8\% & 62.8\% \\
+ & & Long & 871 & 546 & 417 & 76.4\% & 47.9\% \\
 \bottomrule
 \end{tabular*}
-\caption{Overlap-event boundary identity consistency (exploratory). Coverage
-and overall recovered fraction use all 6,063 candidate GT events; conditional
-rate uses tracker-specific eligible events. The long-event numerator is
-tracker-specific, with all 1,419 GT events of length at least 30 as denominator.}
+\par\vspace{4pt}
+\caption{Exploratory overlap-event recovery by duration. Short events last 3--29
+frames; long events last at least 30 frames. Conditional rate is recovered/
+eligible; all-candidate rate is recovered/GT candidates. Eligibility requires
+valid matches on both sides of an event and varies by tracker.}
 \label{tab:recovery}
 \end{table*}
 
@@ -852,7 +864,7 @@ versus 54.644. This is a cached-input efficiency result, not cold end-to-end FPS
 \small
 \renewcommand{\arraystretch}{1.14}
 \setlength{\tabcolsep}{7pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.18\textwidth}c p{0.66\textwidth}@{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.24\textwidth}c p{0.60\textwidth}@{}}
 \toprule
 Run & FPS & Measurement protocol \\
 \midrule
@@ -904,7 +916,7 @@ appearance similarities. If motion and IoU already settle a match, a changed
 template may not alter the assignment. These are plausible explanations, not
 mechanisms tested by this study.
 
-The per-sequence ordering also varies: score-plus-occlusion has higher HOTA
+The ranking changes across sequences: score-plus-occlusion has higher HOTA
 than fixed-rate on MOT20-02/03 and lower HOTA on MOT20-01/05. Smoothing and
 staleness change HOTA by at most 0.01 on this split. Four sequences do not let
 us attribute these differences to scene density or camera view.
@@ -966,7 +978,12 @@ variation; the small metric differences should be treated as descriptive.
 
 \textbf{Implementation.} The study uses one detector checkpoint and one ReID
 model. Occlusion is a 2D geometric proxy; it does not model depth or
-segmentation. The primary gain range was hand-set. A separate temporal search
+segmentation. Because the estimate uses only detections above the tracker
+threshold of 0.6, partially visible or low-confidence pedestrians may be
+excluded, leading to underestimated occlusion in some crowded scenes. A future
+comparison could include all post-NMS boxes in the geometric estimate while
+keeping the current ReID extraction threshold. The primary gain range was
+hand-set. A separate temporal search
 selected a 0.90--0.99 minimum-gain configuration, but that setting did not
 transfer to the held-out half (Section~V).
 
@@ -1104,7 +1121,7 @@ Table~\ref{tab:ablations} collects the primary matched-range ablations so the
 controls can be compared without searching across the Results text. Table
 denominators for overlap recovery are described in Section~IV.
 
-\begin{strip}
+\begin{table*}[t]
 \centering
 \small
 \renewcommand{\arraystretch}{1.14}
@@ -1129,14 +1146,11 @@ Full + recovery appearance (E11) & 53.46 & 53.91 & 64.12 & 70.13 & 1075 & 7761 \
 \bottomrule
 \end{tabular*}
 \par\vspace{5pt}
-\captionof{table}{Primary matched-range MOT20 results and component controls. Each
-variant is a single run on the complete four-sequence second-half evaluation
-split (4,463 frames); differences are descriptive. The tuned row is the
-validation-selected setting evaluated on these later frames, including the
-two validation sequences at non-overlapping times. E10/E11 separately enable
-appearance similarity in recovery assignment.}
+\caption{Primary matched-range MOT20 results and component ablations.
+Each configuration is a single run on the four-sequence second-half split
+(4,463 frames); differences are descriptive.}
 \label{tab:ablations}
-\end{strip}
+\end{table*}
 
 \section{Supplementary Results and Evidence Map}
 
@@ -1222,6 +1236,7 @@ current-frame occlusion rule of Section~III. Appearance runs use base weight
 0.75 with adaptive weighting enabled, except the baseline and Control A.
 
 \begin{enumerate}
+\small
 \setlength{\itemsep}{2pt}
 \item \textbf{E1 Baseline.} \texttt{--emb\_off --aw\_off}.
 \item \textbf{E2 Fixed.} \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95}.
@@ -1234,8 +1249,9 @@ current-frame occlusion rule of Section~III. Appearance runs use base weight
   smoothing with \texttt{--staleness\_off}.
 \item \textbf{E9 and Control A.} E9 uses \texttt{--update\_mode occlusion} with E4
   bounds. Control A is E2 with \texttt{--aw\_off}.
-\item \textbf{E10/E11 and tuned.} Add \texttt{--recovery\_emb} to E4/E6.
-  Tuned E4 uses $\alpha_{\min}=0.90$.
+\item \textbf{E10/E11 and tuned.} E10 adds \texttt{--recovery\_emb} to E4;
+  E11 adds it to E6, enabling appearance in the IoU recovery round. Tuned E4
+  uses $\alpha_{\min}=0.90$.
 \item \textbf{Broader evaluations.} E1/E2/E3/E4/E6 on full MOT20 use
   \texttt{--split full --cmc\_off}; DanceTrack validation uses
   \texttt{--dataset dance}.

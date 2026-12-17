@@ -150,40 +150,45 @@ def match_variant(gt_per_frame_seq, pred_seq, thresh=0.5):
 
 
 def evaluate_variant(label, gt_per_id, events, gt_per_frame, pred):
-    stats = defaultdict(lambda: [0, 0])
+    stats = defaultdict(lambda: [0, 0])  # eligible, recovered
+    candidates = defaultdict(int)
     for seq, ids in gt_per_id.items():
-        if seq not in pred:
-            continue
-        matched = match_variant(gt_per_frame[seq], pred[seq])
+        matched = (match_variant(gt_per_frame[seq], pred[seq])
+                   if seq in pred else {})
         for gid, ev_list in events[seq].items():
             for (start, end) in ev_list:
+                length = end - start + 1
+                bucket = "short" if length < 30 else "long"
+                candidates[bucket] += 1
+                candidates["all"] += 1
                 before = after = None
                 for fr in range(start - 1, max(start - 6, -1), -1):
-                    if fr in matched[gid]:
+                    if fr in matched.get(gid, {}):
                         before = matched[gid][fr]
                         break
                 for fr in range(end + 1, end + 6):
-                    if fr in matched[gid]:
+                    if fr in matched.get(gid, {}):
                         after = matched[gid][fr]
                         break
                 if before is None or after is None:
                     continue
-                length = end - start + 1
-                bucket = "3-9" if length < 10 else ("10-29" if length < 30 else "30+")
                 for key in (bucket, "all"):
                     stats[key][0] += 1
                     stats[key][1] += int(before == after)
     rows = []
-    for bucket in ["3-9", "10-29", "30+", "all"]:
-        if bucket in stats:
-            n, rec = stats[bucket]
+    for bucket in ["short", "long", "all"]:
+        if candidates[bucket]:
+            eligible, rec = stats[bucket]
+            candidate_count = candidates[bucket]
             rows.append(
                 {
                     "variant": label,
                     "event_length": bucket,
-                    "n_events": n,
+                    "candidate_events": candidate_count,
+                    "eligible_events": eligible,
                     "recovered": rec,
-                    "recovery_rate": round(rec / n, 4) if n else "",
+                    "conditional_rate": round(rec / eligible, 6) if eligible else "",
+                    "all_candidate_rate": round(rec / candidate_count, 6),
                 }
             )
     return rows
@@ -209,7 +214,9 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="") as f:
         w = csv.DictWriter(
-            f, fieldnames=["variant", "event_length", "n_events", "recovered", "recovery_rate"]
+            f, fieldnames=["variant", "event_length", "candidate_events",
+                           "eligible_events", "recovered", "conditional_rate",
+                           "all_candidate_rate"]
         )
         w.writeheader()
         w.writerows(rows)

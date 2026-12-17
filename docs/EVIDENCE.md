@@ -16,7 +16,7 @@
 | DanceTrack recovery appearance rerun | `evidence/dance_recovery_appearance.csv` |
 | DanceTrack full-precision per-sequence metrics and paired bootstrap | `evidence/dance_metrics_full_precision.csv`, `evidence/dance_sequence_deltas.csv`, `evidence/dance_sequence_bootstrap.csv`, `scripts/build_dance_metrics_full_precision.py`, `scripts/analyze_dance_sequences.py`, `results/figures/dance_sequence_deltas.pdf` |
 | Occlusion coefficient audit (branch) | `evidence/coefficient_audit.csv`, `results/logs/matched/` (full component logs in the `v1.1.0` release asset) |
-| Overlap-event recovery (branch) | `evidence/recovery_metric.csv`, `scripts/recovery_metric.py` |
+| MOT20 and DanceTrack overlap-event denominators and recovery rates | `evidence/recovery_metric.csv`, `evidence/dance_recovery_event_denominators.csv`, `scripts/recovery_metric.py` |
 | Qualitative examples (branch) | `results/figures/qualitative_examples.pdf`, `results/figures/qualitative_examples_cases.json`, `results/figures/qualitative_examples_labeled.pdf`, `scripts/label_qualitative.py` |
 | Per-sequence values | `scripts/per_sequence_metrics.csv`, `paper/TEIT2026_A04_OCSORT_Article.tex` |
 | Timing values | `evidence/timing_summary.csv`, `results/logs/timing_*.log` |

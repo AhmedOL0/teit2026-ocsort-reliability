@@ -62,11 +62,17 @@ an unflagged or missing GT frame ends it. For each candidate event, the nearest
 one-to-one greedy IoU match (threshold 0.5) in the five frames before and after
 is selected. An event without both matches is ineligible for the conditional
 rate but remains in the all-candidate denominator. Recovery means the selected
-track IDs before and after are equal. Conditional recovery among eligible
-events is 92.9-93.3%, with 55.0% of candidate events eligible; for eligible
-long (30+ frame) events, recovery is 84.8-85.8%. Adaptive variants
-recover 1,215 of 1,419 long candidates, compared with 1,217 for fixed-rate and
-1,203 for baseline. Full table in `evidence/recovery_metric.csv`.
+track IDs before and after are equal. Of 6,063 MOT20 candidate events, 3,124
+are short (3-29 frames) and 2,939 are long (30+ frames). For short events,
+conditional recovery among eligible events is 98.8-98.9%, while recovery over
+all short candidates is 60.6%. For long events, conditional recovery is
+84.8-85.8%, and recovery over all long candidates is 40.9-41.4%. The distinction
+matters because only 1,419 of the 2,939 long candidates have both boundary
+matches. DanceTrack has 5,548 candidates (4,677 short, 871 long); its long
+conditional recovery is 67.6-76.4% and its all-candidate rate is 42.5-47.9%.
+Per-tracker counts and rates for both datasets are in
+`evidence/recovery_metric.csv` and
+`evidence/dance_recovery_event_denominators.csv`.
 
 ## Broader evaluation
 
@@ -109,9 +115,12 @@ intervals describe sequence variation, not repeated-run uncertainty. See
 `--eval-dir evidence/dance_eval` after TrackEval evaluation). The detector,
 embedder and scene
 type differ on DanceTrack, so the contrast is descriptive, not causal. DanceTrack
-overlap-event recovery (exploratory, `evidence/dance_recovery.csv`) is
-87.9% overall for score+occlusion/full vs 87.7% score-only and 84.2%
-baseline; long events 76.4% vs 74.3% vs 67.6%.
+overlap-event recovery (exploratory) is 87.9% conditional overall for
+score+occlusion/full vs 87.7% score-only and 84.2% baseline. For long events,
+the conditional rates are 76.4%, 74.3%, and 67.6%, respectively; all-candidate
+rates are 47.9%, 46.5%, and 42.5%. Full denominator details, including short
+events, are in `evidence/dance_recovery_event_denominators.csv` and the
+earlier length bins remain in `evidence/dance_recovery.csv`.
 
 The separate cached DanceTrack recovery-appearance rerun used the reliability
 gain with staleness disabled and appearance in the recovery round. TrackEval
@@ -168,7 +177,8 @@ to that ordering with only four sequences.
 
 - `evidence/matched_metrics.csv`: combined and per-sequence metrics.
 - `evidence/coefficient_audit.csv`: per-detection coefficient audit.
-- `evidence/recovery_metric.csv`: overlap-event recovery table.
+- `evidence/recovery_metric.csv` and `evidence/dance_recovery_event_denominators.csv`:
+  per-tracker candidate, eligibility, recovered counts, and both recovery rates.
 - `evidence/timing_summary.csv`: FPS measurements with their distinct protocols.
 - `results/logs/matched/`: per-frame alpha logs for the logged runs.
 - Release `v1.1.0`: raw tracker outputs and key component logs.
