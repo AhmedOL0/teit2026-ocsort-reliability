@@ -36,9 +36,10 @@ experiment (tag `v1.0.0`); the bullets below describe this branch.
   and the MOT17 half-training split, not MOT20. The evaluation is the second
   half of the MOT20 training sequences, not the official test server.
 - **Single checkpoint.** One detector checkpoint and one ReID model were used.
-- **Exploratory recovery measure.** The overlap-event recovery rate is a
-  custom proxy (GT box overlap events, identity before/after within five
-  frames), not a standard benchmark metric.
+- **Exploratory boundary-consistency measure.** The overlap-event indicator
+  compares tracker IDs matched within five frames before and after a GT box
+  overlap event. It does not measure uninterrupted identity preservation
+  within the event and is not a standard benchmark metric.
 
 The main result we do trust is narrow: under matched ranges, appearance
 helps OC-SORT on this split, but adding the current-frame occlusion signal

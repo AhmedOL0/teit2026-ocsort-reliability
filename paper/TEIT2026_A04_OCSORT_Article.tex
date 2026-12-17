@@ -784,10 +784,12 @@ start boundary among frames $[s-5,s-1]$; the after identity is the closest
 valid match to the end boundary among frames $[e+1,e+5]$. The event
 is eligible only if both matches exist. Events missing either boundary match
 remain in the candidate denominator but are excluded from the conditional
-recovery rate. Recovery is 1 when the selected before and after track IDs are
-equal; identity continuity within the event is not scored. Table~\ref{tab:recovery}
-reports both the conditional rate (recovered/eligible) and the all-candidate
-rate (recovered/GT candidates) for short and long events on each dataset.
+consistency rate. An event is boundary-consistent when the selected before and
+after track IDs are equal; identity continuity within the event is not scored.
+Table~\ref{tab:recovery} reports the conditional consistency rate
+(boundary-consistent events/eligible events) and the all-candidate consistency
+rate (boundary-consistent events/all GT candidates) for short and long events
+on each dataset.
 Eligibility varies by tracker, while candidate counts are fixed by the GT.
 The short-event conditional rate is higher than the long-event rate on both
 datasets; the all-candidate rates also reflect event coverage. The separate
@@ -805,8 +807,7 @@ indicator rather than a complete measure of trajectory recovery.
 \setlength{\tabcolsep}{4pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcrrrcc@{}}
 \toprule
-Dataset & Tracker & Duration & Candidates & Eligible & \shortstack{Boundary-consistent\\events} & \shortstack{Conditional\\consistency rate} & \shortstack{All-candidate\\rate} \\
- & & & & & & rate & rate \\
+Dataset & Tracker & Duration & Candidates & Eligible & \shortstack{Boundary-consistent\\events} & \shortstack{Conditional\\consistency rate} & \shortstack{All-candidate\\consistency rate} \\
 \midrule
 MOT20 & Baseline & Short & 3124 & 1915 & 1894 & 98.9\% & 60.6\% \\
  & & Long & 2939 & 1419 & 1203 & 84.8\% & 40.9\% \\
@@ -834,11 +835,11 @@ DanceTrack & Full & Short & 4677 & 3269 & 2937 & 89.8\% & 62.8\% \\
 \bottomrule
 \end{tabular*}
 \par\vspace{4pt}
-\caption{Exploratory overlap-event boundary identity consistency by duration. Short events last 3--29
-frames; long events last at least 30 frames. Conditional consistency rate is
-boundary-consistent events/
-eligible; all-candidate rate is recovered/GT candidates. Eligibility requires
-valid matches on both sides of an event and varies by tracker.}
+\caption{Exploratory overlap-event boundary identity consistency by duration.
+Short events last 3--29 frames; long events last at least 30 frames. Conditional
+consistency is boundary-consistent events/eligible events; all-candidate
+consistency is boundary-consistent events/all GT candidates. Eligibility
+requires valid matches on both sides of an event and varies by tracker.}
 \label{tab:recovery}
 \end{table*}
 

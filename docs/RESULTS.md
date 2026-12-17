@@ -53,7 +53,7 @@ Occlusion changes the coefficient by more than 0.01 on 59.8% of matched
 detections (union estimate; 60.5% and mean 0.022 for the summed ablation).
 The audit therefore isolates the occlusion contribution directly.
 
-## Overlap-event recovery (exploratory)
+## Overlap-event boundary identity consistency (exploratory)
 
 The metric in `scripts/recovery_metric.py` forms target-level events: a
 maximal run of at least three consecutive frames where a GT identity overlaps
@@ -61,15 +61,18 @@ any other GT box at IoU >= 0.25. Changing overlap partners do not split a run;
 an unflagged or missing GT frame ends it. For each candidate event, the nearest
 one-to-one greedy IoU match (threshold 0.5) in the five frames before and after
 is selected. An event without both matches is ineligible for the conditional
-rate but remains in the all-candidate denominator. Recovery means the selected
-track IDs before and after are equal. Of 6,063 MOT20 candidate events, 3,124
-are short (3-29 frames) and 2,939 are long (30+ frames). For short events,
-conditional recovery among eligible events is 98.8-98.9%, while recovery over
-all short candidates is 60.6%. For long events, conditional recovery is
-84.8-85.8%, and recovery over all long candidates is 40.9-41.4%. The distinction
-matters because only 1,419 of the 2,939 long candidates have both boundary
-matches. DanceTrack has 5,548 candidates (4,677 short, 871 long); its long
-conditional recovery is 67.6-76.4% and its all-candidate rate is 42.5-47.9%.
+consistency rate but remains in the all-candidate denominator. An event is
+boundary-consistent when the selected track IDs before and after are equal;
+identity continuity within the event is not assessed. Of 6,063 MOT20 candidate
+events, 3,124 are short (3-29 frames) and 2,939 are long (30+ frames). For
+short events,
+the conditional consistency rate is 98.8-98.9%, while the boundary-consistent
+share of all short candidates is 60.6%. For long events, the conditional
+consistency rate is 84.8-85.8%, and the all-candidate share is 40.9-41.4%.
+The distinction matters because only 1,419 of the 2,939 long candidates have
+both boundary matches. DanceTrack has 5,548 candidates (4,677 short, 871
+long); its long conditional consistency rate is 67.6-76.4% and its all-candidate share is
+42.5-47.9%.
 Per-tracker counts and rates for both datasets are in
 `evidence/recovery_metric.csv` and
 `evidence/dance_recovery_event_denominators.csv`.
@@ -113,10 +116,10 @@ intervals describe sequence variation, not repeated-run uncertainty. See
 `results/figures/dance_sequence_deltas.pdf`. The builder is
 `scripts/build_dance_metrics_full_precision.py` (run it with
 `--eval-dir evidence/dance_eval` after TrackEval evaluation). The detector,
-embedder and scene
-type differ on DanceTrack, so the contrast is descriptive, not causal. DanceTrack
-overlap-event recovery (exploratory) is 87.9% conditional overall for
-score+occlusion/full vs 87.7% score-only and 84.2% baseline. For long events,
+embedder and scene type differ on DanceTrack, so the contrast is descriptive,
+not causal. DanceTrack overlap-event boundary consistency (exploratory) is
+87.9% conditional overall for score+occlusion/full vs 87.7% score-only and
+84.2% baseline. For long events,
 the conditional rates are 76.4%, 74.3%, and 67.6%, respectively; all-candidate
 rates are 47.9%, 46.5%, and 42.5%. Full denominator details, including short
 events, are in `evidence/dance_recovery_event_denominators.csv` and the
