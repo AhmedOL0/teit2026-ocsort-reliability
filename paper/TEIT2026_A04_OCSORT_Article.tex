@@ -1231,40 +1231,40 @@ as the \texttt{v1.2.0} release asset.}
 
 \twocolumn[{%
 \section{Run Configurations}
-}]
-\begin{minipage}{\columnwidth}
+\begin{minipage}{0.49\textwidth}
 \noindent MOT20 runs use \texttt{--dataset mot20}; appearance variants also
 use \texttt{--grid\_off}. DanceTrack uses separate detector and ReID caches.
 The flag \texttt{reliability} implements the score and current-frame
 occlusion rule in Section~III. Appearance runs use base weight 0.75 with
-adaptive weighting, except E1 and Control A.\par\vspace{6pt}
-
+adaptive weighting, except E1 and Control A.
+\end{minipage}
+\par\vspace{5pt}
 \begingroup
 \small
-\renewcommand{\arraystretch}{1.12}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}p{0.17\columnwidth}p{0.78\columnwidth}@{}}
+\centering
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{0.11\textwidth}p{0.21\textwidth}p{0.60\textwidth}@{}}
 \toprule
-Experiment & Configuration and scope \\
+Experiment & Variant & Configuration and scope \\
 \midrule
-E1 & Baseline: \texttt{--emb\_off --aw\_off}. \\
-E2 & Fixed-rate: \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95}. \\
-E3 & Score matched: \texttt{--update\_mode score}; $\alpha_{\min}=0.85$, $\alpha_{\max}=0.99$. \\
-E4 & Score plus occlusion: \texttt{--update\_mode reliability --occ\_mode union}; same limits as E3. \\
-E5--E8 & Component ablations: E5 uses summed occlusion; E6 adds smoothing ($\beta=0.5$) and staleness; E7 uses staleness only ($\beta=0$); E8 uses smoothing with \texttt{--staleness\_off}. \\
-E9; Control A & E9 uses \texttt{--update\_mode occlusion} with E4 limits; Control A uses E2 with \texttt{--aw\_off}. \\
-E10/E11 & Add \texttt{--recovery\_emb} to E4/E6, respectively, enabling appearance in the IoU recovery round. \\
-Tuned E4 & Set $\alpha_{\min}=0.90$. \\
-Broader & E1/E2/E3/E4/E6 on full MOT20 use \texttt{--split full --cmc\_off}; DanceTrack uses \texttt{--dataset dance}. \\
+E1 & Baseline & \texttt{--emb\_off --aw\_off}. \\
+E2 & Fixed-rate & \texttt{--update\_mode fixed --alpha\_fixed\_emb 0.95}. \\
+E3 & Score matched & \texttt{--update\_mode score}; $\alpha_{\min}=0.85$, $\alpha_{\max}=0.99$. \\
+E4 & Score plus occlusion & \texttt{--update\_mode reliability --occ\_mode union}; same gain limits as E3. \\
+E5--E8 & Component ablations & E5 uses summed occlusion; E6 adds smoothing ($\beta=0.5$) and staleness; E7 uses staleness only ($\beta=0$); E8 uses smoothing with \texttt{--staleness\_off}. \\
+E9; Control A & Occlusion-only; fixed control & E9 uses \texttt{--update\_mode occlusion} with E4 gain limits. Control A uses E2 with \texttt{--aw\_off}. \\
+E10/E11 & Recovery appearance & Adds \texttt{--recovery\_emb} to E4/E6, respectively, enabling appearance in the IoU recovery round. \\
+Tuned E4 & Lower minimum gain & $\alpha_{\min}=0.90$. \\
+Broader & Full MOT20; DanceTrack & E1/E2/E3/E4/E6 on full MOT20 use \texttt{--split full --cmc\_off}; DanceTrack uses \texttt{--dataset dance}. \\
 \bottomrule
 \end{tabular*}
-\par\vspace{4pt}
+\par\vspace{5pt}
 \captionof{table}{Run configurations and evaluation scope.}
 \label{tab:configurations}
 \endgroup
-\end{minipage}
+}]
 
-\newpage
 \section{Additional Reproducibility Details}
 
 \textbf{Split and leakage check.} The half split is the second half of each
