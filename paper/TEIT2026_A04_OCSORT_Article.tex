@@ -148,6 +148,25 @@ Deep OC-SORT slows template updates when detection confidence drops
 \cite{deepocsort}. We use a matched-range version as our adaptive comparison
 and test whether occlusion adds information.
 
+Recent work makes the overlap with reliability-based updating clearer.
+Wan and Ni combine appearance consistency, motion consistency, track maturity
+and detection confidence to adapt StrongSORT's template retention; their
+method also uses a soft-freeze rule for unreliable observations
+\cite{wanadaptive}. ADT-Track uses short- and long-term templates, along with
+changes to association and track reactivation, in an OC-SORT-based tracker
+\cite{adttrack}. On a different tracking pipeline, MASA-OA freezes embeddings
+under overlap and combines appearance with geometric proximity
+\cite{masaoa}. OccluSort changes feature extraction, detection post-processing
+and association weights for occlusion handling \cite{occlusort}. These methods
+show that neither adaptive template updates nor occlusion-aware tracking is
+new on its own.
+
+Our narrower question is whether a box-overlap signal adds useful information
+to a confidence-based EMA when detections and association settings are held
+fixed. This study isolates that factor with matched gain bounds; it does not
+claim a new general-purpose tracker. The small, mixed MOT20 results limit the
+conclusion to this controlled comparison.
+
 \subsection{Occlusion-Aware Tracking}
 
 Occlusion-aware trackers model visibility explicitly. Van Ma et al.\ combine
@@ -1012,8 +1031,8 @@ runs are recorded in committed evidence tables on the
 \texttt{main} branch. The earlier experiment
 remains at tag \texttt{v1.0.0} with its own release.
 
-{\footnotesize Online resources: \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/main/paper/TEIT2026_A04_OCSORT_Article.pdf}{current article PDF};
-\href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/tree/main}{repository};
+{\footnotesize Online resources: \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/q1-improvements/paper/TEIT2026_A04_OCSORT_Article.pdf}{current article PDF};
+\href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/tree/q1-improvements}{repository branch};
 \href{https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0}{v1.2.0 release assets}.\par}
 
 \section{Conclusion}
@@ -1280,6 +1299,14 @@ are listed in \path{evidence/checksums.txt}.
 \bibitem{relationtrack} E. Yu, Z. Li, S. Han, and H. Wang, ``RelationTrack: Relation-aware Multiple Object Tracking with Decoupled Representation,'' \emph{IEEE Trans. Multimedia}, vol. 25, pp. 2686--2697, 2023.
 
 \bibitem{catrack} Y. Wang, R. Li, D. Zhang, M. Li, J. Cao, and Z. Zheng, ``CATrack: Condition-Aware Multi-Object Tracking with Temporally Enhanced Appearance Features,'' \emph{Knowledge-Based Systems}, vol. 308, art. 112760, 2025.
+
+\bibitem{wanadaptive} J. Wan and H. Ni, ``An Adaptive Appearance Template Updating Method for Online Multi-Object Tracking,'' \emph{Electronics}, vol. 15, no. 14, art. 3151, 2026, doi: 10.3390/electronics15143151.
+
+\bibitem{adttrack} J. Wang, X. Shan, L. Feng, and Q. Sun, ``ADT-Track: Multi-Object Tracking with Adaptive Dual-Template,'' \emph{Neural Networks}, vol. 207, art. 109964, 2026, doi: 10.1016/j.neunet.2026.109964.
+
+\bibitem{masaoa} G. Carretero, J. P. Llenera, L. Usero, and M. A. Patricio, ``Multiple Object Tracker with Integrated Embedding-Based Optimization and Occlusion-Aware Variants,'' \emph{Information Sciences}, vol. 749, art. 123533, 2026, doi: 10.1016/j.ins.2026.123533.
+
+\bibitem{occlusort} S. Wang, X. Shi, Y. Li, K. Sun, and M. Liu, ``OccluSort: Pedestrian Multi-Object Tracking in Occlusion Scenarios Based on Dynamic Occlusion-Aware Re-Identification,'' \emph{Measurement Science and Technology}, vol. 36, no. 12, art. 126103, 2025, doi: 10.1088/1361-6501/ae2351.
 
 \bibitem{p07} M. Li, Y. Zhang, Y. Jia, and Y. Yang, ``Advancing multi-object tracking through occlusion-awareness and trajectory optimization,'' \emph{Knowledge-Based Systems}, vol. 310, art. 112930, 2025, doi: 10.1016/j.knosys.2024.112930.
 

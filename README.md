@@ -11,9 +11,10 @@ selective embedding extraction and recovery appearance on DanceTrack.
 The tagged releases preserve the experiment snapshots. The v1.2.0 release and
 its raw outputs are available at
 [v1.2.0](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0).
-The [latest article PDF](https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/main/paper/TEIT2026_A04_OCSORT_Article.pdf)
-and this README describe the current `main` branch; older releases
-preserve earlier experiment snapshots.
+The [current article PDF](https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/q1-improvements/paper/TEIT2026_A04_OCSORT_Article.pdf)
+and this README reflect the `q1-improvements` development branch. The student
+project version remains on `main`; this branch adds literature context and a
+research-development plan, with further experiments still to be completed.
 
 | Release | Snapshot |
 |---|---|
@@ -22,6 +23,7 @@ preserve earlier experiment snapshots.
 | `v1.2.0` | Supplementary full-sequence, DanceTrack, tuning and recovery runs with raw outputs |
 | Commit `262a350` | Supplementary CMC-on, first-half, selective-extraction and recovery evidence; raw outputs are not bundled in a tagged release |
 | `main` | Current article, evidence tables and paper source; see the linked PDF |
+| `q1-improvements` | Journal-development draft and research plan; no new benchmark results yet |
 
 ## Main matched-range result
 
