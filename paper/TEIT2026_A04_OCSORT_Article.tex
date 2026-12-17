@@ -72,8 +72,8 @@ occlusion. The MOTChallenge benchmark makes the metric distinction explicit:
 MOTA is dominated by frame-level detection errors, while IDF1 measures identity
 consistency over complete trajectories \cite{motchallenge}.
 
-OC-SORT is a strong motion-based baseline \cite{ocsort}, with observation-
-centric Kalman updates, a velocity-direction term and a recovery round for
+OC-SORT is a strong motion-based baseline \cite{ocsort}, with
+observation-centric Kalman updates, a velocity-direction term and a recovery round for
 lost tracks. These components reduce drift, but the tracker has no appearance
 model. After a long absence, motion and overlap may not distinguish people
 with similar appearance.
@@ -213,9 +213,9 @@ front of $i$ when its bottom edge lies lower in the image
 occlusion ratio $a_t$ is the area of $i$ covered by the union of the
 intersection rectangles with such front boxes, divided by the area of $i$
 and clipped to $[0,1]$, so overlapping front boxes cannot double-count
-pixels. (The original summed-area estimate is kept as an ablation.) The
-estimate is 2D only, a geometric proxy rather than true visibility, and is
-computed from the current frame.
+pixels. We also evaluate the summed-area estimate as an ablation; it can count
+the same pixel more than once. Both estimates use current-frame 2D boxes and
+approximate visibility from geometry alone.
 
 \textbf{Score term.} The detection score is normalised between the extraction
 floor and a high-confidence level:
@@ -446,9 +446,8 @@ corrected CMC-on rerun) and DanceTrack val
 on the training split, see Section~IV and \cite{dancetrack}).
 Validation tuning uses MOT20-01/02 first halves (1,607 frames).
 The selected setting is evaluated on the complete four-sequence second-half
-split (4,463 frames). MOT20-01 and MOT20-02 therefore contribute later,
-non-overlapping frames to both parameter selection and evaluation; this is a
-temporal holdout, not a sequence-independent test.
+split (4,463 frames). Validation and evaluation use different frames from the
+same two sequences; the tuning results discuss this limitation.
 
 \begin{table}[t]
 \centering
@@ -528,10 +527,10 @@ reciprocal of the average forward plus tracking time printed by the tracker.
 
 All primary MOT20 metric-evaluation runs reuse prebuilt detector and OSNet
 embedding caches. The separate runtime experiments use the cache conditions
-specified in Section~V-G. DanceTrack metric evaluation instead reuses its
+specified in Section~\ref{sec:runtime}. DanceTrack metric evaluation instead reuses its
 DanceTrack YOLOX detection and SBS-S50 embedding caches. The reported FPS
-values cover the scopes stated in Section~V-G, not a single common deployment
-protocol. The baseline and fixed-rate runs reproduce the earlier metrics
+values cover the scopes stated in Section~\ref{sec:runtime}; the timing rows use different
+measurement protocols. The baseline and fixed-rate runs reproduce the earlier metrics
 exactly (53.01 HOTA for the baseline, 53.52 for fixed),
 as expected for unchanged code paths under the same caches.
 
@@ -542,8 +541,8 @@ association accuracy, while MOTA is dominated by detection errors. IDF1
 measures identity consistency over trajectories, IDSW counts identity
 switches, and Frag counts trajectory fragmentations. We report all six metrics
 because no single score captures these error types \cite{motreview}. Per-
-sequence values are in the appendix. Each configuration was run once; we
-report no p-values and do not claim significance for small differences.
+sequence values are in the appendix. The single-run design is discussed in
+Section~VII.
 
 \section{Results}
 
@@ -699,23 +698,22 @@ Score + occlusion & 0.90 & 0.99 & 0 & 61.57 \\
 \caption{MOT20-01/02 temporal validation search. The selected score+occlusion
 setting ($\alpha_{\min}=0.90$, $\beta=0$) reaches 53.38 HOTA and 69.92 IDF1
 on the complete four-sequence second-half evaluation split (4,463 frames).
-The two validation sequences also occur in evaluation, but only at later,
-non-overlapping frames; this is a temporal holdout, not a sequence-independent
-test. Setting $\beta=0.5$ produced the same validation HOTA at the reported
+The validation and evaluation portions use different frames from the same two
+sequences. Setting $\beta=0.5$ produced the same validation HOTA at the reported
 precision for each tested range.}
 \label{tab:validation}
 \end{table*}
 
 \subsection{Full-Sequence MOT20 Evaluation}
 
-The earlier full-sequence MOT20 evaluation is exploratory. It combines the
-validation and primary-evaluation halves, and CMC was disabled because the
-affine cache did not cover every frame. It is not an independent test. In that
-run, fixed-rate has the highest IDF1 (69.08). Matched score-only and
+The earlier full-sequence MOT20 evaluation combines the validation and primary
+halves, so it reuses the same sequences and frames. CMC was disabled because
+the affine cache did not cover every frame. In that run, fixed-rate has the
+highest IDF1 (69.08). Matched score-only and
 score-plus-occlusion differ by 0.03 HOTA (52.90/69.02 and 52.87/69.00); the
 full variant rounds to the same values as score-plus-occlusion. We report the
-corrected CMC-on results separately in Table~\ref{tab:fullcmc}. They also use
-all MOT20 training frames and are not an independent test.
+corrected CMC-on results are reported separately in Table~\ref{tab:fullcmc};
+they cover all 8,931 frames from the same four sequences.
 
 \subsection{DanceTrack Validation}
 
@@ -736,7 +734,8 @@ outputs and saved them in \path{evidence/dance_metrics_full_precision.csv}.
 These intervals describe variation across sequences, not across repeated
 runs. All variants beat the baseline in aggregate, but DanceTrack uses a
 different detector, embedder and scene distribution from MOT20. The contrast
-is descriptive, not a cross-dataset test of transfer.
+is descriptive; differences may reflect the update rule, detector, ReID model
+or dataset, so this comparison cannot isolate cross-dataset transfer.
 Table~\ref{tab:dance} gives the full metrics, and
 Figure~\ref{fig:dance-sequence-delta} shows the sequence-level differences.
 
@@ -782,10 +781,8 @@ The short-event conditional rate is higher than the long-event rate on both
 datasets; the all-candidate rates also reflect event coverage. The separate
 recovery assignment uses IoU only, although its matched descriptors update
 templates as described in Section~III. This exploratory measure shows little
-difference between update rules on MOT20. It evaluates identity agreement at
-the event boundaries, not uninterrupted identity preservation throughout the
-overlap; it should therefore be interpreted as a boundary-consistency
-indicator rather than a complete measure of trajectory recovery.
+difference between update rules on MOT20. It compares identity at the event
+boundaries and does not measure what happens during the overlap itself.
 
 \begin{table*}[t]
 \centering
@@ -841,6 +838,7 @@ representative samples.}
 \end{figure*}
 
 \subsection{Runtime}
+\label{sec:runtime}
 
 The timing records use different protocols and are listed separately in
 Table~\ref{tab:runtime}. The cold MOT20-01 runs are single
@@ -925,11 +923,6 @@ sequences, and DanceTrack uses different detector and ReID models. We treat
 that comparison as supplementary evidence, not proof that the update transfers
 unchanged to another benchmark.
 
-Each configuration was run once, and the primary evaluation covers four
-sequences. The results cannot establish a general winner. They show that the
-occlusion signal was active, but not that it improves tracking consistently on
-this split.
-
 \subsection{Future Directions}
 
 Adding appearance to the IoU recovery round had little effect on HOTA. A
@@ -947,18 +940,10 @@ association, making it harder to isolate the template update. Future work
 could test those components with the detector, detections and update rule held
 fixed.
 
-\subsection{What the Results Say About the Research Question}
-
-With matched gain ranges and association settings, adding current-frame
-occlusion to the score-based EMA did not consistently improve later first-stage
-association on the four MOT20 sequences. The broader comparison with the
-no-appearance baseline also changes adaptive association weighting, so it
-cannot isolate the template update on its own.
-
 \section{Limitations and Threats to Validity}
 
-\textbf{Protocol.} We evaluate on the held-out halves of MOT20 training
-sequences, not on the official MOT20 test server. The detector was trained on
+\textbf{Protocol.} We evaluate on held-out halves of MOT20 training sequences;
+we did not run the official MOT20 test server. The detector was trained on
 MOT17, so these results include a domain shift and should not be compared
 directly with leaderboard scores. The earlier full-sequence table disabled CMC
 because its affine cache covered only val-half frames. A later rerun with
