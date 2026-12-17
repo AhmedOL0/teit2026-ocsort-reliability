@@ -23,7 +23,7 @@
 | Score-occlusion dependence and gain-change stratification | `evidence/score_occlusion_analysis.csv`, `scripts/score_occlusion_analysis.py` |
 | Occlusion-estimate sensitivity to front-box ordering and area ratio | `evidence/occlusion_sensitivity.csv`, `scripts/occlusion_sensitivity.py` |
 | Citation and bibliography mapping audit | `scripts/reference_audit.py` |
-| MOT20 and DanceTrack overlap-event boundary-consistency denominators and rates | `evidence/recovery_metric.csv`, `evidence/dance_recovery_event_denominators.csv`, `scripts/recovery_metric.py` |
+| MOT20 and DanceTrack overlap-event boundary-consistency denominators and rates | `evidence/recovery_metric.csv`, `evidence/overlap_event_sensitivity.csv`, `evidence/dance_recovery_event_denominators.csv`, `scripts/recovery_metric.py` |
 | Qualitative examples | `results/figures/qualitative_examples.pdf`, `results/figures/qualitative_examples_cases.json`, `results/figures/qualitative_examples_labeled.pdf`, `scripts/label_qualitative.py` |
 | Per-sequence values | `scripts/per_sequence_metrics.csv`, `paper/TEIT2026_A04_OCSORT_Article.tex` |
 | Timing values | `evidence/timing_summary.csv`, `results/logs/timing_*.log` |

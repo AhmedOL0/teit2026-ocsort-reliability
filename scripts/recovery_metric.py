@@ -149,11 +149,12 @@ def match_variant(gt_per_frame_seq, pred_seq, thresh=0.5):
     return matched
 
 
-def evaluate_variant(label, gt_per_id, events, gt_per_frame, pred):
+def evaluate_variant(label, gt_per_id, events, gt_per_frame, pred,
+                     window=5, match_thresh=0.5):
     stats = defaultdict(lambda: [0, 0])  # eligible, recovered
     candidates = defaultdict(int)
     for seq, ids in gt_per_id.items():
-        matched = (match_variant(gt_per_frame[seq], pred[seq])
+        matched = (match_variant(gt_per_frame[seq], pred[seq], thresh=match_thresh)
                    if seq in pred else {})
         for gid, ev_list in events[seq].items():
             for (start, end) in ev_list:
@@ -162,11 +163,11 @@ def evaluate_variant(label, gt_per_id, events, gt_per_frame, pred):
                 candidates[bucket] += 1
                 candidates["all"] += 1
                 before = after = None
-                for fr in range(start - 1, max(start - 6, -1), -1):
+                for fr in range(start - 1, max(start - 1 - window, -1), -1):
                     if fr in matched.get(gid, {}):
                         before = matched[gid][fr]
                         break
-                for fr in range(end + 1, end + 6):
+                for fr in range(end + 1, end + 1 + window):
                     if fr in matched.get(gid, {}):
                         after = matched[gid][fr]
                         break
@@ -204,16 +205,26 @@ def main():
     ap.add_argument("--variant", action="append", required=True,
                     help="label=tracker-output-data-dir (repeatable)")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--window", type=int, default=5,
+                    help="frames searched before/after an event for an identity")
+    ap.add_argument("--event-iou", type=float, default=0.25,
+                    help="GT-GT IoU that flags an overlap frame")
+    ap.add_argument("--match-iou", type=float, default=0.5,
+                    help="GT-prediction IoU for greedy identity matching")
+    ap.add_argument("--min-len", type=int, default=3,
+                    help="minimum event length in frames")
     args = ap.parse_args()
     gt_per_id, gt_per_frame = parse_gt(Path(args.gt_dir))
-    events = compute_events(gt_per_id, gt_per_frame)
+    events = compute_events(gt_per_id, gt_per_frame, min_len=args.min_len,
+                            iou_thresh=args.event_iou)
     total_events = sum(len(v) for seq in events.values() for v in seq.values())
     print(f"overlap events (all GT ids): {total_events}")
     rows = []
     for spec in args.variant:
         label, path = spec.split("=", 1)
         pred = parse_pred(Path(path))
-        rows.extend(evaluate_variant(label, gt_per_id, events, gt_per_frame, pred))
+        rows.extend(evaluate_variant(label, gt_per_id, events, gt_per_frame, pred,
+                                     window=args.window, match_thresh=args.match_iou))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="") as f:
