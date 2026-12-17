@@ -87,11 +87,10 @@ to the target condition
 \cite{deepocsort}. It remains unclear whether current-frame occlusion geometry,
 combined with detection score, improves on the score-only rule.
 
-Consider two similar pedestrians crossing behind a pillar. If the detector
-misses one for 40 frames, motion may drift and its reappearing box may have
-little overlap with the old track. Appearance can help recover the identity,
-but a contaminated template can also encourage a wrong match. We test whether
-changing the template update helps in this setting.
+When a person disappears in a crowded scene, motion alone may not locate the
+same person on return. An appearance descriptor can help, provided the track's
+template has not absorbed a neighbour's appearance during an occlusion. This
+trade-off motivates our comparison of template updates.
 
 We compare several appearance updates on OC-SORT, using the public
 Deep-OC-SORT implementation. The detector, detections, data split and
@@ -103,21 +102,20 @@ occlusion alone and adaptive association weighting. For each matched detection,
 we log the gain components so the occlusion contribution can be measured
 directly.
 
-An initial ByteTrack pilot showed a small gain, but the score condition was
-always true: features were extracted only for detections above the tracker
-threshold. The detector had also been trained on the evaluation sequences.
-We therefore retain the pilot only as a diagnostic. This study uses OC-SORT,
-continuous score normalisation and a detector that was not trained on MOT20.
+An initial ByteTrack pilot suggested a small gain, but it could not answer the
+question we study here. Features were computed only above the tracker
+threshold, making the score condition effectively constant, and the detector
+had seen the evaluation sequences during training. We treat those pilot
+results as diagnostic. The experiments below use OC-SORT, continuous score
+normalisation and a detector not trained on MOT20.
 
-
-
-We ask whether adding a current-frame geometric occlusion estimate to a
-score-based EMA update affects subsequent first-stage associations when the
-detections and association settings are held fixed. We compare it with the
-score-only update and evaluate the resulting tracks using HOTA, AssA, MOTA,
-IDF1, IDSW and Frag. We do not count assignment changes directly. At frame
-$t$, association uses the existing template; the update follows the match and
-can first affect association at frame $t+1$.
+Our question is whether adding a current-frame geometric occlusion estimate
+to a score-based EMA changes later first-stage associations when detections
+and association settings are held fixed. We compare this update with the
+matched-range score-only rule and report HOTA, AssA, MOTA, IDF1, IDSW and Frag.
+Because the template is updated after matching, a frame-$t$ update can first
+affect association at frame $t+1$; we do not count assignment changes as a
+separate outcome.
 
 \section{Related Work}
 
@@ -533,9 +531,8 @@ embedding caches. The separate runtime experiments use the cache conditions
 specified in Section~V-G. DanceTrack metric evaluation instead reuses its
 DanceTrack YOLOX detection and SBS-S50 embedding caches. The reported FPS
 values cover the scopes stated in Section~V-G, not a single common deployment
-protocol. As a sanity
-check, the baseline and fixed-rate runs reproduce the earlier metrics exactly
-(53.01 HOTA for the baseline, 53.52 for fixed),
+protocol. The baseline and fixed-rate runs reproduce the earlier metrics
+exactly (53.01 HOTA for the baseline, 53.52 for fixed),
 as expected for unchanged code paths under the same caches.
 
 \subsection{Metrics}
@@ -1153,8 +1150,8 @@ Table~\ref{tab:fullcmc} gives the exploratory full-sequence CMC-on MOT20
 results. Table~\ref{tab:evidence} maps the public artifacts. The repository
 is not a standalone rerun package: detector and ReID checkpoints, MOT20
 images, and upstream third-party folders are external. The post-v1.2.0
-supplementary experiments are recorded at commit
-\texttt{262a350fc974b0717e183125b5bf1e4c21e39252}.
+supplementary experiments are preserved in the commit history, including
+commit \texttt{262a350fc974b0717e183125b5bf1e4c21e39252}.
 
 \begin{table*}[t]
 \centering
