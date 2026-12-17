@@ -1,6 +1,6 @@
 measurement,fps,definition,log
 baseline_end_to_end,5.48,detector inference + tracker on MOT20 half split,logs/ocsort_base.log
-baseline_tracker_only,8.77,tracker only with detector cache warm,logs/ocsort_base_replay.log
-fixed_mot20_01,3.79,tracker + OSNet on MOT20-01 with cold embedding cache,logs/timing_fixed.log
-score_mot20_01,3.84,tracker + OSNet on MOT20-01 with cold embedding cache,logs/timing_score.log
-reliability_mot20_01,3.89,tracker + OSNet on MOT20-01 with cold embedding cache,logs/timing_rel.log
+baseline_cached_replay,8.77,precomputed detections; tracker replay only,logs/ocsort_base_replay.log
+fixed_mot20_01,3.79,MOT20-01; warm detector cache; OSNet feature extraction with cold embedding cache,logs/timing_fixed.log
+score_mot20_01,3.84,MOT20-01; warm detector cache; OSNet feature extraction with cold embedding cache,logs/timing_score.log
+reliability_mot20_01,3.89,MOT20-01; warm detector cache; OSNet feature extraction with cold embedding cache,logs/timing_rel.log

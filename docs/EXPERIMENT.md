@@ -47,6 +47,15 @@ were not active. See `IMPLEMENTATION_AUDIT.md`.
 The fixed-rate control is the key comparison. If the score-plus-occlusion update
 does not beat it, the extra occlusion term is not adding value.
 
+The occlusion-only ablation removes the score term: `r_occ = 1 - a`, with
+`alpha_occ = alpha_max - (alpha_max - alpha_min) * (1 - a)`. It uses the
+union-based current-frame occlusion estimate and the same 0.85-0.99 bounds.
+
+The gain search uses the first halves of MOT20-01 and MOT20-02 (1,607 frames).
+The selected setting is evaluated on the full four-sequence second-half split
+(4,463 frames). Those two sequences therefore occur in both stages at disjoint
+frames; the evaluation is a temporal holdout, not a sequence-independent test.
+
 ## Association setting
 
 All three appearance variants share the same association configuration: the
@@ -56,6 +65,12 @@ runs do not pass `--aw_off` (`--aw_param` defaults to 0.5). The effective
 weight therefore varies by detection-track pair. The baseline passes
 `--emb_off --aw_off` and disables appearance and adaptive weighting. Among
 the appearance variants, only the template update rule differs.
+
+Appearance similarity contributes to the first association round. The second,
+recovery round uses IoU alone in the primary configurations. After a recovery
+match, its detection descriptor still updates the track template using the
+variant's gain and can affect a later first-round match. E10/E11 separately
+enable appearance similarity in the recovery assignment.
 
 ## Commands
 

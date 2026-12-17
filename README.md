@@ -11,7 +11,8 @@ extraction and a DanceTrack recovery-appearance evaluation.
 
 The updated branch release and raw outputs are available at
 [v1.2.0](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0).
-This README describes the `matched-range-experiment` branch; older releases
+The [latest article PDF](https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/matched-range-experiment/paper/TEIT2026_A04_OCSORT_Article.pdf)
+and this README describe the `matched-range-experiment` branch; older releases
 preserve earlier experiment snapshots.
 
 | Release | Snapshot |
@@ -19,7 +20,8 @@ preserve earlier experiment snapshots.
 | `v1.0.0` | Earlier unmatched-range experiment and its raw outputs |
 | `v1.1.0` | Matched-range article and component-log release |
 | `v1.2.0` | Primary matched-range results and raw output archive |
-| Branch HEAD | Follow-up CMC-on, first-half, selective-extraction and recovery evidence |
+| Commit `262a350` | Supplementary CMC-on, first-half, selective-extraction and recovery evidence |
+| Branch HEAD | Current article, evidence tables and paper source; see the linked PDF |
 
 ## Main matched-range result
 
@@ -46,8 +48,11 @@ DanceTrack is a supplementary evaluation with its own YOLOX detector and
 DanceTrack-trained SBS-S50 FastReID model. Score+occlusion is +0.85 aggregate
 HOTA and IDF1 over score-only, but per-sequence HOTA improves on 11/25
 sequences, declines on 12 and ties on 2. The paired, unweighted per-sequence
-bootstrap intervals span zero for HOTA and IDF1; these describe sequence
-variation and are not repeated-run uncertainty. See
+bootstrap intervals span zero for both metrics. Aggregate TrackEval scores
+are computed over the combined sequences; the bootstrap uses the unweighted
+mean of the 25 per-sequence differences, so they are different summaries.
+The sequence metrics are rounded to 0.01 before bootstrapping, and these
+intervals describe sequence variation rather than run-to-run uncertainty. See
 [`evidence/dance_sequence_deltas.csv`](evidence/dance_sequence_deltas.csv),
 [`evidence/dance_sequence_bootstrap.csv`](evidence/dance_sequence_bootstrap.csv),
 and [`results/figures/dance_sequence_deltas.pdf`](results/figures/dance_sequence_deltas.pdf).

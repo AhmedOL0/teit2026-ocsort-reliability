@@ -63,22 +63,33 @@ def main():
                          "axes.titlesize": 10, "axes.labelsize": 9,
                          "xtick.labelsize": 8, "ytick.labelsize": 8,
                          "axes.spines.top": False, "axes.spines.right": False})
-    fig, axes = plt.subplots(1, 2, figsize=(8.4, 6.6), sharey=True,
+    fig, axes = plt.subplots(1, 2, figsize=(8.7, 7.0), sharey=True,
                              gridspec_kw={"wspace": 0.08})
     y = np.arange(len(seqs))
+    summary_by_metric = {row["metric"]: row for row in summary}
+    summary_y = len(seqs) + 0.8
     for ax, metric in zip(axes, ("HOTA", "IDF1")):
         values = np.array([r[f"{metric}_delta_scoreocc_minus_score"] for r in deltas])
-        ax.axvline(0, color="#333333", lw=1.0, zorder=1)
+        ax.axvline(0, color="#222222", lw=1.35, zorder=1)
         ax.scatter(values, y, c=np.where(values >= 0, "#2878B5", "#C44E52"),
                    s=30, edgecolors="white", linewidths=0.45, zorder=3)
+        estimate = summary_by_metric[metric]
+        mean = estimate["mean_delta"]
+        low = estimate["ci95_percentile_low"]
+        high = estimate["ci95_percentile_high"]
+        ax.errorbar(mean, summary_y,
+                    xerr=[[mean - low], [high - mean]],
+                    fmt="D", markersize=4.5, color="#222222",
+                    ecolor="#222222", elinewidth=1.3, capsize=3.5, zorder=4)
         ax.set_title(f"{metric}: score+occlusion minus score-only")
         ax.set_xlabel("Per-sequence metric difference (points)")
         ax.grid(axis="x", alpha=0.2, linestyle=":")
         ax.tick_params(axis="y", length=0)
-        ax.set_ylim(len(seqs) - 0.5, -0.5)
-    axes[0].set_yticks(y, [s.replace("dancetrack", "") for s in seqs])
+        ax.set_ylim(summary_y + 0.6, -0.5)
+    axes[0].set_yticks(np.append(y, summary_y),
+                       [s.replace("dancetrack", "") for s in seqs] + ["Mean (95% CI)"])
     axes[0].set_ylabel("DanceTrack validation sequence")
-    fig.subplots_adjust(left=0.14, right=0.99, top=0.96, bottom=0.10,
+    fig.subplots_adjust(left=0.15, right=0.99, top=0.96, bottom=0.10,
                         wspace=0.08)
     fig.savefig(OUT.with_suffix(".pdf"), bbox_inches="tight")
     fig.savefig(OUT.with_suffix(".png"), dpi=180, bbox_inches="tight")

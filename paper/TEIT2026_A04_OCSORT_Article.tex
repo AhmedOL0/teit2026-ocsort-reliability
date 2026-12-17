@@ -123,9 +123,11 @@ can therefore affect association from frame $t+1$ onward.
 \subsection{Tracking-by-Detection}
 
 Tracking-by-detection separates detection from association. SORT and DeepSORT
-established the Kalman-filter plus Hungarian pattern. StrongSORT and
-ByteTrack strengthen detector, embeddings and association in different ways
-\cite{strongsort,bytetrack}. OC-SORT reduces the
+established the Kalman-filter plus Hungarian pattern. StrongSORT revisits
+DeepSORT with changes to detection, feature embedding and trajectory
+association \cite{strongsort}. ByteTrack's central contribution is associating
+low-score detections in a second pass, which can recover objects missed by
+high-score-only association \cite{bytetrack}. OC-SORT reduces the
 dependence on the Kalman prior through observation-centric updates
 \cite{ocsort}. Deep OC-SORT adds an appearance branch with a confidence-adaptive
 EMA and an adaptive association weight \cite{deepocsort}. These methods add
@@ -136,10 +138,11 @@ appearance, but the update rule is usually fixed or only score-based.
 Joint detection and re-identification trackers take a different route.
 FairMOT pairs a CenterNet-style detector with a re-identification branch
 \cite{fairmot}; RelationTrack decouples the two representations and adds a
-global relational embedding \cite{relationtrack}. Neither isolates the update
-rule, because detector and association change together. We kept the detector
-and detections fixed: among the appearance variants, the association
-configuration remains the same and only the template update rule changes.
+global relational embedding \cite{relationtrack}. Both are complete tracking
+architectures, so their reported performance cannot be attributed to a
+template-update rule alone. Here, the detector and detections are fixed; among
+the appearance variants, association settings remain the same and only the
+template update rule changes.
 
 \subsection{Appearance and Template Updates}
 
@@ -244,6 +247,15 @@ score-only and score-plus-occlusion differ only in the occlusion factor
 $(1-a_t)$. All appearance variants share the same association configuration,
 described below; only the template gain differs.
 
+The occlusion-only ablation removes the score term and uses
+\begin{equation}
+r_t^{\rm occ}=1-a_t, \qquad
+\alpha_t^{\rm occ}=\alpha_{\max}-(\alpha_{\max}-\alpha_{\min})(1-a_t).
+\label{eq:occ-only}
+\end{equation}
+It uses the same union-based current-frame occlusion estimate and bounds
+$[0.85,0.99]$ as the primary comparison.
+
 The 0.85--0.99 range was selected as a hand-set configuration for the primary
 matched-range comparison. We also report a separate validation search over
 minimum gain values and smoothing settings on the first halves of MOT20-01 and
@@ -273,6 +285,9 @@ and is reported separately (see the implementation note below).
 The main matched-range comparison disables temporal smoothing and staleness.
 Algorithm~\ref{alg:update} shows the full variant; the primary score-plus-
 occlusion variant uses the current-frame occlusion estimate directly.
+The coefficient update is applied after a detection is matched in either
+association round. It does not change the primary recovery assignment, which
+remains IoU-based.
 
 \subsection{Temporal Smoothing and Staleness}
 
@@ -302,11 +317,16 @@ already-unique IoU matches are accepted without using appearance. The base
 weight is $0.75$ in every appearance variant, and the adaptive weighting
 inherited from Deep-OC-SORT stays enabled (no \texttt{--aw\_off} is passed),
 so the effective weight varies by pair. The baseline passes
-\texttt{--emb\_off --aw\_off} and disables both. Appearance is used only in
-this first round; the observation-centric recovery round that follows
-matches by IoU alone, without appearance similarity, and all thresholds
-stay fixed. Our experiment therefore evaluates appearance-template updates
-during first-stage association, not recovery after a long occlusion.
+\texttt{--emb\_off --aw\_off} and disables both. Appearance similarity
+contributes to first-round association only. The subsequent observation-centric
+recovery round uses IoU alone and the same thresholds. However, after a
+recovery match, the matched detection descriptor also updates the track's
+appearance template with that variant's gain, just as it does after a
+first-round match. The updated template can therefore affect later first-round
+associations. E10/E11 separately add appearance similarity to the recovery-
+round assignment cost; those are distinct from the primary configuration. The
+study compares update rules in the first-stage appearance pipeline while
+retaining OC-SORT's IoU-based recovery and its resulting template updates.
 Figure~\ref{fig:pipeline} summarises the pipeline.
 
 \begin{figure*}[t]
@@ -425,6 +445,10 @@ corrected CMC-on rerun) and DanceTrack val
 (25,508 frames; DanceTrack YOLOX detector and SBS-S50 ReID embedder trained
 on the training split, see Section~IV and \cite{dancetrack}).
 Validation tuning uses MOT20-01/02 first halves (1,607 frames).
+The selected setting is evaluated on the complete four-sequence second-half
+split (4,463 frames). MOT20-01 and MOT20-02 therefore contribute later,
+non-overlapping frames to both parameter selection and evaluation; this is a
+temporal holdout, not a sequence-independent test.
 
 \begin{table}[t]
 \centering
@@ -648,8 +672,10 @@ difference at any tested range. The frozen validation winner (0.90--0.99,
 beta 0) was then run on the held-out second
 half: it reaches only 53.38 HOTA and 69.92 IDF1, below both untuned matched
 variants (53.43/70.19 and 53.45/70.11). The validation winner does not
-transfer here, and the hand-set 0.85 range remains the primary setting.
-Recovery-round appearance is likewise neutral (+0.003 HOTA).
+transfer here, and the hand-set 0.85 range remains the primary setting. This
+gap may reflect differences between the temporal halves; it does not by itself
+show that the selected setting is overfit. Recovery-round appearance is
+likewise neutral (+0.003 HOTA).
 
 \begin{table*}[t]
 \centering
@@ -671,13 +697,15 @@ Score + occlusion & 0.90 & 0.99 & 0 & 61.57 \\
 \end{tabular*}
 \caption{MOT20-01/02 temporal validation search. The selected score+occlusion
 setting ($\alpha_{\min}=0.90$, $\beta=0$) reaches 53.38 HOTA and 69.92 IDF1
-on the held-out second half. This is a temporal split within the same two
-sequences, not a sequence-independent test. Setting $\beta=0.5$ produced the
-same validation HOTA at the reported precision for each tested range.}
+on the complete four-sequence second-half evaluation split (4,463 frames).
+The two validation sequences also occur in evaluation, but only at later,
+non-overlapping frames; this is a temporal holdout, not a sequence-independent
+test. Setting $\beta=0.5$ produced the same validation HOTA at the reported
+precision for each tested range.}
 \label{tab:validation}
 \end{table*}
 
-\subsection{Broader Evaluation: Full Sequences and DanceTrack}
+\subsection{Full-Sequence MOT20 Evaluation}
 
 The earlier full-sequence MOT20 evaluation is exploratory: it includes both
 the validation and primary-evaluation temporal halves and used CMC disabled
@@ -685,64 +713,81 @@ because its affine cache did not cover all frames. It is not an independent
 test. In that CMC-off run, fixed-rate has the best IDF1
 (69.08), matched score-only and score-plus-occlusion are within 0.03 HOTA
 (52.90/69.02 vs 52.87/69.00), and the full variant rounds to the same values
-as score-plus-occlusion. On DanceTrack val the picture changes:
-score-plus-occlusion improves aggregate HOTA and IDF1 by +0.85 points each
-(54.51/54.78 vs 53.66/53.93), while score-only has slightly higher MOTA and
-fewer ID switches. The full variant has the highest aggregate HOTA and IDF1
-(54.68/55.16), while fixed-rate is second on IDF1 (54.70); these gains are not
-uniform across metrics or sequences. Across the 25 sequences, score-plus-
-occlusion has higher HOTA on 11 sequences, lower on 12, and ties on 2.
-Using per-sequence values rounded to 0.01 points, the unweighted mean HOTA
-difference is +0.63 (median 0.00; paired sequence-bootstrap 95\% percentile
-interval [-0.50, 1.93]); for IDF1 it is +0.84 (median +0.03; interval
-[-0.74, 2.57]). The bootstrap resamples the 25 sequence-level paired
-differences (50,000 replicates, fixed seed). These intervals describe
-between-sequence variation, not repeated-run uncertainty. All variants exceed
-the baseline on aggregate (49.94/49.30). Detector, embedder and scene type differ there,
-so the contrast with MOT20 is descriptive rather than causal. Full
-DanceTrack results are in Table~\ref{tab:dance}; full CMC-on MOT20 results are
-in Table~\ref{tab:fullcmc}. DanceTrack was designed around similar appearance
-and diverse motion \cite{dancetrack}; these results remain descriptive because
-the detector and ReID model also change. Figure~\ref{fig:dance-sequence-delta}
-shows the paired per-sequence differences; the sequence-level intervals cross
-zero and are not evidence of a uniform improvement.
+as score-plus-occlusion. The corrected CMC-on results over all MOT20 training
+frames are reported separately in Table~\ref{tab:fullcmc}; they include both
+temporal halves and are not an independent test.
+
+\subsection{DanceTrack Validation}
+
+On DanceTrack validation, score-plus-occlusion has aggregate HOTA/IDF1 of
+54.51/54.78, compared with 53.66/53.93 for score-only, a difference of +0.85
+points on each metric. Score-only has slightly higher MOTA and fewer identity
+switches. The full variant has the highest aggregate HOTA and IDF1 (54.68/55.16),
+while fixed-rate is second on IDF1 (54.70). These aggregate values are computed
+by TrackEval over the combined evaluation, not by averaging per-sequence
+metrics. By contrast, the sequence analysis gives an unweighted mean of the
+25 paired sequence differences: +0.63 HOTA (median 0.00; paired sequence-
+bootstrap 95\% percentile interval [-0.50, 1.93]) and +0.84 IDF1 (median
++0.03; interval [-0.74, 2.57]). The intervals include zero, so the positive
+aggregate differences do not imply a uniform improvement across sequences.
+The bootstrap resamples 50,000 times with a fixed seed and uses per-sequence
+values rounded to 0.01 points; full-precision per-sequence TrackEval values
+are not retained in the repository, so these intervals cannot be recomputed
+at greater precision. They describe between-sequence variation, not repeated-
+run uncertainty. HOTA is higher on 11 sequences, lower on 12 and tied on 2.
+All variants exceed the baseline on aggregate, but detector, embedder and
+scene type differ from MOT20. DanceTrack was designed around similar appearance
+and diverse motion \cite{dancetrack}; this cross-dataset contrast is descriptive.
+Table~\ref{tab:dance} gives the full metrics, and
+Figure~\ref{fig:dance-sequence-delta} shows the sequence-level differences.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.96\textwidth]{../results/figures/dance_sequence_deltas.pdf}
+\includegraphics[width=0.99\textwidth]{../results/figures/dance_sequence_deltas.pdf}
 \caption{Per-sequence DanceTrack validation differences for score+occlusion
 minus matched score-only. Each point is one of 25 sequences; blue indicates a
-positive difference and red a negative difference. Across-sequence paired
-bootstrap intervals for the unweighted mean, computed from the reported
-per-sequence values rounded to 0.01 points, span zero for both metrics.}
+positive difference and red a negative difference. The diamond and whisker
+show the unweighted mean and paired sequence-bootstrap 95\% interval (50,000
+resamples); both intervals cross zero. The bootstrap uses per-sequence values
+rounded to 0.01 points and describes between-sequence variation.}
 \label{fig:dance-sequence-delta}
 \end{figure*}
 
 \subsection{Overlap-Event Recovery (Exploratory)}
 
-Table~\ref{tab:recovery} reports exploratory overlap-event boundary identity
-consistency. An
-overlap event is a run
-of at least 3 consecutive frames where a GT box overlaps another GT box with
-IoU $\ge 0.25$ (6063 events in total). An event is eligible if a matched
-predicted identity exists within 5 frames before and after it; at each frame,
-GT-to-prediction matches are greedy, one-to-one IoU matches with threshold
-0.5. Recovery means the matched identity after the event equals the one before
-it; identity continuity inside the event is not scored. The conditional rate uses tracker-specific eligible events; eligible coverage
-and overall recovered fraction use all 6,063 candidate GT events as the
-denominator. The 1,419 long-event denominator is the complete set of GT events
-lasting at least 30 frames; its recovered numerator is tracker-specific. Short
-events are almost always recovered ($>$99\%); long events are harder (about
-85\%). Fixed recovers 1217/1419 long candidates, the adaptive variants
-1215/1419, occlusion-only 1207/1419 and baseline 1203/1419. This metric shows
-little difference between update rules. Most identity decisions in the primary
-comparison are settled by motion and IoU; recovery does not use appearance.
-For DanceTrack, the conditional boundary measure yields 3214/3816 (84.2\%)
-for baseline, 3341/3821 (87.4\%) fixed, 3346/3817 (87.7\%) score-only,
-3350/3816 (87.8\%) score+occlusion, and 3354/3815 (87.9\%) full. Long-event
-counts are 370/547, 401/546, 405/545 and 417/546 for baseline, fixed,
-score-only and score+occlusion/full, respectively. These are tracker-specific
-eligible counts.
+Table~\ref{tab:recovery} reports an exploratory overlap-event boundary
+identity measure. For each GT identity $g$ and frame $t$, define an overlap
+flag as one when its box has IoU $\ge 0.25$ with at least one other GT box.
+An event is a maximal run of at least three consecutive flagged frames for
+that identity. Events are grouped by target, not by target--occluder pair:
+if the overlapping person changes while the flag stays true, the run remains
+one event. An unflagged or missing GT frame ends the run. This yields 6,063
+candidate events, including 1,419 lasting at least 30 frames.
+
+At each frame, GT-to-track matches are formed greedily, one-to-one, in
+descending IoU order with threshold 0.5. For an event spanning frames $s$ to
+$e$, the before identity is the match at the nearest frame in $[s-5,s-1]$;
+the after identity is the match at the nearest frame in $[e+1,e+5]$. The event
+is eligible only if both matches exist. Events missing either boundary match
+remain in the candidate denominator but are excluded from the conditional
+recovery rate. Recovery is 1 when the selected before and after track IDs are
+equal; identity continuity within the event is not scored. Coverage and the
+overall recovered fraction use all candidate events, while the conditional
+rate uses tracker-specific eligible events. Long-event recovery uses all
+1,419 long candidates as denominator and the tracker-specific recovered count
+as numerator.
+
+Short eligible events are almost always recovered ($>$99\%); long events are
+harder (about 85\%). Fixed recovers 1217/1419 long candidates, the adaptive
+variants 1215/1419, occlusion-only 1207/1419 and baseline 1203/1419. This
+measure shows little difference between update rules. The separate recovery
+assignment uses IoU only, although its matched descriptors update templates
+as described in Section~III. For DanceTrack, the conditional boundary measure
+yields 3214/3816 (84.2\%) for baseline, 3341/3821 (87.4\%) fixed,
+3346/3817 (87.7\%) score-only, 3350/3816 (87.8\%) score-plus-occlusion,
+and 3354/3815 (87.9\%) full. Long-event counts are 370/547, 401/546,
+405/545 and 417/546 for baseline, fixed, score-only and score-plus-occlusion/
+full, respectively. These are tracker-specific eligible counts.
 
 \begin{table*}[t]
 \centering
@@ -801,15 +846,17 @@ versus 54.644. This is a cached-input efficiency result, not cold end-to-end FPS
 Run & FPS & Measurement protocol \\
 \midrule
 Baseline end-to-end & 5.48 & MOT20 second half; detector inference + tracking \\
-Baseline replay & 8.77 & MOT20 second half; detector cache warm, tracker replay \\
-Fixed-rate & 3.79 & MOT20-01; tracker + OSNet, cold embedding cache \\
-Score-only & 3.84 & MOT20-01; tracker + OSNet, cold embedding cache \\
-Score + occlusion & 3.89 & MOT20-01; tracker + OSNet, cold embedding cache \\
+Baseline cached replay & 8.77 & MOT20 second half; precomputed detections, tracker replay \\
+Fixed-rate + OSNet & 3.79 & MOT20-01; warm detector cache, cold embedding cache \\
+Score-only + OSNet & 3.84 & MOT20-01; warm detector cache, cold embedding cache \\
+Score + occlusion + OSNet & 3.89 & MOT20-01; warm detector cache, cold embedding cache \\
 \bottomrule
 \end{tabular*}
-\caption{Recorded FPS by timing protocol. These are single-run printed
-measurements from different scopes and must not be read as a paired benchmark.
-Selective-extraction timing is reported separately in the text.}
+\caption{Recorded FPS by timing protocol. Baseline end-to-end includes detector
+inference; cached replay times tracking with precomputed detections. The
+appearance runs use a warm detector cache and cold OSNet embedding cache. These
+single-run measurements have different scopes and do not establish a speed
+ranking. Selective-extraction timing is reported separately in the text.}
 \label{tab:runtime}
 \end{table*}
 
@@ -918,15 +965,22 @@ no-appearance baseline also change appearance integration and adaptive
 association weighting. The fixed-rate, weighting-off control helps separate
 those effects, but all comparisons are single-run results.
 
-\textbf{Recovery stage.} In the primary matched-range comparison, appearance
-is used only in the first association round and recovery matches by IoU alone.
-Separate follow-ups enable recovery appearance on full MOT20 and DanceTrack;
-they use distinct configurations and do not replace the primary comparison.
+\textbf{Recovery stage.} Appearance similarity affects first-round assignment;
+the primary recovery assignment uses IoU alone. A descriptor from a recovery
+match still updates its track template and can affect later first-round
+matching. Separate E10/E11 follow-ups add appearance similarity to the
+recovery assignment on MOT20; the DanceTrack recovery run uses a separate
+configuration. These results do not replace the primary comparison.
 
-\textbf{Runtime.} Original tracker FPS uses warm detector and embedding caches
-and excludes both forward passes. Selective-extraction FPS disables the
-embedding cache but retains warm detector and SIFT CMC caches, excluding the
-first 100 frames per sequence. Neither is cold end-to-end deployment timing.
+\textbf{Runtime.} The 5.48 FPS baseline end-to-end measurement includes
+detector inference and tracking. The 8.77 FPS baseline cached replay uses
+precomputed detections and times tracker replay. The 3.79--3.89 FPS appearance
+measurements are single MOT20-01 runs with a warm detector cache and cold OSNet
+embedding cache, so they include feature extraction but not detector
+inference. These distinct measurements do not establish a speed ranking among
+the appearance rules. Selective-extraction FPS also uses warm detector and
+SIFT CMC caches, disables the embedding cache and excludes the first 100 frames
+per sequence; it is not cold end-to-end deployment timing.
 
 \textbf{Component audit.} The logs record, per matched detection, the score,
 normalised score, occlusion (union and summed), smoothed occlusion,
@@ -964,7 +1018,9 @@ the same \texttt{matched-range-experiment} branch and are recorded in committed
 evidence tables. The earlier main-branch experiment
 remains preserved unchanged at tag \texttt{v1.0.0} with its own release.
 
-{\footnotesize Repository: \path{github.com/AhmedOL0/teit2026-ocsort-reliability}\\
+{\footnotesize Current article PDF (matched-range branch):
+\url{https://github.com/AhmedOL0/teit2026-ocsort-reliability/blob/matched-range-experiment/paper/TEIT2026_A04_OCSORT_Article.pdf}\\
+Repository: \url{https://github.com/AhmedOL0/teit2026-ocsort-reliability/tree/matched-range-experiment}\\
 Release (raw outputs, tag v1.2.0):
 \path{github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0}\par}
 
@@ -1037,7 +1093,7 @@ Table~\ref{tab:ablations} collects the primary matched-range ablations so the
 controls can be compared without searching across the Results text. Table
 denominators for overlap recovery are described in Section~IV.
 
-\begin{table*}[t]
+\begin{strip}
 \centering
 \small
 \renewcommand{\arraystretch}{1.14}
@@ -1061,12 +1117,15 @@ Recovery appearance (E10) & 53.46 & 53.90 & 64.12 & 70.12 & 1074 & 7761 \\
 Full + recovery appearance (E11) & 53.46 & 53.91 & 64.12 & 70.13 & 1075 & 7761 \\
 \bottomrule
 \end{tabular*}
-\caption{Primary matched-range MOT20 results and component controls. Each
-variant is a single run on the four-sequence second-half split; differences
-are descriptive. The tuned row is the validation-selected setting evaluated
-on the held-out half; E10/E11 separately enable appearance in recovery.}
+\par\vspace{5pt}
+\captionof{table}{Primary matched-range MOT20 results and component controls. Each
+variant is a single run on the complete four-sequence second-half evaluation
+split (4,463 frames); differences are descriptive. The tuned row is the
+validation-selected setting evaluated on these later frames, including the
+two validation sequences at non-overlapping times. E10/E11 separately enable
+appearance similarity in recovery assignment.}
 \label{tab:ablations}
-\end{table*}
+\end{strip}
 
 \section{Supplementary Results and Evidence Map}
 
@@ -1227,7 +1286,7 @@ hashes are in \path{evidence/checksums.txt} and
 
 \bibitem{luosbs} H. Luo, Y. Gu, X. Liao, S. Lai, and W. Jiang, ``Bag of Tricks and a Strong Baseline for Deep Person Re-Identification,'' in \emph{Proc. IEEE/CVF CVPR Workshops}, 2019.
 
-\bibitem{fastreid} L. He, X. Liao, W. Liu, X. Liu, P. Cheng, and T. Mei, ``FastReID: A Pytorch Toolbox for General Instance Re-Identification,'' arXiv:2006.02631, 2020. We use the FastReID SBS(S50) ResNeSt-50 model with the DanceTrack config at \path{external/fast_reid/configs/dancetrack/sbs_S50.yml}.
+\bibitem{fastreid} L. He, X. Liao, W. Liu, X. Liu, P. Cheng, and T. Mei, ``FastReID: A Pytorch Toolbox for General Instance Re-Identification,'' arXiv:2006.02631, 2020.
 
 \bibitem{trackeval} J. Luiten et al., ``TrackEval,'' 2020. [Online]. Available: \url{https://github.com/JonathonLuiten/TrackEval}
 

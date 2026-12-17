@@ -55,11 +55,18 @@ The audit therefore isolates the occlusion contribution directly.
 
 ## Overlap-event recovery (exploratory)
 
-Custom measure defined in `scripts/recovery_metric.py` (GT overlap events,
-identity before/after). Overall rates are 92.9-93.3% for all variants and
-84.8-85.8% for long (30+ frame) events; adaptive variants recover 1215 of
-1419 long events against 1217 for fixed-rate and 1203 for the baseline.
-Full table in `evidence/recovery_metric.csv`.
+The metric in `scripts/recovery_metric.py` forms target-level events: a
+maximal run of at least three consecutive frames where a GT identity overlaps
+any other GT box at IoU >= 0.25. Changing overlap partners do not split a run;
+an unflagged or missing GT frame ends it. For each candidate event, the nearest
+one-to-one greedy IoU match (threshold 0.5) in the five frames before and after
+is selected. An event without both matches is ineligible for the conditional
+rate but remains in the all-candidate denominator. Recovery means the selected
+track IDs before and after are equal. Conditional recovery among eligible
+events is 92.9-93.3%, with 55.0% of candidate events eligible; for eligible
+long (30+ frame) events, recovery is 84.8-85.8%. Adaptive variants
+recover 1,215 of 1,419 long candidates, compared with 1,217 for fixed-rate and
+1,203 for baseline. Full table in `evidence/recovery_metric.csv`.
 
 ## Broader evaluation
 
@@ -85,11 +92,16 @@ embedder. Their SHA-256 hashes are in `evidence/checksums.txt`.
 
 On DanceTrack, score+occlusion is +0.85 aggregate HOTA and +0.85 IDF1 over
 matched score-only, while score-only has slightly higher MOTA and fewer ID
-switches. The full variant has the highest aggregate HOTA and IDF1. Per-sequence
-HOTA improves on 11 of 25 sequences, declines on 12 and ties on 2. Paired
-unweighted bootstrap intervals across sequences span zero; the analysis uses
-per-sequence metrics rounded to 0.01 points and describes sequence variation,
-not repeated-run uncertainty. See `evidence/dance_sequence_deltas.csv`,
+switches. The full variant has the highest aggregate HOTA and IDF1. The
+aggregate TrackEval difference is computed over the combined evaluation; the
+bootstrap instead takes the unweighted mean of 25 paired per-sequence
+differences, so the two quantities are not identical. Per-sequence HOTA
+improves on 11 sequences, declines on 12 and ties on 2. Paired unweighted
+bootstrap intervals span zero; the analysis uses per-sequence metrics rounded
+to 0.01 points and describes sequence variation, not repeated-run uncertainty.
+Full-precision sequence metrics are not retained in the committed evidence, so
+the intervals cannot be recomputed at greater precision. See
+`evidence/dance_sequence_deltas.csv`,
 `evidence/dance_sequence_bootstrap.csv` and
 `results/figures/dance_sequence_deltas.pdf`. The detector, embedder and scene
 type differ on DanceTrack, so the contrast is descriptive, not causal. DanceTrack
@@ -106,6 +118,12 @@ recovery configuration does not match every detail of the earlier DanceTrack
 rows.
 
 ## Validation tuning and tuned test config
+
+The search uses the first halves of MOT20-01 and MOT20-02 (1,607 frames).
+The selected setting is evaluated on the complete second-half split of all
+four MOT20 sequences (4,463 frames); the two tuning sequences therefore
+reappear at disjoint, later frames. This is a temporal holdout, not a
+sequence-independent test.
 
 First-half MOT20-01/02 (1,607 frames): score-only ranges score 61.42 HOTA
 (0.85-0.99), 61.41 (0.90-0.99), 61.15 (0.80-0.99); score+occlusion scores
@@ -125,10 +143,10 @@ variant/protocol combinations are not inferred.
 | Run | FPS | Protocol |
 |---|---:|---|
 | Baseline end-to-end | 5.48 | MOT20 second half; detector inference plus tracking |
-| Baseline replay | 8.77 | MOT20 second half; detector cache warm, tracker replay |
-| Fixed | 3.79 | MOT20-01; tracker plus OSNet with cold embedding cache |
-| Score-only | 3.84 | MOT20-01; tracker plus OSNet with cold embedding cache |
-| Score + occlusion | 3.89 | MOT20-01; tracker plus OSNet with cold embedding cache |
+| Baseline cached replay | 8.77 | MOT20 second half; precomputed detections, tracker replay |
+| Fixed + OSNet | 3.79 | MOT20-01; warm detector cache, cold embedding cache; OSNet extraction included |
+| Score-only + OSNet | 3.84 | MOT20-01; warm detector cache, cold embedding cache; OSNet extraction included |
+| Score + occlusion + OSNet | 3.89 | MOT20-01; warm detector cache, cold embedding cache; OSNet extraction included |
 
 Per-frame detector and OSNet forward timings are measured separately by
 `scripts/time_components.py`; they should not be added to these printed FPS
