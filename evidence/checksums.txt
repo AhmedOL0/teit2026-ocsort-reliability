@@ -7,3 +7,5 @@ gt_MOT20-01,b027471c65f5fe8f3494395b5f77547d01e4eafdb853d04ca033e837cf314b8a,<wo
 gt_MOT20-02,6d2a94f790f130cc425d0cb7a14f272ac1c116e430ffc8e693795985eff35f75,<workspace>\ByteTrack_Project\TrackEval\data\gt\mot_challenge\MOT20-train\MOT20-02\gt\gt.txt
 gt_MOT20-03,97c531f0a4878859e0316873aa4633d1c914c616efd08670fc5bdac9f4d3b736,<workspace>\ByteTrack_Project\TrackEval\data\gt\mot_challenge\MOT20-train\MOT20-03\gt\gt.txt
 gt_MOT20-05,7d29dd739abc3321a99585aca8dbb96bec24bf5b0083fb8c82ed9336880d9915,<workspace>\ByteTrack_Project\TrackEval\data\gt\mot_challenge\MOT20-train\MOT20-05\gt\gt.txt
+detector_dancetrack,B8D1AFBA08F801F3FE2CB122FAF3FC9AF6C7856405A0DA94CF91CDD5EB9B3321,<workspace>\ByteTrack_Project\Deep-OC-SORT\external\weights\bytetrack_dance_model.pth.tar
+reid_dance_sbs_s50,004BEB12F0DD9DCF355BC57F5B8CC66B6904FC6D5599FB41EE9403C4C659AB29,<workspace>\ByteTrack_Project\Deep-OC-SORT\external\weights\dance_sbs_S50.pth

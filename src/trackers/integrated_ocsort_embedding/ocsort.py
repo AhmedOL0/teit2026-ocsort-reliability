@@ -208,6 +208,10 @@ class KalmanBoxTracker(object):
         self.delta_t = delta_t
 
         self.emb = emb
+        self.emb_gallery = []
+        if emb is not None:
+            self.emb_gallery.append(np.asarray(emb, dtype=np.float32).copy())
+        self.occ_smooth = None
 
         self.frozen = False
 
@@ -226,7 +230,7 @@ class KalmanBoxTracker(object):
                         break
                 if previous_box is None:
                     previous_box = self.last_observation
-                """
+                r"""
                   Estimate the track speed direction with observations \Delta t steps away
                 """
                 self.velocity = speed_direction(previous_box, bbox)
@@ -251,11 +255,23 @@ class KalmanBoxTracker(object):
             self.kf.update(bbox, new_kf=self.new_kf)
             self.frozen = True
 
-    def update_emb(self, emb, alpha=0.9):
+    def update_emb(self, emb, alpha=0.9, template_mode="ema", gallery_size=10):
+        if template_mode == "gallery":
+            descriptor = np.asarray(emb, dtype=np.float32).copy()
+            self.emb_gallery.append(descriptor)
+            self.emb_gallery = self.emb_gallery[-gallery_size:]
+            return
         self.emb = alpha * self.emb + (1 - alpha) * emb
         self.emb /= np.linalg.norm(self.emb)
 
-    def get_emb(self):
+    def get_emb(self, template_mode="ema", gallery_size=10):
+        if template_mode == "gallery":
+            gallery = self.emb_gallery[-gallery_size:]
+            if not gallery:
+                return self.emb
+            if len(gallery) < gallery_size:
+                gallery = [gallery[0]] * (gallery_size - len(gallery)) + gallery
+            return np.stack(gallery, axis=0)
         return self.emb
 
     def apply_affine_correction(self, affine):
@@ -331,6 +347,45 @@ ASSO_FUNCS = {
 }
 
 
+def recovery_combined_cost(iou_left, det_embs_left, trk_embs_left,
+                           w_association_emb, aw_off, aw_param, grid_off):
+    """Combined IoU + appearance cost for the recovery (OCR) round.
+
+    Mirrors the first-round combination: cosine similarity (single
+    descriptor under ``grid_off``, split-patch cosine otherwise) times the
+    effective appearance weight (adaptive when ``aw_off`` is false).
+    Falls back to the plain IoU matrix when embeddings are unavailable.
+    """
+    iou_left = np.asarray(iou_left)
+    try:
+        det_embs_left = np.asarray(det_embs_left)
+        trk_embs_left = np.asarray(trk_embs_left)
+        if det_embs_left.ndim != 2 or trk_embs_left.ndim not in (2, 3):
+            return iou_left
+        if det_embs_left.size == 0 or trk_embs_left.size == 0:
+            return iou_left
+        if grid_off:
+            if trk_embs_left.ndim == 3:
+                emb_sim = np.max(
+                    np.einsum("nd,tkd->ntk", det_embs_left, trk_embs_left), axis=2
+                )
+            else:
+                emb_sim = det_embs_left @ trk_embs_left.T
+        else:
+            emb_sim = split_cosine_dist(det_embs_left, trk_embs_left)
+        if emb_sim.shape != iou_left.shape:
+            return iou_left
+        if aw_off:
+            weighted = emb_sim * w_association_emb
+        else:
+            weighted = emb_sim * compute_aw_new_metric(
+                emb_sim, w_association_emb, aw_param
+            )
+        return iou_left + weighted
+    except Exception:
+        return iou_left
+
+
 class OCSort(object):
     def __init__(
         self,
@@ -352,6 +407,10 @@ class OCSort(object):
         new_kf_off=False,
         grid_off=False,
         update_mode="score",
+        occ_mode="union",
+        occ_smooth_beta=0.0,
+        use_staleness=True,
+        recovery_emb=False,
         log_alpha=None,
         **kwargs,
     ):
@@ -375,34 +434,164 @@ class OCSort(object):
         self.aw_param = aw_param
         KalmanBoxTracker.count = 0
 
-        self.embedder = EmbeddingComputer(kwargs["args"].dataset, kwargs["args"].test_dataset, grid_off)
+        args = kwargs.get("args")
+        self.selective_emb = bool(getattr(args, "selective_emb", False))
+        self.selective_margin = float(getattr(args, "selective_margin", 0.15))
+        self.selective_log_dir = getattr(args, "log_selective", None)
+        self._last_embedding_counts = (0, 0)
+        self.embedding_records = []
+        if self.selective_emb and embedding_off:
+            raise ValueError("selective embedding requires appearance embeddings")
+        if self.selective_emb and not grid_off:
+            raise ValueError("selective embedding currently requires --grid_off")
+        if self.selective_emb and not getattr(args, "emb_cache_off", False):
+            raise ValueError("selective embedding requires --emb_cache_off")
+        self.embedder = EmbeddingComputer(
+            args.dataset, args.test_dataset, grid_off,
+            max_batch=getattr(args, "embedding_batch_size", 128),
+            cache_enabled=not getattr(args, "emb_cache_off", False),
+        )
         self.cmc = CMCComputer()
         self.embedding_off = embedding_off
         self.cmc_off = cmc_off
         self.aw_off = aw_off
         self.new_kf_off = new_kf_off
         self.grid_off = grid_off
+        self.template_mode = getattr(kwargs.get("args"), "template_mode", "ema")
+        self.gallery_size = getattr(kwargs.get("args"), "gallery_size", 10)
+        if self.template_mode == "gallery" and not self.grid_off:
+            raise ValueError("gallery templates require --grid_off")
+        if self.gallery_size < 1:
+            raise ValueError("gallery_size must be at least 1")
 
         self.update_mode = update_mode
+        self.occ_mode = occ_mode
+        self.occ_smooth_beta = occ_smooth_beta
+        self.use_staleness = use_staleness
+        self.recovery_emb = recovery_emb
         self.log_alpha_dir = log_alpha
         self.alpha_log = []
+        self.comp_log = []
+        self._comp = None
         if self.log_alpha_dir:
             os.makedirs(self.log_alpha_dir, exist_ok=True)
+        if self.selective_log_dir:
+            os.makedirs(self.selective_log_dir, exist_ok=True)
 
-    def _occlusion_ratio(self, dets):
+    def _selective_embedding_indices(self, dets):
+        """Return detections needing appearance to resolve an uncertain match.
+
+        A detection skips extraction only when exactly one track and exactly one
+        detection are above the IoU gate, and its best IoU beats the runner-up
+        by the configured margin. New, unmatched and contested detections keep
+        their appearance feature for association or future template updates.
+        """
+        count = len(dets)
+        selected = np.ones(count, dtype=bool)
+        if not self.trackers or count == 0:
+            return np.flatnonzero(selected)
+        boxes = []
+        for trk in self.trackers:
+            box = np.asarray(trk.get_state()[0]).reshape(-1)[:4]
+            if np.isfinite(box).all():
+                boxes.append(box)
+        if not boxes:
+            return np.flatnonzero(selected)
+        similarities = iou_batch(dets[:, :4], np.asarray(boxes))
+        for det_idx, row in enumerate(similarities):
+            eligible = np.flatnonzero(row > self.iou_threshold)
+            if len(eligible) != 1:
+                continue
+            best_track = int(eligible[0])
+            if np.count_nonzero(similarities[:, best_track] > self.iou_threshold) != 1:
+                continue
+            ordered = np.sort(row)
+            second = ordered[-2] if len(ordered) > 1 else 0.0
+            if row[best_track] - second >= self.selective_margin:
+                selected[det_idx] = False
+        return np.flatnonzero(selected)
+
+    def _compute_embeddings(self, img_numpy, dets, tag):
+        count = len(dets)
+        if self.embedding_off or count == 0:
+            self._last_embedding_counts = (count, 0)
+            return np.ones((count, 1)), np.zeros(count, dtype=bool)
+        if not self.selective_emb:
+            embs = self.embedder.compute_embedding(img_numpy, dets[:, :4], tag)
+            self._last_embedding_counts = (count, count)
+            return embs, np.ones(count, dtype=bool)
+        selected = self._selective_embedding_indices(dets)
+        dimension = 512
+        embs = np.zeros((count, dimension), dtype=np.float32)
+        embedded = np.zeros(count, dtype=bool)
+        if len(selected):
+            embs[selected] = self.embedder.compute_embedding(
+                img_numpy, dets[selected, :4], tag
+            )
+            embedded[selected] = True
+        return embs, embedded
+
+    def record_embedding_frame(self, tag, seconds):
+        if not self.selective_log_dir:
+            return
+        video, frame = tag.split(":", 1)
+        detections, extracted = self._last_embedding_counts
+        self.embedding_records.append(
+            (video, int(frame), detections, extracted, float(seconds))
+        )
+
+    def dump_selective_log(self):
+        if not self.selective_log_dir or not self.embedding_records:
+            return
+        path = os.path.join(self.selective_log_dir, "embedding_profile.csv")
+        write_header = not os.path.exists(path)
+        with open(path, "a", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            if write_header:
+                writer.writerow(["video", "frame", "detections", "embeddings_extracted", "seconds"])
+            writer.writerows(self.embedding_records)
+        self.embedding_records = []
+
+    def _occlusion_ratio(self, dets, occ_mode=None):
+        mode = occ_mode or self.occ_mode
+        if mode == "sum":
+            return reliability.occlusion_ratio_sum(dets)
         return reliability.occlusion_ratio(dets)
 
-    def _alpha_for_match(self, det_idx, trk, dets, dets_alpha):
-        # Historical staleness helper. update() resets time_since_update before
-        # this call, so match_alpha receives zero and the factor is one.
-        if self.update_mode != "reliability" or self._dets_r is None:
-            return dets_alpha[det_idx]
-        return reliability.match_alpha(
-            self._dets_r[det_idx],
-            trk.time_since_update,
-            self.alpha_min,
-            self.alpha_max,
+    def _applied_alpha_for_match(self, det_idx, trk, dets_alpha):
+        """Coefficient for a matched pair, computed BEFORE trk.update().
+
+        Capturing ``time_since_update`` here (before the track update resets
+        it to zero) makes the staleness factor active when ``use_staleness``
+        is set; the original experiment called the helper after the update,
+        which neutralised the factor. Temporal smoothing also happens here:
+        the track's stored occlusion estimate is blended with the current
+        frame's estimate. Returns ``(alpha, occlusion_used)``.
+        """
+        occ_use = None
+        if self._comp is not None:
+            occ_use = float(self._comp["occ_applied"][det_idx])
+        if self.update_mode != "reliability" or self._comp is None:
+            return float(dets_alpha[det_idx]), occ_use
+        tsu = trk.time_since_update
+        occ_use = reliability.smooth_occlusion(
+            getattr(trk, "occ_smooth", None), occ_use, self.occ_smooth_beta
         )
+        trk.occ_smooth = occ_use
+        r = float(self._comp["sigma"][det_idx]) * (1.0 - occ_use)
+        if self.use_staleness:
+            alpha = reliability.match_alpha(
+                r, tsu, self.alpha_min, self.alpha_max
+            )
+        else:
+            alpha = float(
+                reliability.clip_alpha(
+                    reliability.alpha_from_reliability(
+                        r, self.alpha_min, self.alpha_max
+                    )
+                )
+            )
+        return float(alpha), occ_use
 
     def _log_alpha(self, tag, dets_alpha, matched_count):
         """Record per-frame gain statistics for the activation audit."""
@@ -428,6 +617,40 @@ class OCSort(object):
                 max_alpha,
             )
         )
+
+    def _log_components(self, tag, applied_alpha, applied_occ=None):
+        """Record per-matched-detection audit rows (score, occlusion, alphas)."""
+        if not self.log_alpha_dir or self._comp is None:
+            return
+        video, frame = tag.split(":", 1)
+        comp = self._comp
+        for det_idx in sorted(applied_alpha):
+            a_score, a_occ, delta = reliability.matched_alpha_pair(
+                comp["sigma"][det_idx],
+                comp["occ_applied"][det_idx],
+                self.alpha_min,
+                self.alpha_max,
+            )
+            self.comp_log.append(
+                (
+                    video,
+                    frame,
+                    int(det_idx),
+                    float(comp["scores"][det_idx]),
+                    float(comp["sigma"][det_idx]),
+                    float(comp["occ_union"][det_idx]),
+                    float(comp["occ_sum"][det_idx]),
+                    float(a_score),
+                    float(a_occ),
+                    float(applied_alpha[det_idx]),
+                    float(delta),
+                    float(
+                        applied_occ[det_idx]
+                        if applied_occ and det_idx in applied_occ
+                        else comp["occ_applied"][det_idx]
+                    ),
+                )
+            )
 
     def update(self, output_results, img_tensor, img_numpy, tag):
         """
@@ -457,12 +680,6 @@ class OCSort(object):
         scale = min(img_tensor.shape[2] / img_numpy.shape[0], img_tensor.shape[3] / img_numpy.shape[1])
         dets[:, :4] /= scale
 
-        # Generate embeddings
-        dets_embs = np.ones((dets.shape[0], 1))
-        if not self.embedding_off and dets.shape[0] != 0:
-            # Shape = (num detections, 3, 512) if grid
-            dets_embs = self.embedder.compute_embedding(img_numpy, dets[:, :4], tag)
-
         # CMC
         if not self.cmc_off:
             transform = self.cmc.compute_affine(img_numpy, dets[:, :4], tag)
@@ -472,15 +689,37 @@ class OCSort(object):
         trust = reliability.score_trust(dets[:, 4], self.det_thresh)
         af = self.alpha_fixed_emb
         self._dets_r = None
+        self._comp = None
+        if self.update_mode in ("reliability", "occlusion") or self.log_alpha_dir:
+            # Components needed by the adaptive rule and/or the audit log.
+            occ_union = reliability.occlusion_ratio(dets)
+            occ_sum = reliability.occlusion_ratio_sum(dets)
+            occ_applied = occ_sum if self.occ_mode == "sum" else occ_union
+            self._comp = {
+                "scores": dets[:, 4].copy(),
+                "sigma": trust.copy(),
+                "occ_union": occ_union,
+                "occ_sum": occ_sum,
+                "occ_applied": occ_applied,
+            }
         if self.embedding_off or self.update_mode == "fixed":
             # Fixed-rate control: every matched observation gets the same gain.
             dets_alpha = reliability.fixed_alpha(len(dets), af)
         elif self.update_mode == "score":
-            # Deep OC-SORT: lower confidence -> slower update.
-            dets_alpha = reliability.score_only_alpha(trust, af)
+            # Matched-range score-only rule: same limits as score+occlusion.
+            dets_alpha = reliability.score_only_alpha(
+                trust, self.alpha_min, self.alpha_max
+            )
+        elif self.update_mode == "occlusion":
+            # Ablation: gain from the occlusion estimate alone, no score term.
+            dets_alpha = reliability.occlusion_only_alpha(
+                self._comp["occ_applied"], self.alpha_min, self.alpha_max
+            )
         elif self.update_mode == "reliability":
             # Historical flag name. Executed rule: score + current-frame occlusion.
-            occ = self._occlusion_ratio(dets)
+            # With occ_smooth_beta>0 or use_staleness, matched pairs override
+            # this base alpha in _applied_alpha_for_match (called pre-update).
+            occ = self._comp["occ_applied"]
             self._dets_r = reliability.detection_reliability(trust, occ)
             dets_alpha = reliability.alpha_from_reliability(
                 self._dets_r, self.alpha_min, self.alpha_max
@@ -500,12 +739,18 @@ class OCSort(object):
             if np.any(np.isnan(pos)):
                 to_del.append(t)
             else:
-                trk_embs.append(self.trackers[t].get_emb())
+                trk_embs.append(
+                    self.trackers[t].get_emb(self.template_mode, self.gallery_size)
+                )
         trks = np.ma.compress_rows(np.ma.masked_invalid(trks))
         # Shape = (num_trackers, 3, 512) if grid
         trk_embs = np.array(trk_embs)
         for t in reversed(to_del):
             self.trackers.pop(t)
+
+        # Gate against camera-corrected, current Kalman predictions so the
+        # geometric ambiguity test matches the boxes used by association.
+        dets_embs, embedded_mask = self._compute_embeddings(img_numpy, dets, tag)
 
         velocities = np.array([trk.velocity if trk.velocity is not None else np.array((0, 0)) for trk in self.trackers])
         last_boxes = np.array([trk.last_observation for trk in self.trackers])
@@ -529,10 +774,21 @@ class OCSort(object):
             self.embedding_off,
             self.grid_off,
         )
+        applied_alpha = {}
+        applied_occ = {}
         for m in matched:
+            alpha, occ_use = self._applied_alpha_for_match(
+                int(m[0]), self.trackers[m[1]], dets_alpha
+            )
             self.trackers[m[1]].update(dets[m[0], :])
-            alpha = self._alpha_for_match(m[0], self.trackers[m[1]], dets, dets_alpha)
-            self.trackers[m[1]].update_emb(dets_embs[m[0]], alpha=alpha)
+            if embedded_mask[m[0]]:
+                self.trackers[m[1]].update_emb(
+                    dets_embs[m[0]], alpha=alpha, template_mode=self.template_mode,
+                    gallery_size=self.gallery_size
+                )
+            applied_alpha[int(m[0])] = float(alpha)
+            if occ_use is not None:
+                applied_occ[int(m[0])] = float(occ_use)
         """
             Second round of associaton by OCR
         """
@@ -542,16 +798,26 @@ class OCSort(object):
             left_trks = last_boxes[unmatched_trks]
             left_trks_embs = trk_embs[unmatched_trks]
 
-            # TODO: maybe use embeddings here
             iou_left = self.asso_func(left_dets, left_trks)
             iou_left = np.array(iou_left)
-            if iou_left.max() > self.iou_threshold:
+            cost_left = iou_left
+            if self.recovery_emb and not self.embedding_off:
+                cost_left = recovery_combined_cost(
+                    iou_left,
+                    left_dets_embs,
+                    left_trks_embs,
+                    self.w_association_emb,
+                    self.aw_off,
+                    self.aw_param,
+                    self.grid_off,
+                )
+            if cost_left.max() > self.iou_threshold:
                 """
                 NOTE: by using a lower threshold, e.g., self.iou_threshold - 0.1, you may
                 get a higher performance especially on MOT17/MOT20 datasets. But we keep it
                 uniform here for simplicity
                 """
-                rematched_indices = linear_assignment(-iou_left)
+                rematched_indices = linear_assignment(-cost_left)
 
                 to_remove_det_indices = []
                 to_remove_trk_indices = []
@@ -559,9 +825,19 @@ class OCSort(object):
                     det_ind, trk_ind = unmatched_dets[m[0]], unmatched_trks[m[1]]
                     if iou_left[m[0], m[1]] < self.iou_threshold:
                         continue
+                    alpha, occ_use = self._applied_alpha_for_match(
+                        int(det_ind), self.trackers[trk_ind], dets_alpha
+                    )
                     self.trackers[trk_ind].update(dets[det_ind, :])
-                    alpha = self._alpha_for_match(det_ind, self.trackers[trk_ind], dets, dets_alpha)
-                    self.trackers[trk_ind].update_emb(dets_embs[det_ind], alpha=alpha)
+                    if embedded_mask[det_ind]:
+                        self.trackers[trk_ind].update_emb(
+                            dets_embs[det_ind], alpha=alpha,
+                            template_mode=self.template_mode,
+                            gallery_size=self.gallery_size
+                        )
+                    applied_alpha[int(det_ind)] = float(alpha)
+                    if occ_use is not None:
+                        applied_occ[int(det_ind)] = float(occ_use)
                     to_remove_det_indices.append(det_ind)
                     to_remove_trk_indices.append(trk_ind)
                 unmatched_dets = np.setdiff1d(unmatched_dets, np.array(to_remove_det_indices))
@@ -571,13 +847,17 @@ class OCSort(object):
             self.trackers[m].update(None)
 
         self._log_alpha(tag, dets_alpha, len(matched))
+        self._log_components(tag, applied_alpha, applied_occ)
 
         # create and initialise new trackers for unmatched detections
         for i in unmatched_dets:
             trk = KalmanBoxTracker(
                 dets[i, :], delta_t=self.delta_t, emb=dets_embs[i], alpha=dets_alpha[i], new_kf=not self.new_kf_off
             )
+            if self._comp is not None:
+                trk.occ_smooth = float(self._comp["occ_applied"][i])
             self.trackers.append(trk)
+        self._last_embedding_counts = (len(dets), int(embedded_mask.sum()))
         i = len(self.trackers)
         for trk in reversed(self.trackers):
             if trk.last_observation.sum() < 0:
@@ -604,15 +884,29 @@ class OCSort(object):
         self.embedder.dump_cache()
 
     def dump_alpha_log(self):
-        if not self.log_alpha_dir or not self.alpha_log:
+        if not self.log_alpha_dir:
             return
-        path = os.path.join(self.log_alpha_dir, "alpha_log.csv")
-        write_header = not os.path.exists(path)
-        with open(path, "a", newline="") as f:
-            writer = csv.writer(f)
-            if write_header:
-                writer.writerow(
-                    ["video", "frame", "num_dets", "matched", "adaptive", "mean_alpha", "std_alpha", "min_alpha", "max_alpha"]
-                )
-            writer.writerows(self.alpha_log)
-        self.alpha_log = []
+        if self.alpha_log:
+            path = os.path.join(self.log_alpha_dir, "alpha_log.csv")
+            write_header = not os.path.exists(path)
+            with open(path, "a", newline="") as f:
+                writer = csv.writer(f)
+                if write_header:
+                    writer.writerow(
+                        ["video", "frame", "num_dets", "matched", "adaptive", "mean_alpha", "std_alpha", "min_alpha", "max_alpha"]
+                    )
+                writer.writerows(self.alpha_log)
+            self.alpha_log = []
+        if self.comp_log:
+            path = os.path.join(self.log_alpha_dir, "component_log.csv")
+            write_header = not os.path.exists(path)
+            with open(path, "a", newline="") as f:
+                writer = csv.writer(f)
+                if write_header:
+                    writer.writerow(
+                        ["video", "frame", "det_index", "score", "sigma",
+                         "occ_union", "occ_sum", "alpha_score", "alpha_scoreocc",
+                         "alpha_applied", "delta_alpha", "occ_smooth"]
+                    )
+                writer.writerows(self.comp_log)
+            self.comp_log = []

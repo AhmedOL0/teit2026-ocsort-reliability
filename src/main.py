@@ -37,6 +37,19 @@ def get_main_args():
         default=0.95,
         help="Alpha fixed for EMA embedding",
     )
+    parser.add_argument(
+        "--template_mode",
+        type=str,
+        default="ema",
+        choices=["ema", "gallery"],
+        help="appearance template: exponential moving average or bounded feature gallery",
+    )
+    parser.add_argument(
+        "--gallery_size",
+        type=int,
+        default=10,
+        help="maximum descriptors per track when template_mode=gallery",
+    )
     parser.add_argument("--alpha_min", type=float, default=0.85, help="fastest EMA gain for reliable observations")
     parser.add_argument("--alpha_max", type=float, default=0.99, help="slowest EMA gain for unreliable observations")
     parser.add_argument("--emb_off", action="store_true")
@@ -46,17 +59,81 @@ def get_main_args():
     parser.add_argument("--new_kf_off", action="store_true")
     parser.add_argument("--grid_off", action="store_true")
     parser.add_argument(
+        "--selective_emb",
+        action="store_true",
+        help="extract embeddings only for ambiguous or unmatched detection candidates",
+    )
+    parser.add_argument(
+        "--selective_margin",
+        type=float,
+        default=0.15,
+        help="minimum IoU gap required before a geometric match skips appearance extraction",
+    )
+    parser.add_argument(
+        "--emb_cache_off",
+        action="store_true",
+        help="bypass the disk/in-memory embedding cache (for real extraction timing)",
+    )
+    parser.add_argument(
+        "--embedding_batch_size",
+        type=int,
+        default=128,
+        help="OSNet crop batch size; use a smaller value to reduce VRAM use",
+    )
+    parser.add_argument(
+        "--log_selective",
+        type=str,
+        default=None,
+        help="write per-frame embedding extraction counts and elapsed time to this directory",
+    )
+    parser.add_argument(
         "--update_mode",
         type=str,
         default="score",
-        choices=["fixed", "score", "reliability"],
-        help="appearance update rule: constant alpha, score-only (Deep OC-SORT), or score + current-frame occlusion (flag name is historical)",
+        choices=["fixed", "score", "reliability", "occlusion"],
+        help="appearance update rule: constant alpha, matched-range score-only, score + current-frame occlusion (flag name is historical), or occlusion-only ablation",
+    )
+    parser.add_argument(
+        "--occ_mode",
+        type=str,
+        default="union",
+        choices=["union", "sum"],
+        help="occlusion estimate for reliability mode and audit logs: union of front-box intersections (default) or original summed areas",
+    )
+    parser.add_argument(
+        "--occ_smooth_beta",
+        type=float,
+        default=0.0,
+        help="temporal smoothing for the per-track occlusion estimate in reliability mode (0 = current frame only)",
+    )
+    parser.add_argument(
+        "--staleness_off",
+        action="store_true",
+        help="disable the staleness factor in reliability mode (it is captured before the track update when enabled)",
     )
     parser.add_argument(
         "--log_alpha",
         type=str,
         default=None,
         help="directory for per-frame appearance-update logs; enables the activation audit",
+    )
+    parser.add_argument(
+        "--split",
+        type=str,
+        default="val_half",
+        choices=["val_half", "first_half", "full"],
+        help="MOT20 split: second half (default, original experiment), first half (validation), or full train sequences",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=8,
+        help="dataloader workers (throughput only; order is sequential)",
+    )
+    parser.add_argument(
+        "--recovery_emb",
+        action="store_true",
+        help="use appearance similarity in the observation-centric recovery round",
     )
     parser.add_argument(
         "--max_frames",
@@ -105,7 +182,7 @@ def main():
     else:
         raise RuntimeError("Need to update paths for detector for extra datasets.")
     det = detector.Detector("yolox", detector_path, args.dataset)
-    loader = dataset.get_mot_loader(args.dataset, args.test_dataset, size=size)
+    loader = dataset.get_mot_loader(args.dataset, args.test_dataset, size=size, split=args.split, workers=args.workers)
 
     # Set up tracker
     oc_sort_args = dict(
@@ -126,6 +203,10 @@ def main():
         new_kf_off=args.new_kf_off,
         grid_off=args.grid_off,
         update_mode=args.update_mode,
+        occ_mode=args.occ_mode,
+        occ_smooth_beta=args.occ_smooth_beta,
+        use_staleness=not args.staleness_off,
+        recovery_emb=args.recovery_emb,
         log_alpha=args.log_alpha,
     )
     tracker = tracker_module.ocsort.OCSort(**oc_sort_args)
@@ -155,6 +236,7 @@ def main():
             print(f"Initializing tracker for {video_name}")
             print(f"Time spent: {total_time:.3f}, FPS {frame_count / (total_time + 1e-9):.2f}")
             tracker.dump_alpha_log()
+            tracker.dump_selective_log()
             tracker.dump_cache()
             # Flush completed sequences so a timeout does not lose them.
             for name, res in results.items():
@@ -171,6 +253,7 @@ def main():
             continue
         # Nx5 of (x1, y1, x2, y2, ID)
         targets = tracker.update(pred, img, np_img[0].numpy(), tag)
+        tracker.record_embedding_frame(tag, time.time() - start_time)
         tlwhs, ids = utils.filter_targets(targets, args.aspect_ratio_thresh, args.min_box_area)
 
         total_time += time.time() - start_time
@@ -185,6 +268,7 @@ def main():
     # Save detector results
     det.dump_cache()
     tracker.dump_alpha_log()
+    tracker.dump_selective_log()
     tracker.dump_cache()
 
     # Save for all sequences

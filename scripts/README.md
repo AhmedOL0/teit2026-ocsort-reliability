@@ -1,12 +1,16 @@
 # Scripts
 
-- `summarize_alpha.py`: summarizes the activation logs in `../results/logs/`
-  into the activation audit table.
+- `summarize_alpha.py`, `coefficient_audit.py`: summarize activation and applied
+  coefficient logs for primary matched-range runs.
 - `collect_evidence.py`: writes checkpoint, cache and half-split GT hashes. Pass
-  `--deep-ocsort` and `--trackeval` if those checkouts are not siblings of this
-  repository.
-- `make_figures.py`: builds the results figure from the activation logs and
-  writes it to `../results/figures/`.
-- `canonical_cache_hash.py`: computes the canonical hash of a detector cache.
-  Pass the cache pickle as the only argument.
-- `per_sequence_metrics.csv`: per-sequence metrics for the four variants.
+  `--deep-ocsort` and `--trackeval` when those checkouts are not siblings.
+- `make_figures.py`: builds the results figure from activation logs.
+- `canonical_cache_hash.py`: computes a canonical detector-cache hash.
+- `verify_gmc.py`, `compare_gmc_prefix.py`: validate cached affine transforms
+  and compare candidate GMC methods against SIFT.
+- `eval_matched.py`, `../src/eval_ocsort_mot20.py`: evaluate tracker outputs
+  through TrackEval; see `docs/PROTOCOL.md` for split and CMC settings.
+- `recovery_metric.py`: computes the exploratory overlap-event identity metric.
+- `time_components.py`: records detector, embedding and tracker timing.
+- `per_sequence_metrics.csv`: historical per-sequence metrics input. Current
+  consolidated evidence tables are under `evidence/`.

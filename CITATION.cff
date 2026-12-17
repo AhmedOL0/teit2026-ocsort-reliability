@@ -8,7 +8,7 @@ authors:
     given-names: Mehdi
   - family-names: Achraf
     given-names: Harib
-version: "1.0.0"
-date-released: 2026-12-15
+version: "1.2.0"
+date-released: 2026-12-16
 repository-code: "https://github.com/AhmedOL0/teit2026-ocsort-reliability"
 license: MIT

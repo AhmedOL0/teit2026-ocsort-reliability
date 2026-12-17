@@ -16,3 +16,27 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: Run tests
         run: python -m pytest -q
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            requirements-integration.txt
+      - name: Install unit-test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Install CPU integration dependencies
+        run: >-
+          python -m pip install
+          --index-url https://download.pytorch.org/whl/cpu
+          --extra-index-url https://pypi.org/simple
+          -r requirements-integration.txt
+      - name: Confirm integration dependencies import
+        run: python -c "import cv2, torch, torchvision; print(torch.__version__, torchvision.__version__, cv2.__version__)"
+      - name: Run full test suite with integration dependencies
+        run: python -m pytest -q

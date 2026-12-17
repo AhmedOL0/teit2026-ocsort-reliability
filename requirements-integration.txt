@@ -1,0 +1,6 @@
+# CPU-only stack used by the CI job that runs the tracker integration test.
+torch==2.14.1+cpu
+torchvision==0.29.1+cpu
+opencv-python-headless==5.1.0.95
+scipy==1.17.1
+filterpy==2.0.0

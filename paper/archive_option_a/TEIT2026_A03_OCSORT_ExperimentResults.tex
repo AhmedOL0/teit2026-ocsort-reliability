@@ -1,0 +1,234 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\linespread{1.05}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small TEIT 2026}
+\fancyhead[R]{\small Group G09}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+\thispagestyle{plain}
+
+\begin{center}
+{\Large\bfseries When to Trust Appearance: OC-SORT Experiment Results}\\[6pt]
+{\large Score and per-frame occlusion updates on a held-out MOT20 half split}\\[6pt]
+{\small Ahmed Ouarrali, Mehdi Kadiri, Harib Achraf, Group G09, TEIT 2026}\\
+{\small Group Assignment 03, December 2026}
+\end{center}
+
+\vspace{2pt}
+\noindent\rule{\textwidth}{0.4pt}
+
+This report is the OC-SORT experiment. The short version: appearance helps.
+All three appearance variants improve over the baseline, but no single variant
+wins every metric. Fixed-rate has the best IDF1; score-only has the best HOTA and AssA and the
+fewest switches; the score-plus-occlusion update does not beat fixed. We expected the
+condition to matter more than it did.
+
+\section{Setup}
+
+The base is public OC-SORT \cite{ocsort} from the Deep OC-SORT repository
+\cite{deepocsort} at commit \texttt{6bb51d0}. The baseline turns appearance off. The
+appearance branch uses OSNet-x1.0 with MSMT17 weights \cite{osnet}, the same
+checkpoint as the earlier ByteTrack pilot. The detector is YOLOX-X \cite{yolox}.
+For the held-out run we use the MOT17 ablation checkpoint. It was trained on
+CrowdHuman and the MOT17 half-training split and never saw MOT20. The official
+MOT20 checkpoint is not used here.
+
+The evaluation is the second half of the four MOT20 training sequences,
+reindexed to frames $1 \ldots N/2$. The four sequences have 214, 1390, 1202 and
+1657 frames, 4463 in total. The ground truth and \texttt{seqinfo.ini} are
+preserved under \texttt{protocol/gt/} with the same half split. TrackEval gives HOTA, AssA, MOTA, IDF1, IDSW and
+Frag \cite{trackeval}.
+
+The detector runs once and the cache is shared by every variant. We replayed the
+baseline from that cache with the detector disabled. The replay outputs are
+byte-identical to the original baseline on all four sequences. The pickle file
+hash changes when it is rewritten, so we also record a canonical content hash over
+the sorted tags and tensor bytes. It stays the same across runs.
+
+FPS is the reciprocal of the average forward plus tracking time printed by the
+tracker. The baseline end-to-end number includes the detector. The appearance
+numbers are a partial MOT20-01 timing sample with the detector cache warm and a
+cold embedding cache, so they measure the tracker and OSNet cost, not a full
+end-to-end deployment pipeline.
+
+\section{Method}
+
+For every detection above the tracker threshold of 0.6, we crop the box, resize
+it to $128 \times 256$,
+and take a 512-dimensional OSNet descriptor. Each track keeps an L2-normalised
+EMA template:
+\begin{equation}
+m_t = \frac{\alpha_t m_{t-1} + (1-\alpha_t) f_t}
+{\lVert \alpha_t m_{t-1} + (1-\alpha_t) f_t \rVert_2}.
+\end{equation}
+
+The score-plus-occlusion weight uses the detection score and the current-frame
+occlusion ratio:
+\begin{equation}
+r_t = \sigma_t\,(1-a_t),
+\qquad
+\alpha_t = \alpha_{\max} - (\alpha_{\max}-\alpha_{\min})\,r_t,
+\end{equation}
+with $\alpha_{\min}=0.85$ and $\alpha_{\max}=0.99$. A high-score, unoccluded
+observation updates quickly; an unreliable one barely moves the template. The fixed-rate
+control uses 0.95. The score-only secondary uses the published Deep OC-SORT rule
+$0.95+0.05(1-\sigma_t)$ \cite{deepocsort}. It follows that score rule but is
+not a full reproduction of Deep OC-SORT. The occlusion ratio sums the
+intersection areas with boxes whose bottom edge lies lower in the image and
+whose area is at least half as large, divided by the box area and clipped to
+$[0,1]$; no IoU is computed for this estimate. The areas are summed, not
+unioned, so overlapping front boxes may double-count shared pixels.
+
+Association uses the cosine similarity between template and descriptor
+together with IoU and the velocity-direction affinity. The base appearance
+weight is $0.75$ in all appearance variants, with the adaptive weighting
+inherited from Deep-OC-SORT left enabled, so the effective weight varies by
+pair. The baseline disables appearance and adaptive weighting. The recovery
+round then matches by IoU without appearance; the motion model and
+thresholds stay fixed. The 0.85--0.99 gain range is hand-set; the score range
+follows the tracker threshold of 0.6. We did not tune the gain range on MOT20.
+The intended rule also included temporal occlusion smoothing and a staleness
+factor. The executed code used current-frame occlusion only and evaluated
+staleness after the track update reset the counter to zero, so the staleness
+factor was always one. This report covers the executed score-plus-occlusion rule.
+
+\section{Results}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Variant & HOTA & AssA & MOTA & IDF1 & IDSW & Frag & FPS \\
+\midrule
+OC-SORT baseline & 53.01 & 53.12 & 64.07 & 69.58 & 1159 & 7821 & 8.77* \\
++ fixed-rate appearance & 53.52 & 54.05 & 64.11 & 70.28 & 1086 & 7782 & 3.79** \\
++ score-only EMA (Deep OC-SORT-inspired) & 53.57 & 54.15 & 64.11 & 70.22 & 1074 & 7764 & 3.84** \\
++ score + per-frame occlusion & 53.44 & 53.86 & 64.11 & 70.10 & 1089 & 7772 & 3.89** \\
+\bottomrule
+\end{tabular}
+\caption{Held-out MOT20 half split with the detector trained on CrowdHuman and
+the MOT17 half-training split, without MOT20. All
+values are percentages except IDSW, Frag and FPS. *Tracker-only baseline with
+the detector cache warm; end-to-end with the detector it is 5.48 FPS.
+**MOT20-01 timing sample with OSNet, detector cache warm and a cold embedding
+cache. These are partial timing measurements, not a full end-to-end deployment
+measurement.}
+\label{tab:ocsort}
+\end{table}
+
+All three appearance variants improve over the baseline. Fixed-rate appearance
+adds 0.51 HOTA, 0.93 AssA and 0.70 IDF1 over OC-SORT, removes 73 identity switches
+and 39 fragmentations, and leaves MOTA almost unchanged. Score-only has the
+highest HOTA and AssA and the fewest switches and fragmentations, but its IDF1 is
+0.06 lower than fixed. Score+occlusion is 0.08 HOTA, 0.19 AssA and 0.18 IDF1
+below fixed, with 3 more switches and 10 fewer fragmentations. The differences are
+small. No variant wins every metric.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Variant & Frames & Detections & Adaptive & Rate & Mean $\alpha$ & Std $\alpha$ \\
+\midrule
+Fixed-rate & 4463 & 501808 & 0 & 0.0000 & 0.95000 & 0.00000 \\
+Score-only & 4463 & 501808 & 501808 & 1.0000 & 0.97219 & 0.00842 \\
+Score+occlusion & 4463 & 501808 & 500895 & 0.9982 & 0.93632 & 0.03323 \\
+\bottomrule
+\end{tabular}
+\caption{Activation audit. ``Adaptive'' counts detections whose gain differs
+from the fixed 0.95 by more than $10^{-4}$.}
+\label{tab:activation}
+\end{table}
+
+The activation audit matters because the pilot failed exactly here. The fixed
+control never differs from 0.95. Score-only differs on every detection with a
+small spread. Score+occlusion differs on 99.82\% with about four times the
+spread of score-only. The log stores the per-detection score-and-occlusion gain.
+It proves the condition was exercised; it does not separate the score and
+occlusion contributions.
+
+\section{Discussion}
+
+We expected the current-frame occlusion term to help on the crowded sequences.
+It did not. One possible reason is that the detection score already carries
+most of the useful information, leaving less room for the occlusion term to
+improve the update. Another is that the detector and tracker thresholds already
+remove low-confidence crops. The occlusion term then changes the gain without
+changing enough association decisions. Temporal smoothing and staleness were not
+tested in this experiment.
+
+This is a negative result for the condition, not for appearance. All three
+appearance variants improved over the baseline. Fixed-rate had the best IDF1;
+score-only had the best HOTA and AssA and the fewest switches; score+occlusion
+did not beat fixed. That is not a failure of appearance. The extra term
+simply added nothing. We would rather say that than pick the best-looking
+row.
+
+The four sequences are a small sample. The differences between the three
+appearance variants are within what we would expect from run-to-run noise, and we
+did not run multiple seeds. We would not call the score or score-plus-occlusion
+differences significant.
+
+\section{Limitations and Conclusion}
+
+The evaluation is a held-out half split, not the MOT20 test server. The detector
+is trained on MOT17, so the numbers include a domain shift. Only one checkpoint
+and one ReID model are used. The FPS numbers are a partial MOT20-01 timing sample,
+with a cold embedding cache; the main appearance runs reuse cached embeddings, so
+these timings are not a full end-to-end
+measurement with OSNet for the whole dataset. Four sequences is a small sample. The
+executed variant omits temporal smoothing and uses no active staleness term,
+the gain ranges are not matched across variants, and the baseline also disables
+adaptive weighting, so baseline comparisons bundle association with update effects.
+
+We tested three appearance-update strategies on OC-SORT from the public
+Deep-OC-SORT implementation, with a fixed detector and shared detections. Appearance helps: all three improve over the
+baseline. Fixed-rate has the best IDF1; score-only has the best HOTA and AssA and
+the fewest switches. The score-plus-occlusion update does not provide a
+consistent advantage over those simpler strategies. The condition was exercised,
+so this is not the pilot's inert-threshold problem. The next step we would try is
+to move the condition to track recovery or a longer-term gallery, where occlusion
+can change which identity is restored instead of only how fast the template
+moves. A follow-up should also implement temporal smoothing and staleness
+correctly and log the final applied coefficient.
+
+\begin{thebibliography}{9}
+\footnotesize
+
+\bibitem{ocsort} J. Cao, J. Pang, X. Weng, R. Khirodkar, and K. Kitani, ``Observation-Centric SORT: Rethinking SORT for Robust Multi-Object Tracking,'' in \emph{CVPR}, 2023.
+
+\bibitem{deepocsort} G. Maggiolino, A. Ahmad, J. Cao, and K. Kitani, ``Deep OC-SORT: Multi-Pedestrian Tracking by Adaptive Re-Identification,'' in \emph{ICIP}, 2023.
+
+\bibitem{catrack} Y. Wang, R. Li, D. Zhang, M. Li, J. Cao, and Z. Zheng, ``CATrack: Condition-Aware Multi-Object Tracking with Temporally Enhanced Appearance Features,'' \emph{Knowledge-Based Systems}, vol. 308, art. 112760, 2025.
+
+\bibitem{osnet} K. Zhou, Y. Yang, A. Cavallaro, and T. Xiang, ``Omni-Scale Feature Learning for Person Re-Identification,'' in \emph{ICCV}, 2019.
+
+\bibitem{trackeval} J. Luiten et al., ``TrackEval,'' \url{https://github.com/JonathonLuiten/TrackEval}, 2020.
+
+\bibitem{yolox} Z. Ge, S. Liu, F. Wang, Z. Li, and J. Sun, ``YOLOX: Exceeding YOLO Series in 2021,'' arXiv:2107.08430, 2021.
+
+\end{thebibliography}
+
+\end{document}

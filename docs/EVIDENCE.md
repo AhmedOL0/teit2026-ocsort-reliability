@@ -4,10 +4,22 @@
 |---|---|
 | Protocol is the MOT20 half split | `docs/PROTOCOL.md`, `protocol/gt/`, `evidence/gt_frame_ranges.csv` |
 | Fixed, score-only and score+occlusion variants exist | `src/main.py`, `src/trackers/integrated_ocsort_embedding/ocsort.py`, `patches/ocsort_changes.diff` |
-| Score-plus-occlusion rule was active | `results/logs/ocsort_reliability/alpha_log.csv`, `evidence/activation_summary.csv` |
-| Fixed control stayed at 0.95 | `results/logs/ocsort_fixed/alpha_log.csv`, `evidence/activation_summary.csv` |
+| Historical Option A activation summary | `evidence/activation_summary_option_a.csv`, `results/logs/ocsort_reliability/alpha_log.csv` |
+| Matched-range component audit | `evidence/coefficient_audit.csv`, `results/logs/matched/` |
+| Fixed-rate matched-range control | `results/logs/matched/ocsort_fixed_m/alpha_log.csv`, `evidence/coefficient_audit.csv` |
 | Detector cache and replay are valid | `evidence/checksums.txt`, `evidence/canonical_cache_hash.txt`, `evidence/baseline_replay_hashes.csv`, `results/logs/ocsort_base_replay.log` |
 | Main metrics | `docs/RESULTS.md`, `paper/TEIT2026_A04_OCSORT_Article.tex` |
+| Matched-range metrics (branch) | `evidence/matched_metrics.csv`, `docs/RESULTS.md` |
+| Corrected full-sequence CMC-on metrics | `evidence/fullcmc_metrics.csv` |
+| First-half α, gallery, ORB and sparse CMC ablations | `evidence/firsthalf_metrics.csv` |
+| Two-sequence validation search (HOTA only) | `evidence/validation_search_metrics.csv`, Article Table V |
+| GMC affine comparison and restored SIFT cache verification | `evidence/gmc_candidate_affine_deviation.csv`, `evidence/gmc_sift_verification.csv` |
+| Selective extraction and warm FPS | `evidence/embedding_efficiency.csv`, `evidence/embedding_profile_full.csv`, `evidence/embedding_profile_selective.csv` |
+| DanceTrack recovery appearance rerun | `evidence/dance_recovery_appearance.csv` |
+| DanceTrack full-precision per-sequence metrics and paired bootstrap | `evidence/dance_metrics_full_precision.csv`, `evidence/dance_sequence_deltas.csv`, `evidence/dance_sequence_bootstrap.csv`, `scripts/build_dance_metrics_full_precision.py`, `scripts/analyze_dance_sequences.py`, `results/figures/dance_sequence_deltas.pdf` |
+| Occlusion coefficient audit (branch) | `evidence/coefficient_audit.csv`, `results/logs/matched/` (full component logs in the `v1.1.0` release asset) |
+| MOT20 and DanceTrack overlap-event boundary-consistency denominators and rates | `evidence/recovery_metric.csv`, `evidence/dance_recovery_event_denominators.csv`, `scripts/recovery_metric.py` |
+| Qualitative examples (branch) | `results/figures/qualitative_examples.pdf`, `results/figures/qualitative_examples_cases.json`, `results/figures/qualitative_examples_labeled.pdf`, `scripts/label_qualitative.py` |
 | Per-sequence values | `scripts/per_sequence_metrics.csv`, `paper/TEIT2026_A04_OCSORT_Article.tex` |
 | Timing values | `evidence/timing_summary.csv`, `results/logs/timing_*.log` |
 | Code changes | `patches/ocsort_changes.diff`, `docs/CODE_GUIDE.md` |
@@ -16,7 +28,19 @@
 The folder name `results/logs/ocsort_reliability` and the flag name `reliability`
 are historical. The run used score and current-frame occlusion only.
 
-Raw tracker output files are not included in the git tree because they are
-about 103 MB. They are attached to release `v1.0.0` as
-`ocsort_raw_outputs.zip`:
-https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.0.0
+The `v1.0.0` archive contains raw outputs for the earlier unmatched-range
+experiment. The matched-range study and component logs are in the `v1.1.0`
+release; `v1.2.0` adds raw outputs for supplementary full-sequence, DanceTrack,
+tuning and recovery runs. The compact CSVs above are the committed evidence
+for the current branch.
+
+- [v1.0.0 historical outputs](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.0.0)
+- [v1.1.0 matched-range study](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.1.0)
+- [v1.2.0 supplementary outputs](https://github.com/AhmedOL0/teit2026-ocsort-reliability/releases/tag/v1.2.0)
+
+Some upstream tracker outputs and TrackEval workspaces remain in local
+checkouts and are not committed. Existing releases provide raw outputs for
+their tagged snapshots. The newer branch-head CMC-on, GMC, first-half and
+selective-extraction runs have committed summary evidence, but their raw
+tracker outputs are not included in those release archives. A separate release
+would be needed to distribute those outputs.

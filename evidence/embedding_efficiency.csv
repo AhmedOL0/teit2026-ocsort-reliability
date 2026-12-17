@@ -1,0 +1,3 @@
+variant,frames,detections,embeddings_extracted,PDE_percent,warm_frames,warm_seconds,warm_FPS,HOTA,AssA,MOTA,IDF1,IDSW,Frag
+full_embedding,4468,439709,439709,100.00,4068,809.72,5.024,54.644,55.097,65.880,70.897,819,6096
+selective_margin_0.15,4468,439709,142965,32.51,4068,325.20,12.509,54.655,55.126,65.879,70.930,834,6102

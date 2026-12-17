@@ -1,0 +1,8 @@
+variant,alpha_fixed,alpha_min,alpha_max,occ_mode,beta,staleness_setting,sequence_1,sequence_2,frames,metric,value,beta_0_5_value_at_reported_precision,source
+fixed_rate,0.95,,,,not_applicable,not_applicable,MOT20-01,MOT20-02,1607,HOTA,61.41,not_applicable,paper/TEIT2026_A04_OCSORT_Article.tex Table V
+score_only,,0.80,0.99,not_applicable,0,not_reported,MOT20-01,MOT20-02,1607,HOTA,61.15,61.15,paper/TEIT2026_A04_OCSORT_Article.tex Table V and caption
+score_only,,0.85,0.99,not_applicable,0,not_reported,MOT20-01,MOT20-02,1607,HOTA,61.42,61.42,paper/TEIT2026_A04_OCSORT_Article.tex Table V and caption
+score_only,,0.90,0.99,not_applicable,0,not_reported,MOT20-01,MOT20-02,1607,HOTA,61.41,61.41,paper/TEIT2026_A04_OCSORT_Article.tex Table V and caption
+score_occlusion,,0.80,0.99,union,0,not_reported,MOT20-01,MOT20-02,1607,HOTA,61.43,61.43,paper/TEIT2026_A04_OCSORT_Article.tex Table V and caption
+score_occlusion,,0.85,0.99,union,0,not_reported,MOT20-01,MOT20-02,1607,HOTA,61.37,61.37,paper/TEIT2026_A04_OCSORT_Article.tex Table V and caption
+score_occlusion,,0.90,0.99,union,0,not_reported,MOT20-01,MOT20-02,1607,HOTA,61.57,61.57,paper/TEIT2026_A04_OCSORT_Article.tex Table V and caption
