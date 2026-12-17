@@ -86,6 +86,15 @@ expected paths; they are not reproducible from a clean clone without separate
 asset setup. MOT17 images are also present locally, but the available detector
 was trained on MOT17, so that split is not an independent held-out evaluation.
 
+A local ByteTrack comparison was also excluded from the evidence. The cache
+available in the adjacent checkout had SHA-256
+`70e614193414f5c740de19e8abd88efe84f844f9f53e19c574b97abb47a3b49a`, whereas
+`evidence/checksums.txt` records
+`a7fe24b81dc4ea5a1d727f2456624be549fcbdcda7b01f24d753446095214671` for the
+study cache. Results from that different cache would not be a paired tracker
+comparison, so they were discarded. A future comparison must regenerate the
+OC-SORT and ByteTrack rows from one detector cache and one split protocol.
+
 The current benchmarks still provide only four MOT20 training sequences and
 one run per configuration. DanceTrack adds 25 validation sequences, but its
 detector and ReID model differ from the MOT20 setup. Stronger journal evidence
